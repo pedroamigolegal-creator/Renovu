@@ -478,7 +478,7 @@
 
   /* ------------------ Create > UGC (somente a conta Renovu) ----------- */
   function initUGC(me) {
-    var st = { mesh: null, embedded: null, img: null, fixed: null, kind: 'hat' }, parts = null, viewer = null, busy = false;
+    var st = { mesh: null, embedded: null, img: null, fixed: null, kind: 'hat', turn: 0, tilt: 0 }, parts = null, viewer = null, busy = false;
     var VIEWS = {
       front: { yaw: -24, pitch: 10, cy: 1.9, size: 3.6, fov: 28 },
       back: { yaw: 156, pitch: 10, cy: 0.9, size: 5.4, fov: 28 }
@@ -522,8 +522,11 @@
       var has = !!(st.mesh && parts);
       $('#ugc-ph').hidden = has || !viewer;
       if (!viewer || !parts) return;
-      if (!st.mesh) { viewer.setAccessories([]); return; }
-      var f = UGC.fit(st.mesh, st.kind, parts);
+      if (!st.mesh) { viewer.setAccessories([]); $('#ugc-fitlog').hidden = true; $('#ugc-turn').disabled = true; $('#ugc-tilt').disabled = true; return; }
+      $('#ugc-turn').disabled = false; $('#ugc-tilt').disabled = false;
+      var f = UGC.fit(st.mesh, st.kind, parts, st.turn, st.tilt);
+      var fl = $('#ugc-fitlog'); fl.hidden = false;
+      fl.innerHTML = '<b>Auto-fit</b><ul>' + (f.notes.length ? f.notes : ['The item already faces the right way.']).concat(['Sized and placed on the ' + (st.kind === 'back' || st.kind === 'neck' ? 'body' : 'head') + '.']).map(function (x) { return '<li>' + R.esc(x) + '</li>'; }).join('') + '</ul>';
       viewer.setAccessories([{ v: f.v, i: f.i, tex: st.fixed ? st.fixed.canvas : st.img, kind: st.kind }]);
     }
     function setView() {
@@ -545,7 +548,7 @@
     $('#ugc-price').addEventListener('input', renderCriteria);
 
     $('#ugc-model').addEventListener('change', function () {
-      var f = this.files && this.files[0]; st.mesh = null; st.embedded = null; st.fixed = null; $('#ugc-fixlog').hidden = true;
+      var f = this.files && this.files[0]; st.mesh = null; st.embedded = null; st.fixed = null; st.turn = 0; st.tilt = 0; $('#ugc-fixlog').hidden = true;
       $('#ugc-model-info').textContent = '';
       if (!f) return refresh();
       UGC.loadModelFile(f).then(function (r) {
@@ -570,6 +573,8 @@
       }).catch(function (e) { setMsg(e.message, true); refresh(); });
     });
     $('#ugc-fix').addEventListener('click', function () { doFix(false); });
+    $('#ugc-turn').addEventListener('click', function () { st.turn = (st.turn + 1) % 4; refresh(); });
+    $('#ugc-tilt').addEventListener('click', function () { st.tilt = (st.tilt + 1) % 4; refresh(); });
 
     $('#ugc-form').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -579,7 +584,7 @@
       setTimeout(function () {
         try {
           var fx = st.fixed || doFix(true);                     // sempre corrige a textura ao enviar
-          var f = UGC.fit(st.mesh, st.kind, parts);              // tamanho e posição automáticos
+          var f = UGC.fit(st.mesh, st.kind, parts, st.turn, st.tilt);     // orientação, tamanho e posição automáticos
           var texUrl = UGC.textureToDataURL(fx.canvas);
           if (texUrl.length > 2800000) throw new Error('The texture is too large even after fixing. Use a smaller image.');
           var th = UGC.thumb(f, fx.canvas, 256);
@@ -594,7 +599,7 @@
             var m = $('#ugc-msg'); m.hidden = false; m.className = 'ugc-msg';
             m.innerHTML = 'Uploaded! It is already in your inventory. <a href="' + R.itemUrl(r.data) + '">View item</a>';
             $('#ugc-form').reset(); st.mesh = null; st.embedded = null; st.img = null; st.fixed = null;
-            $('#ugc-model-info').textContent = ''; $('#ugc-tex-info').textContent = ''; $('#ugc-fixlog').hidden = true; st.kind = 'hat'; setView(); refresh();
+            $('#ugc-model-info').textContent = ''; $('#ugc-tex-info').textContent = ''; $('#ugc-fixlog').hidden = true; st.kind = 'hat'; st.turn = 0; st.tilt = 0; setView(); refresh();
           });
         } catch (x) { busy = false; setMsg(x.message || 'Upload failed.', true); renderCriteria(); }
       }, 30);

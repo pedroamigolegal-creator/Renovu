@@ -760,3 +760,8 @@ body.dark .ugc-msg.bad { background: #3a1c1c; border-color: #6a2d2d; color: #f1b
 body.dark .ugc-stage { background: radial-gradient(ellipse at 50% 35%, #3a3d41 0%, #26282b 70%, #1a1b1d 100%); border-color: #393b3d; }
 body.dark .ugc-ph { color: #9a9da0; }
 body.dark .friend .avatar-circle { background: #4a4d50; }
+.ugc-fix.ghost { background: #fff; color: #333; border-color: #bdbebe; margin-top: 8px; }
+.ugc-fix.ghost:hover { background: #f2f2f2; }
+.ugc-fix:disabled { opacity: .5; cursor: not-allowed; }
+body.dark .ugc-fix.ghost { background: #393b3d; color: #e6e6e6; border-color: #4a4d50; }
+.ugc-fixrow { display: flex; gap: 8px; flex-wrap: wrap; }

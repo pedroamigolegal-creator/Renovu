@@ -12,7 +12,7 @@
   // (valores medidos: a silhueta do modelo fica 99% igual à imagem de referência)
   var POSE = { yaw: -26.6, pitch: 23.8, cy: -0.04, size: 7.01, fov: 70.8 };
   // Foto de rosto (cabeça + ombros), usada nos círculos de perfil/amigos
-  var HEAD = { yaw: -4, pitch: 4, cy: 1.93, size: 2.45, fov: 28 };
+  var HEAD = { yaw: 20, pitch: 4, cy: 1.93, size: 2.45, fov: 28 };
 
   var modelPromise = null;
 

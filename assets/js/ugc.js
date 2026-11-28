@@ -260,17 +260,91 @@
     return alpha ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.9);
   }
 
+  /* ------------------- orientação automática (como no Roblox) --------- */
+  // Convenção do Roblox: Y para cima e a frente do item em -Z. Muitos .obj/.glb chegam
+  // virados (de costas, de lado, deitados). Aqui o item é girado para ficar como no Roblox.
+  var IDENT = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  var YAW90 = [IDENT, [[0, 0, 1], [0, 1, 0], [-1, 0, 0]], [[-1, 0, 0], [0, 1, 0], [0, 0, -1]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
+  function matMul(A, B) {
+    var C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) for (var k = 0; k < 3; k++) C[i][j] += A[i][k] * B[k][j];
+    return C;
+  }
+  function rotated(P, M) {
+    var n = P.length / 3, Q = new Float32Array(P.length);
+    for (var i = 0; i < n; i++) {
+      var x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2];
+      Q[i * 3] = M[0][0] * x + M[0][1] * y + M[0][2] * z;
+      Q[i * 3 + 1] = M[1][0] * x + M[1][1] * y + M[1][2] * z;
+      Q[i * 3 + 2] = M[2][0] * x + M[2][1] * y + M[2][2] * z;
+    }
+    return Q;
+  }
+  // Para onde a parte que "sai" (aba do boné) aponta no eixo Z: > 0 = para -Z (frente), < 0 = para +Z (trás).
+  // Compara o centro da copa (metade de cima) com a caixa do item inteiro.
+  function frontScore(Q) {
+    var n = Q.length / 3, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, u0 = 1e9, u1 = -1e9, i;
+    for (i = 0; i < n; i++) { var y = Q[i * 3 + 1]; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    var mid = y0 + (y1 - y0) * 0.5;
+    for (i = 0; i < n; i++) {
+      var z = Q[i * 3 + 2]; if (z < z0) z0 = z; if (z > z1) z1 = z;
+      if (Q[i * 3 + 1] >= mid) { if (z < u0) u0 = z; if (z > u1) u1 = z; }
+    }
+    var zc = (u0 + u1) / 2;
+    return ((zc - z0) - (z1 - zc)) / Math.max(z1 - z0, 1e-6);
+  }
+  var TILT = [IDENT, [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[1, 0, 0], [0, -1, 0], [0, 0, -1]], [[1, 0, 0], [0, 0, 1], [0, -1, 0]]];
+  // item deitado (ex.: exportado com Z para cima): escolhe o giro em X que deixa a aba do boné para a frente.
+  // Só age quando o sinal é claro; chapéus simétricos (cartola, cogumelo) ficam como estão.
+  function autoTilt(mesh) {
+    if (mesh._at !== undefined) return mesh._at;
+    var best = 0, bs = -1e9, s0 = 0, t, k;
+    for (t = 0; t < 4; t++) {
+      var base = rotated(mesh.p, TILT[t]), m = -1e9;
+      for (k = 0; k < 4; k++) m = Math.max(m, frontScore(rotated(base, YAW90[k])));
+      if (t === 0) s0 = m;
+      if (m > bs) { bs = m; best = t; }
+    }
+    mesh._at = (best !== 0 && bs >= 0.2 && bs - s0 > 0.1) ? best : 0;
+    return mesh._at;
+  }
+  // turns: giro extra de 90° (botão "Turn"); tilt: item deitado, levanta 90° (botão "Stand up")
+  function orient(mesh, kind, turns, tilt) {
+    turns = ((turns || 0) % 4 + 4) % 4; tilt = ((tilt || 0) % 4 + 4) % 4;
+    var key = kind + ':' + turns + ':' + tilt;
+    if (mesh._or && mesh._or.key === key) return mesh._or;
+    var notes = [], pick = 0, auto = kind === 'hat' ? autoTilt(mesh) : 0;
+    var M = TILT[(auto + tilt) % 4], base = rotated(mesh.p, M);
+    if (auto) notes.push('Stood the item up (it was lying down).');
+    if (tilt) notes.push('Extra tilt: ' + (tilt * 90) + '°.');
+    // a aba do boné tem que apontar para -Z (a frente, como no Roblox)
+    if (kind === 'hat') {
+      var sc = [], k;
+      for (k = 0; k < 4; k++) sc.push(frontScore(rotated(base, YAW90[k])));
+      var bk = 0; for (k = 1; k < 4; k++) if (sc[k] > sc[bk]) bk = k;
+      if (bk !== 0 && sc[bk] - sc[0] > 0.12) {
+        pick = bk;
+        notes.push(bk === 2 ? 'Turned the item around (it was facing backwards).' : 'Turned the item ' + (bk === 1 ? '90° right' : '90° left') + ' so the front faces forward.');
+      }
+    }
+    var tot = matMul(YAW90[(pick + turns) % 4], M);
+    if (turns) notes.push('Extra turn: ' + (turns * 90) + '°.');
+    mesh._or = { key: key, p: rotated(mesh.p, tot), n: rotated(mesh.n, tot), notes: notes };
+    return mesh._or;
+  }
+
   /* ------------------- ajuste automático no personagem ---------------- */
-  // Entrada: malha crua (Y p/ cima, frente +Z). Saída: dados prontos no espaço do noob
-  // (x = profundidade com o rosto em -x, y = altura, z = lado).
-  function fit(mesh, kind, parts) {
+  // Entrada: malha crua. Depois da orientação: Y para cima, frente em -Z (como no Roblox).
+  // Saída: dados prontos no espaço do noob (x = profundidade com o rosto em -x, y = altura, z = lado).
+  function fit(mesh, kind, parts, turns, tilt) {
     var H = parts.head, T = parts.torso, n = mesh.p.length / 3, i;
+    var o = orient(mesh, kind, turns, tilt), mp = o.p, mn = o.n;
     var X = new Float32Array(n * 3), NN = new Float32Array(n * 3);
-    // item (x,y,z) -> noob (-z, y, x)
+    // item (x,y,z) -> noob (z, y, -x)
     var b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 };
     for (i = 0; i < n; i++) {
-      X[i * 3] = -mesh.p[i * 3 + 2]; X[i * 3 + 1] = mesh.p[i * 3 + 1]; X[i * 3 + 2] = mesh.p[i * 3];
-      NN[i * 3] = -mesh.n[i * 3 + 2]; NN[i * 3 + 1] = mesh.n[i * 3 + 1]; NN[i * 3 + 2] = mesh.n[i * 3];
+      X[i * 3] = mp[i * 3 + 2]; X[i * 3 + 1] = mp[i * 3 + 1]; X[i * 3 + 2] = -mp[i * 3];
+      NN[i * 3] = mn[i * 3 + 2]; NN[i * 3 + 1] = mn[i * 3 + 1]; NN[i * 3 + 2] = -mn[i * 3];
       b.x0 = Math.min(b.x0, X[i * 3]); b.x1 = Math.max(b.x1, X[i * 3]);
       b.y0 = Math.min(b.y0, X[i * 3 + 1]); b.y1 = Math.max(b.y1, X[i * 3 + 1]);
       b.z0 = Math.min(b.z0, X[i * 3 + 2]); b.z1 = Math.max(b.z1, X[i * 3 + 2]);
@@ -304,7 +378,7 @@
       v[i * 8 + 6] = mesh.t[i * 2]; v[i * 8 + 7] = mesh.t[i * 2 + 1];
     }
     var idx = new Uint16Array(mesh.i.length); for (i = 0; i < idx.length; i++) idx[i] = mesh.i[i];
-    return { v: v, i: idx, kind: kind, scale: s, size: [(b.x1 - b.x0) * s, h * s, (b.z1 - b.z0) * s] };
+    return { v: v, i: idx, kind: kind, scale: s, size: [(b.x1 - b.x0) * s, h * s, (b.z1 - b.z0) * s], notes: o.notes };
   }
 
   /* ---------------------- armazenamento (jsonb) ----------------------- */
@@ -417,7 +491,7 @@
     LIMITS: LIMITS, KINDS: KINDS, THUMB: THUMB,
     loadModelFile: loadModelFile, loadImage: loadImage, readFile: readFile,
     fixTexture: fixTexture, textureToDataURL: textureToDataURL,
-    fit: fit, pack: pack, unpack: unpack,
+    fit: fit, orient: orient, pack: pack, unpack: unpack,
     createItemView: createItemView, thumb: thumb,
     nameProblem: nameProblem, priceProblem: priceProblem,
     parseOBJ: parseOBJ
