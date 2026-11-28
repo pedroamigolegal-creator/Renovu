@@ -14,6 +14,8 @@
 (function () {
   var p = location.pathname, m = p.match(/^\/users\/(\d+)\/?$/);
   if (m) { location.replace('/users?id=' + m[1]); return; }
+  var c = p.match(/^\/catalog\/(\d+)/);
+  if (c) { location.replace('/item?id=' + c[1]); return; }
   if (/^\/my\/account\/?$/i.test(p)) location.replace('/settings' + location.hash);
 })();
 </script>
@@ -22,8 +24,8 @@
 <header class="topbar">
   <div class="topbar-row">
     <a class="logo" href="/home" aria-label="Renovu"><img src="/assets/img/icon-96.png" alt="Renovu"></a>
-    <div style="flex:1"></div>
-    <a href="/" style="color:#fff;font-size:15px">Log In</a>
+    <div class="topbar-spacer" style="flex:1"></div>
+    <a href="/" class="topbar-login" style="color:#fff;font-size:15px">Log In</a>
   </div>
   <nav class="mainnav">
     <a href="/games">Games</a><a href="/catalog">Catalog</a><a href="/develop">Create</a><a href="/soon?p=Download">Download</a>
@@ -44,6 +46,7 @@
 </main>
 <footer class="nf-foot">&copy;2026 Renovu.</footer>
 <script>
+try { if (localStorage.getItem('renovu_theme') === 'dark') document.body.classList.add('dark'); } catch (e) {}
 document.getElementById('nf-back').addEventListener('click', function (e) {
   if (history.length > 1) { e.preventDefault(); history.back(); }
 });

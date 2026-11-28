@@ -7,6 +7,10 @@
       "destination": "/users"
     },
     {
+      "source": "/catalog/:id",
+      "destination": "/item"
+    },
+    {
       "source": "/my/account",
       "destination": "/settings"
     }

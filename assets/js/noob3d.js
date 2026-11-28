@@ -106,7 +106,18 @@
         armP: [0, shoulderY, lat(1)], armN: [0, shoulderY, lat(3)],
         legP: [0, hipY, lat(1.5)], legN: [0, hipY, lat(2.5)]
       };
-      return { data: data, indices: idx, tex: tex, parts: parts, pivots: pivots };
+      var bounds = {};
+      ['head', 'torso'].forEach(function (nm) {
+        var pt = parts[nm], b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 };
+        for (var q = pt.start; q < pt.start + pt.count; q++) {
+          var vi = idx[q] * 8;
+          b.x0 = Math.min(b.x0, data[vi]);     b.x1 = Math.max(b.x1, data[vi]);
+          b.y0 = Math.min(b.y0, data[vi + 1]); b.y1 = Math.max(b.y1, data[vi + 1]);
+          b.z0 = Math.min(b.z0, data[vi + 2]); b.z1 = Math.max(b.z1, data[vi + 2]);
+        }
+        bounds[nm] = b;
+      });
+      return { data: data, indices: idx, tex: tex, parts: parts, pivots: pivots, bounds: bounds };
     });
     return modelPromise;
   }
@@ -133,6 +144,33 @@
   function limb(a) { return mul(rotZ((a[2] || 0) * RAD), mul(rotY((a[1] || 0) * RAD), rotX((a[0] || 0) * RAD))); }
   function around(R, p) { return mul(trans(p[0], p[1], p[2]), mul(R, trans(-p[0], -p[1], -p[2]))); }
 
+  function isPOT(n) { return n > 0 && (n & (n - 1)) === 0; }
+  // textura de um <img>/<canvas>; potência de 2 -> mipmap + repeat; senão -> clamp
+  function makeTex(gl, src) {
+    var t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    if (!src) {                       // sem textura: cinza claro
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([205, 205, 205, 255]));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      return t;
+    }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    var w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
+    if (isPOT(w) && isPOT(h)) {
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    } else {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return t;
+  }
+
   /* ------------------------------ shaders ----------------------------- */
   var VS = 'attribute vec3 aP;attribute vec3 aN;attribute vec2 aT;' +
     'uniform mat4 uMVP;uniform mat4 uR;varying vec3 vN;varying vec2 vT;' +
@@ -142,7 +180,7 @@
     'float key=max(dot(n,normalize(vec3(-0.35,0.55,0.75))),0.0);' +
     'float fill=max(dot(n,normalize(vec3(0.75,0.15,0.35))),0.0);' +
     'float k=0.56+0.40*key+0.12*fill+0.06*n.y;' +
-    'gl_FragColor=vec4(texture2D(uTex,vT).rgb*k,1.0);}';
+    'vec4 c=texture2D(uTex,vT);if(c.a<0.5)discard;gl_FragColor=vec4(c.rgb*k,1.0);}';
 
   /* ------------------------------ viewer ------------------------------ */
   // opts: { view:{yaw,pitch,cy,size,fov}, preserve:bool, heightScale:number }
@@ -155,7 +193,7 @@
              canvas.getContext('experimental-webgl', { antialias: true, alpha: true, preserveDrawingBuffer: !!opts.preserve });
     if (!gl) return null;
 
-    var prog, loc = {}, buf, ibuf, texture, count = 0;
+    var prog, loc = {}, buf, ibuf, texture, count = 0, acc = [];
 
     function sh(type, src) {
       var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
@@ -212,10 +250,11 @@
       var asp = canvas.width / canvas.height;
       var fov = view.fov * RAD;
       // altura visível do mundo (em unidades do modelo)
-      var vis = view.size * (opts.heightScale || 1);
+      var room = (acc.length && !opts.view) ? 1.1 : 1;           // com chapéu/cabelo: abre espaço em cima
+      var vis = view.size * (opts.heightScale || 1) * room;
       var dist = (vis / 2) / Math.tan(fov / 2);
       var rot = mul(rotX(view.pitch * RAD), rotY((yawCur + 90) * RAD)); // o rosto do modelo aponta para -x
-      var cam = mul(trans(0, 0, -dist), mul(rot, trans(0, -view.cy, 0)));
+      var cam = mul(trans(0, 0, -dist), mul(rot, trans(0, -(view.cy + (room > 1 ? 0.28 : 0)), 0)));
       var proj = persp(fov, asp, dist * 0.2, dist * 3);
 
       gl.useProgram(prog);
@@ -228,15 +267,35 @@
       gl.uniform1i(loc.uTex, 0);
 
       var body = pose && pose.body ? limb(pose.body) : null;
-      Object.keys(model.parts).forEach(function (name) {
-        var pt = model.parts[name], a = pose && pose[name];
+      function setMats(name) {
+        var a = pose && pose[name];
         var R = a ? limb(a) : null, W = null;
         if (R) W = around(R, model.pivots[name]);
         if (body) W = W ? mul(around(body, model.pivots.body), W) : around(body, model.pivots.body);
         var RR = R && body ? mul(body, R) : (R || body);
         gl.uniformMatrix4fv(loc.uMVP, false, mul(proj, W ? mul(cam, W) : cam));
         gl.uniformMatrix4fv(loc.uR, false, RR ? mul(rot, RR) : rot);
+      }
+      Object.keys(model.parts).forEach(function (name) {
+        var pt = model.parts[name];
+        setMats(name);
         gl.drawElements(gl.TRIANGLES, pt.count, gl.UNSIGNED_SHORT, pt.start * 2);
+      });
+
+      // itens vestidos (UGC): acompanham a cabeça ou o tronco
+      acc.forEach(function (a) {
+        if (!a.buf) {
+          a.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, a.buf); gl.bufferData(gl.ARRAY_BUFFER, a.v, gl.STATIC_DRAW);
+          a.ibuf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, a.ibuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a.i, gl.STATIC_DRAW);
+          a.gltex = makeTex(gl, a.tex);
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, a.buf); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, a.ibuf);
+        gl.vertexAttribPointer(loc.aP, 3, gl.FLOAT, false, 32, 0);
+        gl.vertexAttribPointer(loc.aN, 3, gl.FLOAT, false, 32, 12);
+        gl.vertexAttribPointer(loc.aT, 2, gl.FLOAT, false, 32, 24);
+        gl.bindTexture(gl.TEXTURE_2D, a.gltex);
+        setMats(a.part);
+        gl.drawElements(gl.TRIANGLES, a.i.length, gl.UNSIGNED_SHORT, 0);
       });
     }
 
@@ -257,6 +316,14 @@
     api.getYaw = function () { return yawTarget; };
     api.draw = draw;
     api.setPose = function (p) { pose = p || null; draw(); };
+    // items: [{ v: Float32Array(n*8), i: Uint16Array, tex: Image|Canvas, kind: 'hat'|... }]
+    api.setAccessories = function (items) {
+      acc.forEach(function (a) { if (a.buf) { gl.deleteBuffer(a.buf); gl.deleteBuffer(a.ibuf); gl.deleteTexture(a.gltex); } });
+      acc = (items || []).map(function (it) {
+        return { v: it.v, i: it.i, tex: it.tex, part: (it.kind === 'neck' || it.kind === 'back') ? 'torso' : 'head' };
+      });
+      draw();
+    };
     api.resetPose = function () { yawTarget = base.yaw; yawCur = base.yaw; draw(); };
     api.destroy = function () {
       dead = true; if (raf) cancelAnimationFrame(raf);
@@ -265,5 +332,8 @@
     return api;
   }
 
-  window.Noob3D = { create: create, POSE: POSE, HEAD: HEAD, preload: loadModel };
+  window.Noob3D = {
+    create: create, POSE: POSE, HEAD: HEAD, preload: loadModel,
+    util: { mul: mul, rotX: rotX, rotY: rotY, trans: trans, persp: persp, VS: VS, FS: FS, makeTex: makeTex, isPOT: isPOT, RAD: RAD }
+  };
 })();

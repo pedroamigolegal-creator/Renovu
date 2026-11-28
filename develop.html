@@ -17,7 +17,7 @@
     <button class="active">My Creations</button><button>Group Creations</button><button>Library</button><button>Stats</button>
   </div>
   <div class="dev-layout">
-    <nav class="dev-menu"><a href="#" class="active">Games</a><a href="#">Places</a><a href="#">Models</a><a href="#">Decals</a><a href="#">Images</a><a href="#">Badges</a><a href="#">Game Passes</a><a href="#">Videos</a><a href="#">Audio</a><a href="#">Animations</a><a href="#">Meshes</a><a href="#">Mesh Parts</a><a href="#">User Ads</a><a href="#">Sponsored Games</a><a href="#">Shirts</a><a href="#">T-Shirts</a><a href="#">Pants</a><a href="#">Plugins</a></nav>
+    <nav class="dev-menu"><a href="#" class="active">Games</a><a href="#" id="dev-ugc-link" data-ugc hidden>UGC</a><a href="#">Places</a><a href="#">Models</a><a href="#">Decals</a><a href="#">Images</a><a href="#">Badges</a><a href="#">Game Passes</a><a href="#">Videos</a><a href="#">Audio</a><a href="#">Animations</a><a href="#">Meshes</a><a href="#">Mesh Parts</a><a href="#">User Ads</a><a href="#">Sponsored Games</a><a href="#">Shirts</a><a href="#">T-Shirts</a><a href="#">Pants</a><a href="#">Plugins</a></nav>
     <section class="dev-main">
       <a class="btn-green" id="dev-create" href="#">Create New Game</a>
       <h2 id="dev-title">Games</h2>
@@ -28,6 +28,44 @@
           <button class="gear-btn" aria-label="Options">&#9881; &#9662;</button>
         </div>
       </div>
+      <section id="ugc-pane" hidden>
+        <p class="ugc-lead">Only the <b>Renovu</b> account can create UGC. Every item goes straight to your inventory.</p>
+        <div class="ugc-grid">
+          <form id="ugc-form" class="ugc-form" novalidate autocomplete="off">
+            <label>Type
+              <select id="ugc-kind">
+                <option value="hat">Hat</option><option value="hair">Hair</option><option value="face">Face accessory</option>
+                <option value="neck">Neck accessory</option><option value="back">Back accessory</option>
+              </select>
+            </label>
+            <label>Name <input id="ugc-name" maxlength="50" placeholder="Item name"></label>
+            <label>Description <textarea id="ugc-desc" maxlength="1000" placeholder="Describe your item"></textarea></label>
+            <label>Price (R$) <input id="ugc-price" type="number" min="0" max="1000000" step="1" value="0" inputmode="numeric"></label>
+            <div class="ugc-field">
+              <span class="ugc-lbl">Model <small>.obj or .glb, up to 4 MB</small></span>
+              <input type="file" id="ugc-model" accept=".obj,.glb">
+              <span class="ugc-info" id="ugc-model-info"></span>
+            </div>
+            <div class="ugc-field">
+              <span class="ugc-lbl">Texture <small>.png or .jpg, up to 2 MB</small></span>
+              <input type="file" id="ugc-tex" accept="image/png,image/jpeg">
+              <span class="ugc-info" id="ugc-tex-info"></span>
+              <button type="button" class="ugc-fix" id="ugc-fix">Fix Texture</button>
+              <div class="ugc-log" id="ugc-fixlog" hidden></div>
+            </div>
+            <ul class="ugc-crit" id="ugc-criteria"></ul>
+            <div class="ugc-msg" id="ugc-msg" role="status" hidden></div>
+            <button type="submit" class="btn-green lg" id="ugc-upload" disabled>Upload</button>
+          </form>
+          <div class="ugc-prev">
+            <div class="ugc-stage" id="ugc-stage">
+              <canvas id="ugc-canvas" class="noob-canvas"></canvas>
+              <div class="ugc-ph" id="ugc-ph">Load a model to see it on the character.</div>
+            </div>
+            <p class="ugc-note">Drag to rotate. When you upload, the size and position are fitted to the character automatically.</p>
+          </div>
+        </div>
+      </section>
       <div id="dev-empty" class="empty-plain" hidden>Nothing here yet.</div>
     </section>
   </div>
@@ -35,6 +73,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="/assets/js/config.js"></script>
+<script src="/assets/js/noob3d.js"></script>
+<script src="/assets/js/ugc.js"></script>
 <script src="/assets/js/app.js"></script>
 </body>
 </html>

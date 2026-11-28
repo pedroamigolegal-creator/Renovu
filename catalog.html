@@ -12,41 +12,51 @@
 </head>
 <body data-page="catalog">
 <div id="shell"></div>
-<main class="page">
-  <div class="catalog-head">
+<main class="page cg">
+  <div class="cg-top">
     <h1>Catalog</h1>
-    <form class="catalog-search" action="/catalog" method="get">
-      <input type="text" id="cat-q" name="q" placeholder="Search" autocomplete="off">
-      <select name="c" aria-label="Category"><option>Featured</option><option>All Items</option><option>Collectibles</option><option>Clothing</option><option>Body Parts</option><option>Gear</option><option>Accessories</option></select>
-      <button type="submit" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
+    <form class="cg-search" id="cg-form" action="/catalog" method="get">
+      <input type="text" id="cat-q" name="q" placeholder="Search" autocomplete="off" aria-label="Search the catalog">
+      <select name="c" id="cg-cat" aria-label="Category">
+        <option value="">All Categories</option><option value="hat">Hats</option><option value="hair">Hair</option>
+        <option value="face">Face</option><option value="neck">Neck</option><option value="back">Back</option>
+      </select>
+      <button type="submit">Search</button>
     </form>
   </div>
-  <div class="catalog-layout">
-    <aside class="cat-side">
-      <h3>Category</h3>
-      <a class="plain" href="/catalog">View All Items</a>
-      <a class="sel" href="/catalog">Featured</a>
-      <a class="sub" href="/catalog">All Featured Items</a>
-      <a class="sub plain" href="/catalog">Featured Accessories</a>
-      <a class="sub plain" href="/catalog">Featured Animations</a>
-      <a class="sub plain" href="/catalog">Featured Faces</a>
-      <a class="sub plain" href="/catalog">Featured Gear</a>
-      <a class="sub plain" href="/catalog">Featured Packages</a>
-      <a class="sub plain" href="/catalog">Featured Emotes</a>
-      <a class="plain plus" href="/catalog">Collectibles</a>
-      <a class="plain plus" href="/catalog">UGC</a>
-      <a class="plain plus" href="/catalog">Clothing</a>
-      <a class="plain plus" href="/catalog">Body Parts</a>
-      <a class="plain plus" href="/catalog">Gear</a>
-      <a class="plain plus" href="/catalog">Accessories</a>
-      <a class="plain plus" href="/catalog">Avatar Animations</a>
-      <a class="plain" href="/catalog">Emotes</a>
+  <div class="cg-layout">
+    <aside class="cg-side">
+      <div class="cg-box">
+        <div class="cg-box-h"><small>Browse by</small><b>Category</b></div>
+        <a href="/catalog" data-c="" class="sel">All Categories</a>
+        <a href="/catalog?c=hat" data-c="hat">Hats</a>
+        <a href="/catalog?c=hair" data-c="hair">Hair</a>
+        <a href="/catalog?c=face" data-c="face">Face Accessories</a>
+        <a href="/catalog?c=neck" data-c="neck">Neck Accessories</a>
+        <a href="/catalog?c=back" data-c="back">Back Accessories</a>
+        <a href="/catalog?c=none" data-c="none" class="dim">Clothing</a>
+        <a href="/catalog?c=none" data-c="none" class="dim">Gear</a>
+        <a href="/catalog?c=none" data-c="none" class="dim">Body Parts</a>
+        <a href="/catalog?c=none" data-c="none" class="dim">Emotes</a>
+      </div>
+      <h3 class="cg-filters">Filters</h3>
+      <form id="cg-price" class="cg-pricebox">
+        <b>Price (R$)</b>
+        <div><input type="number" min="0" id="cg-min" placeholder="Min" inputmode="numeric"><span>&ndash;</span><input type="number" min="0" id="cg-max" placeholder="Max" inputmode="numeric"></div>
+        <button type="submit">Apply</button>
+      </form>
     </aside>
-    <section class="cat-main">
-      <div class="crumbs">Featured &gt; All</div>
-      <div class="small">0 Results</div>
-      <div class="sort"><select aria-label="Sort"><option>Relevance</option><option>Price (Low to High)</option><option>Price (High to Low)</option><option>Recently Updated</option><option>Best Selling</option></select></div>
-      <div class="empty-plain">No items found.</div>
+    <section class="cg-main">
+      <div class="cg-bar">
+        <span class="cg-count" id="cg-count">&nbsp;</span>
+        <label class="cg-sort">Sort By: <select id="cg-sort" aria-label="Sort">
+          <option value="new">Relevance</option><option value="plow">Price (Low to High)</option>
+          <option value="phigh">Price (High to Low)</option><option value="upd">Recently Updated</option><option value="sold">Best Selling</option>
+        </select></label>
+      </div>
+      <div class="cg-grid" id="cg-grid"></div>
+      <div class="cg-empty" id="cg-empty" hidden>No items found.</div>
+      <div class="cg-pager" id="cg-pager" hidden><button type="button" id="cg-prev">&#9664;</button><span id="cg-page"></span><button type="button" id="cg-next">&#9654;</button></div>
     </section>
   </div>
 </main>

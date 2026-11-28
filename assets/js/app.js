@@ -40,6 +40,18 @@
       '<div class="nf-actions"><a class="nf-btn dark" href="/home" id="nf-back">Back</a><a class="nf-btn light" href="/home">Home</a></div>' +
       '</div><div class="nf-art"><img src="/assets/img/404.png" alt=""></div></div>';
   };
+  // Tema: claro por padrão; escuro é opcional (Settings > Website Theme). O topo azul não muda.
+  R.applyTheme = function (t) {
+    var dark = t === 'dark';
+    document.body.classList.toggle('dark', dark);
+    try { localStorage.setItem('renovu_theme', dark ? 'dark' : 'light'); } catch (e) {}
+  };
+  R.theme = function (me) {
+    var st = me && me.settings && typeof me.settings === 'object' ? me.settings : {};
+    if (st.theme === 'dark' || st.theme === 'light') return st.theme;
+    try { if (localStorage.getItem('renovu_theme') === 'dark') return 'dark'; } catch (e) {}
+    return 'light';
+  };
   R.signOut = function () {
     var done = function () { location.replace('/'); };
     if (!client) return done();
@@ -100,9 +112,9 @@
             '<span class="who">' + uname + ': <small>' + R.ageLabel(me.birthday) + '</small></span>' +
             '<a class="icon-btn" href="/messages" title="Messages" aria-label="Messages">' + svg('messages') + '<span class="badge" id="msg-badge" hidden></span></a>' +
             '<span class="pop-wrap"><button type="button" class="icon-btn" id="btn-robux" aria-label="Robux" aria-haspopup="true">' + svg('robux') + '</button>' +
-              '<div class="pop" id="pop-robux" role="status" hidden>' + Number(me.robux || 0).toLocaleString() + ' Robux</div></span>' +
+              '<div class="pop" id="pop-robux" role="status" hidden>' + Number(me.robux || 0).toLocaleString() + ' Robux</div><span class="cnt">' + Number(me.robux || 0).toLocaleString() + '</span></span>' +
             '<span class="pop-wrap" id="wrap-tix"' + (showTix(me) ? '' : ' hidden') + '><button type="button" class="icon-btn" id="btn-tix" aria-label="Tix" aria-haspopup="true">' + svg('tix') + '</button>' +
-              '<div class="pop" id="pop-tix" role="status" hidden>' + Number(me.tix || 0).toLocaleString() + ' Tix</div></span>' +
+              '<div class="pop" id="pop-tix" role="status" hidden>' + Number(me.tix || 0).toLocaleString() + ' Tix</div><span class="cnt">' + Number(me.tix || 0).toLocaleString() + '</span></span>' +
             '<button class="icon-btn" id="btn-gear" aria-label="Settings" aria-haspopup="true">' + svg('gear') + '</button>' +
           '</div>' +
           '<div class="menu" id="gear-menu" hidden>' +
@@ -186,6 +198,7 @@
           return;
         }
         R.me = p.data;
+        R.applyTheme(R.theme(p.data));
         buildShell(p.data);
         document.body.classList.add('ready');
         onReady(p.data);
@@ -197,7 +210,7 @@
   // O botão "3D" troca a imagem pelo modelo (WebGL) NA MESMA POSE. Ele fica parado
   // e só gira quando você arrasta. Desligar o 3D volta para a imagem parada.
   var DRAG_SPEED = 0.45;   // graus por pixel arrastado (menor = mais lento)
-  R.mountViewer = function (box, btn) {
+  R.mountViewer = function (box, btn, getAcc) {
     var img = $('img', box), canvas = null, viewer = null, on = false, drag = false, lastX = 0;
 
     function stop() {
@@ -218,7 +231,7 @@
       var k = box.clientHeight / (img.clientHeight || box.clientHeight);
       viewer = window.Noob3D.create(canvas, { heightScale: k });
       if (!viewer) { stop(); return; }
-      viewer.ready.then(function () { if (on) img.style.visibility = 'hidden'; }, stop);
+      viewer.ready.then(function () { if (on) img.style.visibility = 'hidden'; refresh(); }, stop);
 
       canvas.addEventListener('pointerdown', function (e) {
         drag = true; lastX = e.clientX;
@@ -234,8 +247,52 @@
       canvas.addEventListener('pointercancel', up);
     }
 
+    // itens vestidos (UGC) no 3D
+    function refresh() {
+      if (!getAcc || !viewer) return;
+      var v = viewer;
+      v.ready.then(function () { return getAcc(); }).then(function (list) { if (viewer === v) v.setAccessories(list || []); }, function () {});
+    }
+
     btn.addEventListener('click', function () { on ? stop() : start(); });
     img.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    return { start: start, stop: stop, refresh: refresh, isOn: function () { return on; } };
+  };
+
+  /* ---------------------- UGC: dados e utilidades --------------------- */
+  R.itemUrl = function (id) { return '/item?id=' + id; };
+  R.fmtDate = function (iso) {
+    var d = new Date(iso); if (isNaN(d)) return '';
+    return (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear();
+  };
+  R.priceHtml = function (n) {
+    return '<span class="rs">R$</span> ' + (Number(n) === 0 ? 'Free' : Number(n).toLocaleString());
+  };
+  R.tileHtml = function (it, by) {
+    var u = R.itemUrl(it.id);
+    return '<div class="cg-item"><a class="cg-thumb" href="' + u + '"><img src="' + R.esc(it.thumb) + '" alt="" loading="lazy"></a>' +
+      '<a class="cg-name" href="' + u + '">' + R.esc(it.name) + '</a>' +
+      (by ? '<div class="cg-by">Uploaded by: <b>' + R.esc(it.creator_name) + '</b></div>' : '') +
+      '<div class="cg-price">' + R.priceHtml(it.price) + '</div></div>';
+  };
+  var accCache = {};
+  // lê os itens vestidos (modelo + textura) para o 3D
+  R.loadWorn = function (ids) {
+    ids = (ids || []).slice(0, 8);
+    if (!ids.length || !window.UGC) return Promise.resolve([]);
+    return client.from('ugc_items').select('id,kind,mesh,texture').in('id', ids).then(function (r) {
+      return Promise.all((r.data || []).map(function (row) {
+        if (accCache[row.id]) return accCache[row.id];
+        var u = UGC.unpack(row.mesh);
+        return (row.texture ? UGC.loadImage(row.texture) : Promise.resolve(null)).catch(function () { return null; }).then(function (img) {
+          return (accCache[row.id] = { v: u.v, i: u.i, tex: img, kind: row.kind });
+        });
+      }));
+    }, function () { return []; });
+  };
+  R.wornIds = function (p) {
+    var st = p && p.settings && typeof p.settings === 'object' ? p.settings : {};
+    return Array.isArray(st.worn) ? st.worn : [];
   };
 
   /* ------------------------ amigos (função do banco) ------------------ */
@@ -246,7 +303,7 @@
   };
   function friendHtml(f) {
     return '<a class="friend" href="' + R.userUrl(f.user_number) + '">' +
-      '<span class="avatar-circle mid"><img src="/assets/noob/noob-head.png" alt=""></span>' +
+      '<span class="avatar-circle mid"><img src="/assets/noob/noob-body.png" alt=""></span>' +
       '<span>' + R.esc(f.username) + '</span></a>';
   }
 
@@ -266,22 +323,149 @@
   pages.games = function () { /* só estrutura por enquanto */ };
 
   pages.catalog = function () {
-    var q = new URLSearchParams(location.search).get('q');
-    if (q) { $('#cat-q').value = q; }
+    var PER = 28;
+    var qs = new URLSearchParams(location.search);
+    var st = { q: (qs.get('q') || '').trim(), c: qs.get('c') || '', s: qs.get('s') || 'new', p: Math.max(1, Number(qs.get('p')) || 1), min: qs.get('min') || '', max: qs.get('max') || '' };
+    $('#cat-q').value = st.q;
+    if ($('#cg-cat option[value="' + st.c + '"]')) $('#cg-cat').value = st.c;
+    $('#cg-sort').value = st.s; $('#cg-min').value = st.min; $('#cg-max').value = st.max;
+    $$('.cg-box a').forEach(function (a) { a.classList.toggle('sel', a.getAttribute('data-c') === st.c); });
+    function url(over) {
+      var o = Object.assign({}, st, over), u = [];
+      ['q', 'c', 's', 'min', 'max'].forEach(function (k) { if (o[k] && !(k === 's' && o[k] === 'new')) u.push(k + '=' + encodeURIComponent(o[k])); });
+      if (o.p > 1) u.push('p=' + o.p);
+      return '/catalog' + (u.length ? '?' + u.join('&') : '');
+    }
+    $('#cg-form').addEventListener('submit', function (e) { e.preventDefault(); location.href = url({ q: $('#cat-q').value.trim(), c: $('#cg-cat').value, p: 1 }); });
+    $('#cg-sort').addEventListener('change', function () { location.href = url({ s: $('#cg-sort').value, p: 1 }); });
+    $('#cg-price').addEventListener('submit', function (e) { e.preventDefault(); location.href = url({ min: $('#cg-min').value, max: $('#cg-max').value, p: 1 }); });
+
+    function empty(msg, n) { $('#cg-count').textContent = '0 Results'; $('#cg-empty').textContent = msg || 'No items found.'; $('#cg-empty').hidden = false; }
+    if (st.c === 'none') return empty();
+    var qb = client.from('ugc_items').select('id,name,price,kind,thumb,creator_name,sold,created_at,updated_at', { count: 'exact' });
+    if (st.q) qb = qb.ilike('name', '%' + st.q.replace(/[%_,()]/g, '') + '%');
+    if (st.c) qb = qb.eq('kind', st.c);
+    if (st.min !== '' && isFinite(st.min)) qb = qb.gte('price', Number(st.min));
+    if (st.max !== '' && isFinite(st.max)) qb = qb.lte('price', Number(st.max));
+    var order = { new: ['created_at', false], plow: ['price', true], phigh: ['price', false], upd: ['updated_at', false], sold: ['sold', false] }[st.s] || ['created_at', false];
+    qb.order(order[0], { ascending: order[1] }).range((st.p - 1) * PER, st.p * PER - 1).then(function (r) {
+      if (r.error) return empty('The catalog is not set up yet. Run supabase/ugc.sql in Supabase.');
+      var rows = r.data || [], total = r.count == null ? rows.length : r.count;
+      if (!rows.length) return empty();
+      var from = (st.p - 1) * PER + 1, to = from + rows.length - 1;
+      $('#cg-count').textContent = 'Showing ' + from + ' - ' + to + ' of ' + total.toLocaleString() + ' results';
+      $('#cg-grid').innerHTML = rows.map(function (it) { return R.tileHtml(it); }).join('');
+      var pages_ = Math.max(1, Math.ceil(total / PER));
+      if (pages_ > 1) {
+        $('#cg-pager').hidden = false; $('#cg-page').textContent = 'Page ' + st.p + ' of ' + pages_;
+        $('#cg-prev').disabled = st.p <= 1; $('#cg-next').disabled = st.p >= pages_;
+        $('#cg-prev').addEventListener('click', function () { location.href = url({ p: st.p - 1 }); });
+        $('#cg-next').addEventListener('click', function () { location.href = url({ p: st.p + 1 }); });
+      }
+    });
+  };
+
+  /* ------------------------- página do item (UGC) --------------------- */
+  pages.item = function (me) {
+    var m = location.pathname.match(/\/catalog\/(\d+)/);
+    var id = m ? Number(m[1]) : (Number(new URLSearchParams(location.search).get('id')) || 0);
+    function notFound() {
+      $('#it-loading').hidden = true; $('#it-nf').hidden = false;
+      document.title = 'Page Not Found - Renovu';
+      $('#it-nf').innerHTML = R.notFoundHtml();
+      var back = $('#nf-back'); if (back) back.addEventListener('click', function (e) { if (history.length > 1) { e.preventDefault(); history.back(); } });
+    }
+    if (!id) return notFound();
+    client.from('ugc_items').select('*').eq('id', id).maybeSingle().then(function (r) {
+      if (r.error || !r.data) return notFound();
+      var it = r.data, viewer = null;
+      try { if (m === null) history.replaceState(null, '', '/catalog/' + it.id); } catch (e) {}
+      document.title = it.name + ' - Renovu';
+      $('#it-loading').hidden = true; $('#it-main').hidden = false;
+      $('#it-name').textContent = it.name;
+      $('#it-sub').textContent = (UGC.KINDS[it.kind] || 'Accessory') + ' / UGC Item';
+      $('#it-creator').textContent = it.creator_name;
+      $('#it-creator').href = '/users?id=' + 0;
+      client.from('profiles').select('user_number').eq('id', it.creator_id).maybeSingle().then(function (c) {
+        if (c.data) $('#it-creator').href = R.userUrl(c.data.user_number);
+      });
+      $('#it-created').textContent = R.fmtDate(it.created_at); $('#it-updated').textContent = R.fmtDate(it.updated_at);
+      $('#it-desc').textContent = it.description || '';
+      $('#it-price').innerHTML = R.priceHtml(it.price);
+      function sold() { $('#it-sold').textContent = '( ' + Number(it.sold || 0).toLocaleString() + ' Sold)'; }
+      sold();
+
+      // modelo 3D (arraste para girar); se o navegador não tiver WebGL, usa a miniatura
+      var canvas = $('#it-canvas');
+      try {
+        var u = UGC.unpack(it.mesh);
+        (it.texture ? UGC.loadImage(it.texture) : Promise.resolve(null)).catch(function () { return null; }).then(function (img) {
+          viewer = UGC.createItemView(canvas, u, img, { drag: true });
+          if (!viewer) throw new Error('nogl');
+        }).catch(function () { $('#it-view').innerHTML = '<img src="' + R.esc(it.thumb) + '" alt="">'; });
+      } catch (e) { $('#it-view').innerHTML = '<img src="' + R.esc(it.thumb) + '" alt="">'; }
+
+      // comprar
+      var act = $('#it-action'), err = $('#it-err');
+      function owned() { act.innerHTML = '<div class="it-own">You own this item.</div>'; }
+      client.from('inventory').select('item_id').eq('user_id', me.id).eq('item_id', it.id).maybeSingle().then(function (o) {
+        if (o.data) return owned();
+        act.innerHTML = '<button type="button" class="it-btn" id="it-buy-btn">' + (Number(it.price) === 0 ? 'Get' : 'Buy with R$') + '</button>';
+        $('#it-buy-btn').addEventListener('click', function () {
+          var b = $('#it-buy-btn'); b.disabled = true; err.hidden = true;
+          client.rpc('buy_item', { p_item: it.id }).then(function (res) {
+            if (res.error) { err.textContent = res.error.message; err.hidden = false; b.disabled = false; return; }
+            it.sold = (it.sold || 0) + 1; sold(); owned();
+            var left = Number(res.data); if (isFinite(left)) {
+              R.me.robux = left;
+              var c = $('#pop-robux'); if (c) { c.textContent = left.toLocaleString() + ' Robux'; var n = c.parentNode.querySelector('.cnt'); if (n) n.textContent = left.toLocaleString(); }
+            }
+          });
+        });
+      });
+
+      // abas
+      var pane = $('#it-pane');
+      function tab(t) {
+        $$('#it-tabs button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-t') === t); });
+        if (t === 'com') { pane.innerHTML = '<div class="it-empty">No comments yet.</div>'; return; }
+        pane.innerHTML = '<div class="it-empty">Loading&hellip;</div>';
+        if (t === 'own') {
+          client.rpc('item_owners', { p_item: it.id }).then(function (o) {
+            var list = o.data || [];
+            pane.innerHTML = list.length ? '<div class="it-owners">' + list.map(function (u) {
+              return '<a class="friend" href="' + R.userUrl(u.user_number) + '"><span class="avatar-circle mid"><img src="/assets/noob/noob-body.png" alt=""></span><span>' + R.esc(u.username) + '</span></a>';
+            }).join('') + '</div>' : '<div class="it-empty">No owners yet.</div>';
+          });
+          return;
+        }
+        client.from('ugc_items').select('id,name,price,thumb,creator_name').neq('id', it.id).order('created_at', { ascending: false }).limit(8).then(function (o) {
+          var list = o.data || [];
+          pane.innerHTML = list.length ? '<div class="cg-grid cg-rec">' + list.map(function (x) { return R.tileHtml(x, true); }).join('') + '</div>' : '<div class="it-empty">No other items yet.</div>';
+        });
+      }
+      $$('#it-tabs button').forEach(function (b) { b.addEventListener('click', function () { tab(b.getAttribute('data-t')); }); });
+      tab('rec');
+    });
   };
 
   pages.develop = function (me) {
     $$('[data-me-name]').forEach(function (n) { n.textContent = me.username; });
+    var isRenovu = /^renovu$/i.test(me.username || '');   // só a conta Renovu vê (e o banco também só aceita ela)
+    if (isRenovu && window.UGC) $('#dev-ugc-link').hidden = false;
+    var ugcStarted = false;
     $$('.dev-menu a').forEach(function (a) {
       a.addEventListener('click', function (e) {
         e.preventDefault();
         $$('.dev-menu a').forEach(function (x) { x.classList.remove('active'); });
         a.classList.add('active');
-        $('#dev-title').textContent = a.textContent;
-        var isGames = a.textContent === 'Games';
+        $('#dev-title').textContent = a.id === 'dev-ugc-link' ? 'Create UGC' : a.textContent;
+        var isGames = a.textContent === 'Games', isUgc = a.id === 'dev-ugc-link';
         $('#dev-list').hidden = !isGames;
-        $('#dev-empty').hidden = isGames;
+        $('#dev-empty').hidden = isGames || isUgc;
         $('#dev-create').hidden = !isGames;
+        $('#ugc-pane').hidden = !isUgc;
+        if (isUgc && !ugcStarted) { ugcStarted = true; initUGC(me); }
       });
     });
     $$('.tabs button').forEach(function (b) {
@@ -291,6 +475,132 @@
       });
     });
   };
+
+  /* ------------------ Create > UGC (somente a conta Renovu) ----------- */
+  function initUGC(me) {
+    var st = { mesh: null, embedded: null, img: null, fixed: null, kind: 'hat' }, parts = null, viewer = null, busy = false;
+    var VIEWS = {
+      front: { yaw: -24, pitch: 10, cy: 1.9, size: 3.6, fov: 28 },
+      back: { yaw: 156, pitch: 10, cy: 0.9, size: 5.4, fov: 28 }
+    };
+    function setMsg(t, bad) { var m = $('#ugc-msg'); m.hidden = !t; m.textContent = t || ''; m.className = 'ugc-msg' + (bad ? ' bad' : ''); }
+
+    Noob3D.preload().then(function (m) { parts = m.bounds; refresh(); });
+    var canvas = $('#ugc-canvas');
+    viewer = Noob3D.create(canvas, { view: VIEWS.front });
+    if (viewer) {
+      var drag = false, lx = 0;
+      canvas.addEventListener('pointerdown', function (e) { drag = true; lx = e.clientX; try { canvas.setPointerCapture(e.pointerId); } catch (x) {} });
+      canvas.addEventListener('pointermove', function (e) { if (drag) { viewer.setYaw(viewer.getYaw() + (e.clientX - lx) * 0.45); lx = e.clientX; } });
+      canvas.addEventListener('pointerup', function () { drag = false; });
+      canvas.addEventListener('pointercancel', function () { drag = false; });
+    } else { $('#ugc-ph').textContent = 'Your browser has no WebGL, so the preview is off. You can still upload.'; }
+
+    function criteria() {
+      var name = $('#ugc-name').value, price = $('#ugc-price').value, tris = st.mesh ? st.mesh.i.length / 3 : 0;
+      var np = UGC.nameProblem(name), pp = UGC.priceProblem(price);
+      var texOk = !!(st.img || st.embedded);
+      return [
+        { ok: !np, t: 'Name: 3 to 50 characters', n: np },
+        { ok: !pp, t: 'Price: whole number from 0 to 1,000,000 R$', n: pp },
+        { ok: !!st.mesh, t: 'Model: .obj or .glb up to 4 MB', n: st.mesh ? '' : 'not loaded' },
+        { ok: !!st.mesh && tris <= UGC.LIMITS.tris, t: 'Up to ' + UGC.LIMITS.tris.toLocaleString() + ' triangles', n: st.mesh ? tris.toLocaleString() + ' triangles' : '' },
+        { ok: !!st.mesh && st.mesh.hasUV, t: 'Model has a UV map', n: '' },
+        { ok: texOk, t: 'Texture: .png or .jpg up to 2 MB', n: texOk ? '' : 'not loaded' }
+      ];
+    }
+    function renderCriteria() {
+      var c = criteria(), all = true;
+      $('#ugc-criteria').innerHTML = c.map(function (x) {
+        if (!x.ok) all = false;
+        return '<li class="' + (x.ok ? 'ok' : 'no') + '"><i>' + (x.ok ? '\u2713' : '\u2717') + '</i><span>' + R.esc(x.t) + (x.n ? ' <em>(' + R.esc(x.n) + ')</em>' : '') + '</span></li>';
+      }).join('');
+      $('#ugc-upload').disabled = !all || busy;
+    }
+    function refresh() {
+      renderCriteria();
+      var has = !!(st.mesh && parts);
+      $('#ugc-ph').hidden = has || !viewer;
+      if (!viewer || !parts) return;
+      if (!st.mesh) { viewer.setAccessories([]); return; }
+      var f = UGC.fit(st.mesh, st.kind, parts);
+      viewer.setAccessories([{ v: f.v, i: f.i, tex: st.fixed ? st.fixed.canvas : st.img, kind: st.kind }]);
+    }
+    function setView() {
+      var V = st.kind === 'back' ? VIEWS.back : VIEWS.front;
+      if (viewer) { Object.keys(V).forEach(function (k) { viewer.view[k] = V[k]; }); viewer.setYaw(V.yaw, true); }
+    }
+    function doFix(silent) {
+      if (!st.mesh || !st.img) { if (!silent) setMsg('Load a model and a texture first.', true); return null; }
+      st.fixed = UGC.fixTexture(st.img, st.mesh);
+      var l = $('#ugc-fixlog'); l.hidden = false;
+      l.innerHTML = '<b>Fix Texture</b><ul>' + st.fixed.log.map(function (x) { return '<li>' + R.esc(x) + '</li>'; }).join('') + '</ul>';
+      setMsg('');
+      refresh();
+      return st.fixed;
+    }
+
+    $('#ugc-kind').addEventListener('change', function () { st.kind = this.value; setView(); refresh(); });
+    $('#ugc-name').addEventListener('input', renderCriteria);
+    $('#ugc-price').addEventListener('input', renderCriteria);
+
+    $('#ugc-model').addEventListener('change', function () {
+      var f = this.files && this.files[0]; st.mesh = null; st.embedded = null; st.fixed = null; $('#ugc-fixlog').hidden = true;
+      $('#ugc-model-info').textContent = '';
+      if (!f) return refresh();
+      UGC.loadModelFile(f).then(function (r) {
+        st.mesh = r.mesh; st.embedded = r.embedded;
+        $('#ugc-model-info').textContent = f.name + ' \u2013 ' + (r.mesh.i.length / 3).toLocaleString() + ' triangles';
+        setMsg('');
+        if (r.embedded && !st.img) {                       // .glb com textura dentro
+          UGC.loadImage(URL.createObjectURL(r.embedded)).then(function (im) { st.img = im; st.imgEmb = true; $('#ugc-tex-info').textContent = 'Using the texture inside the .glb'; refresh(); });
+        }
+        refresh();
+      }).catch(function (e) { setMsg(e.message, true); $('#ugc-model').value = ''; refresh(); });
+    });
+    $('#ugc-tex').addEventListener('change', function () {
+      var f = this.files && this.files[0]; var had = !!st.fixed; st.fixed = null; st.img = null; st.imgEmb = false;
+      $('#ugc-tex-info').textContent = ''; $('#ugc-fixlog').hidden = true;
+      if (!f) { if (st.embedded) { UGC.loadImage(URL.createObjectURL(st.embedded)).then(function (im) { st.img = im; refresh(); }); } return refresh(); }
+      if (!/^image\/(png|jpeg)$/.test(f.type)) { setMsg('Use a .png or .jpg texture.', true); this.value = ''; return refresh(); }
+      if (f.size > UGC.LIMITS.texBytes) { setMsg('Texture is larger than 2 MB.', true); this.value = ''; return refresh(); }
+      UGC.loadImage(URL.createObjectURL(f)).then(function (im) {
+        st.img = im; $('#ugc-tex-info').textContent = f.name + ' \u2013 ' + im.naturalWidth + '\u00d7' + im.naturalHeight;
+        setMsg(''); if (had) doFix(true); else refresh();
+      }).catch(function (e) { setMsg(e.message, true); refresh(); });
+    });
+    $('#ugc-fix').addEventListener('click', function () { doFix(false); });
+
+    $('#ugc-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (busy || !parts) return;
+      var c = criteria(); if (c.some(function (x) { return !x.ok; })) return setMsg('Fix the items marked with \u2717 first.', true);
+      busy = true; renderCriteria(); setMsg('Fixing the texture and fitting the item to the character\u2026');
+      setTimeout(function () {
+        try {
+          var fx = st.fixed || doFix(true);                     // sempre corrige a textura ao enviar
+          var f = UGC.fit(st.mesh, st.kind, parts);              // tamanho e posição automáticos
+          var texUrl = UGC.textureToDataURL(fx.canvas);
+          if (texUrl.length > 2800000) throw new Error('The texture is too large even after fixing. Use a smaller image.');
+          var th = UGC.thumb(f, fx.canvas, 256);
+          if (!th) throw new Error('Could not draw the item thumbnail (WebGL is needed).');
+          setMsg('Uploading\u2026');
+          client.rpc('create_ugc', {
+            p_name: $('#ugc-name').value.trim(), p_description: $('#ugc-desc').value.trim(), p_kind: st.kind,
+            p_price: Number($('#ugc-price').value), p_thumb: th, p_mesh: UGC.pack(f), p_texture: texUrl
+          }).then(function (r) {
+            busy = false;
+            if (r.error) { setMsg(r.error.message, true); return renderCriteria(); }
+            var m = $('#ugc-msg'); m.hidden = false; m.className = 'ugc-msg';
+            m.innerHTML = 'Uploaded! It is already in your inventory. <a href="' + R.itemUrl(r.data) + '">View item</a>';
+            $('#ugc-form').reset(); st.mesh = null; st.embedded = null; st.img = null; st.fixed = null;
+            $('#ugc-model-info').textContent = ''; $('#ugc-tex-info').textContent = ''; $('#ugc-fixlog').hidden = true; st.kind = 'hat'; setView(); refresh();
+          });
+        } catch (x) { busy = false; setMsg(x.message || 'Upload failed.', true); renderCriteria(); }
+      }, 30);
+    });
+    renderCriteria();
+  }
 
   pages.users = function (me) {
     var m = location.pathname.match(/\/users\/(\d+)/);
@@ -314,7 +624,7 @@
       $('#p-handle').textContent = '@' + p.username;
       $('#p-about').textContent = p.description || '';
       $('#p-wear-img').src = '/assets/noob/noob-full.png';
-      R.mountViewer($('#p-viewer'), $('#p-3d'));
+      R.mountViewer($('#p-viewer'), $('#p-3d'), function () { return R.loadWorn(R.wornIds(p)); });
       $('#p-badge').hidden = !mine;
       $('#p-seeall').href = '/soon?p=Friends';
 
@@ -428,6 +738,10 @@
       });
     });
 
+    var theme = $('#st-theme');
+    theme.value = R.theme(me);
+    theme.addEventListener('change', function () { R.applyTheme(theme.value); save({ theme: theme.value }, 'Saved.'); });
+
     var tix = $('#st-tix');
     function paintTix(on) { tix.classList.toggle('on', on); tix.setAttribute('aria-checked', on ? 'true' : 'false'); }
     paintTix(showTix(me));
@@ -471,16 +785,51 @@
     $('#st-robux').textContent = Number(me.robux || 0).toLocaleString();
   };
 
-  pages.avatar = function () {
-    R.mountViewer($('#av-preview'), $('#av-3d'));
+  pages.avatar = function (me) {
+    var worn = R.wornIds(me).slice(), inv = [], tab = 'Recent';
+    var ctl = R.mountViewer($('#av-preview'), $('#av-3d'), function () { return R.loadWorn(worn); });
     function bust() { $('#av-img').src = $('#av-img').getAttribute('src').split('?')[0] + '?t=' + Date.now(); }
     $('#av-refetch').addEventListener('click', bust);
     $('#av-redraw').addEventListener('click', bust);
+
+    function draw() {
+      var box = $('#av-items'), list = inv.filter(function (x) { return tab === 'Recent' || tab === 'Accessories'; });
+      if (!list.length) { box.innerHTML = '<p>You don\'t have any items yet.</p>'; return; }
+      box.innerHTML = '<div class="av-grid">' + list.map(function (x) {
+        var on = worn.indexOf(x.id) >= 0;
+        return '<button type="button" class="av-it' + (on ? ' on' : '') + '" data-id="' + x.id + '" title="' + R.esc(x.name) + '">' +
+          '<img src="' + R.esc(x.thumb) + '" alt=""><span>' + R.esc(x.name) + '</span>' + (on ? '<i>Wearing</i>' : '') + '</button>';
+      }).join('') + '</div>';
+      $$('.av-it', box).forEach(function (btn) {
+        btn.addEventListener('click', function () { toggle(Number(btn.getAttribute('data-id'))); });
+      });
+    }
+    function toggle(id) {
+      var it = inv.filter(function (x) { return x.id === id; })[0]; if (!it) return;
+      if (worn.indexOf(id) >= 0) worn = worn.filter(function (w) { return w !== id; });
+      else {
+        // um item por tipo (um chapéu, um cabelo...)
+        var sameKind = inv.filter(function (x) { return x.kind === it.kind; }).map(function (x) { return x.id; });
+        worn = worn.filter(function (w) { return sameKind.indexOf(w) < 0; }); worn.push(id);
+      }
+      var next = Object.assign({}, me.settings && typeof me.settings === 'object' ? me.settings : {}, { worn: worn });
+      me.settings = next; if (R.me) R.me.settings = next;
+      client.from('profiles').update({ settings: next }).eq('id', me.id).then(function () {});
+      draw();
+      if (ctl.isOn()) ctl.refresh(); else ctl.start();      // mostra o item no 3D
+    }
+    client.from('inventory').select('item_id, acquired_at, ugc_items(id,name,kind,thumb)').eq('user_id', me.id).order('acquired_at', { ascending: false }).then(function (r) {
+      inv = (r.data || []).map(function (x) { return x.ugc_items; }).filter(Boolean);
+      draw();
+    });
+
     $$('.av-tabs button').forEach(function (b) {
       b.addEventListener('click', function () {
         $$('.av-tabs button').forEach(function (x) { x.classList.remove('active'); });
         b.classList.add('active');
-        $('#av-crumb').textContent = b.textContent.trim() + ' > All';
+        tab = b.textContent.trim();
+        $('#av-crumb').textContent = tab + ' > All';
+        draw();
       });
     });
   };
