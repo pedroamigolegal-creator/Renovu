@@ -418,10 +418,12 @@
     if (len / span < (hair ? 0.06 : 0.035)) return null;
     return hair ? [-dx / len, -dz / len] : [dx / len, dz / len];
   }
-  function orient(mesh, kind) {
-    if (mesh._or && mesh._or.kind === kind) return mesh._or;
+  function orient(mesh, kind, raw) {
+    var key = kind + (raw ? ':raw' : '');
+    if (mesh._or && mesh._or.key === key) return mesh._or;
     var notes = [], S0 = mesh._S || (mesh._S = sampleSurface(mesh, 6000)), R = IDENT, S = S0;
-    if (kind === 'hat' || kind === 'hair') {
+    if (raw) notes.push('Auto-turn is off: the item is used exactly as it came in the file.');
+    else if (kind === 'hat' || kind === 'hair') {
       var sc = [roundness(S0, 0), roundness(S0, 1), roundness(S0, 2)], ax = 0;
       if (sc[1] > sc[ax]) ax = 1; if (sc[2] > sc[ax]) ax = 2;
       if (sc[1] >= sc[ax] - 0.06) ax = 1;                       // na dúvida, mantém o Y do arquivo
@@ -439,7 +441,7 @@
         }
       }
     }
-    return (mesh._or = { kind: kind, p: rotated(mesh.p, R), n: rotated(mesh.n, R), S: S, R: R, notes: notes });
+    return (mesh._or = { key: key, kind: kind, p: rotated(mesh.p, R), n: rotated(mesh.n, R), S: S, R: R, notes: notes });
   }
 
   /* ------------------- ajuste automático no personagem ---------------- */
@@ -447,10 +449,10 @@
   // Tamanho: pela largura da copa (mediana das fatias, ignora aba e enfeites). Posição: centro da copa
   // em cima da cabeça. Nada disso depende de como o arquivo foi exportado.
   function median(a) { a = a.slice().sort(function (u, v) { return u - v; }); return a[Math.floor(a.length / 2)]; }
-  function fit(mesh, kind, parts, fx) {
+  function fit(mesh, kind, parts, fx, adj) {
     var H = parts.head, T = parts.torso, n = mesh.p.length / 3, i;
     if (n > LIMITS.verts) throw new Error('Model has too many vertices.');
-    var o = orient(mesh, kind), mp = o.p, mn = o.n, S = o.S, ns = S.length / 3;
+    var o = orient(mesh, kind, adj && adj.auto === false), mp = o.p, mn = o.n, S = o.S, ns = S.length / 3;
     var X = new Float32Array(n * 3), NN = new Float32Array(n * 3), SX = new Float32Array(ns * 3);
     var b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 };
     // item (x,y,z) -> noob (z, y, -x)
@@ -505,8 +507,37 @@
       v[i * 8 + 3] = NN[i * 3]; v[i * 8 + 4] = NN[i * 3 + 1]; v[i * 8 + 5] = NN[i * 3 + 2];
       v[i * 8 + 6] = u0; v[i * 8 + 7] = v0;
     }
+    var notes = o.notes.slice();
+    if (adjusted(adj)) { applyAdj(v, adj); notes.push('Your manual adjustments were applied.'); }
     var idx = new Uint16Array(mesh.i.length); for (i = 0; i < idx.length; i++) idx[i] = mesh.i[i];
-    return { v: v, i: idx, kind: kind, rep: rep, scale: s, size: [(b.x1 - b.x0) * s, h * s, (b.z1 - b.z0) * s], notes: o.notes };
+    return { v: v, i: idx, kind: kind, rep: rep, scale: s, size: [(b.x1 - b.x0) * s, h * s, (b.z1 - b.z0) * s], notes: notes };
+  }
+
+  /* ---------------- ajuste manual (por cima do automático) ------------ */
+  // adj: { auto, size (1 = normal), yaw, pitch, roll (graus), flip (de cabeça para baixo), x, y, z (deslocamento) }
+  var ADJ0 = { auto: true, size: 1, yaw: 0, pitch: 0, roll: 0, flip: false, x: 0, y: 0, z: 0 };
+  function adjusted(a) {
+    return !!a && (a.size !== 1 || a.yaw || a.pitch || a.roll || a.flip || a.x || a.y || a.z);
+  }
+  // no espaço do noob: x = profundidade (rosto em -x), y = altura, z = lado. Gira/escala em torno do centro do item.
+  function applyAdj(v, a) {
+    var n = v.length / 8, i, c = [0, 0, 0], mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9], k;
+    for (i = 0; i < n; i++) for (k = 0; k < 3; k++) { var t = v[i * 8 + k]; if (t < mn[k]) mn[k] = t; if (t > mx[k]) mx[k] = t; }
+    for (k = 0; k < 3; k++) c[k] = (mn[k] + mx[k]) / 2;
+    var D = Math.PI / 180, ry = (a.yaw || 0) * D, rz = (a.pitch || 0) * D, rx = ((a.roll || 0) + (a.flip ? 180 : 0)) * D;
+    var cy = Math.cos(ry), sy = Math.sin(ry), cz = Math.cos(rz), sz = Math.sin(rz), cx = Math.cos(rx), sx = Math.sin(rx);
+    var sc = a.size > 0 ? a.size : 1;
+    function rot(x, y, z) {
+      var y1 = y * cx - z * sx, z1 = y * sx + z * cx; y = y1; z = z1;          // em torno de x (de lado / de cabeça para baixo)
+      var x2 = x * cz - y * sz, y2 = x * sz + y * cz; x = x2; y = y2;          // em torno de z (inclina para frente/trás)
+      var x3 = x * cy + z * sy, z3 = -x * sy + z * cy;                         // em torno de y (gira)
+      return [x3, y, z3];
+    }
+    for (i = 0; i < n; i++) {
+      var o = i * 8, p = rot(v[o] - c[0], v[o + 1] - c[1], v[o + 2] - c[2]), q = rot(v[o + 3], v[o + 4], v[o + 5]);
+      v[o] = p[0] * sc + c[0] + (a.x || 0); v[o + 1] = p[1] * sc + c[1] + (a.y || 0); v[o + 2] = p[2] * sc + c[2] + (a.z || 0);
+      v[o + 3] = q[0]; v[o + 4] = q[1]; v[o + 5] = q[2];
+    }
   }
 
   /* ----------------------------- roupas ------------------------------- */
@@ -651,7 +682,7 @@
     LIMITS: LIMITS, KINDS: KINDS, THUMB: THUMB,
     loadModelFile: loadModelFile, loadImage: loadImage, readFile: readFile,
     fixTexture: fixTexture, textureToDataURL: textureToDataURL,
-    fit: fit, orient: orient, pack: pack, unpack: unpack, CLOTH: CLOTH, normalizeCloth: normalizeCloth, clothThumb: clothThumb, parsePrice: parsePrice,
+    fit: fit, orient: orient, ADJ0: ADJ0, adjusted: adjusted, pack: pack, unpack: unpack, CLOTH: CLOTH, normalizeCloth: normalizeCloth, clothThumb: clothThumb, parsePrice: parsePrice,
     createItemView: createItemView, thumb: thumb,
     nameProblem: nameProblem, priceProblem: priceProblem,
     parseOBJ: parseOBJ

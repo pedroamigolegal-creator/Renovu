@@ -63,8 +63,20 @@
               <canvas id="ugc-canvas" class="noob-canvas"></canvas>
               <div class="ugc-ph" id="ugc-ph">Load a model to see it on the character.</div>
             </div>
-            <p class="ugc-note">Drag to rotate. The item is turned, sized and placed on the character automatically, whatever side or size it came in.</p>
+            <p class="ugc-note">Drag to rotate. By default the item is turned, sized and placed on the character for you, whatever side or size it came in. You can change it below.</p>
             <div class="ugc-log" id="ugc-fitlog" hidden></div>
+            <div class="ugc-adj" id="ugc-adj">
+              <div class="ugc-adj-h"><b>Adjust it yourself</b><button type="button" id="adj-reset">Reset</button></div>
+              <label class="adj-chk"><input type="checkbox" id="adj-auto" checked> Auto-fit (turns, sizes and places the item for you)</label>
+              <label class="adj-row">Size <input type="range" data-k="size" min="20" max="300" step="1" value="100"><output>100%</output></label>
+              <label class="adj-row">Turn <input type="range" data-k="yaw" min="-180" max="180" step="1" value="0"><output>0&deg;</output></label>
+              <label class="adj-row">Tilt <input type="range" data-k="pitch" min="-180" max="180" step="1" value="0"><output>0&deg;</output></label>
+              <label class="adj-row">Lean <input type="range" data-k="roll" min="-180" max="180" step="1" value="0"><output>0&deg;</output></label>
+              <label class="adj-row">Up / down <input type="range" data-k="y" min="-100" max="100" step="1" value="0"><output>0</output></label>
+              <label class="adj-row">Forward / back <input type="range" data-k="x" min="-100" max="100" step="1" value="0"><output>0</output></label>
+              <label class="adj-row">Left / right <input type="range" data-k="z" min="-100" max="100" step="1" value="0"><output>0</output></label>
+              <div class="adj-btns"><button type="button" id="adj-flip">Flip upside down</button><button type="button" id="adj-r90">Turn 90&deg;</button></div>
+            </div>
           </div>
         </div>
         <h3 class="cr-sub">Your UGC items</h3>
