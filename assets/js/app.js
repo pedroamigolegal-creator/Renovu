@@ -97,7 +97,7 @@
   R.showTix = showTix;
   function buildShell(me) {
     var page = document.body.getAttribute('data-page') || '';
-    var navActive = { games: 'games', catalog: 'catalog', develop: 'develop' }[page] || '';
+    var navActive = { games: 'games', catalog: 'catalog', develop: 'develop', download: 'download' }[page] || '';
     var uname = R.esc(me.username);
     var html =
       '<header class="topbar">' +
@@ -126,7 +126,7 @@
           '<a href="/games"' + (navActive === 'games' ? ' class="active"' : '') + '>Games</a>' +
           '<a href="/catalog"' + (navActive === 'catalog' ? ' class="active"' : '') + '>Catalog</a>' +
           '<a href="/develop"' + (navActive === 'develop' ? ' class="active"' : '') + '>Create</a>' +
-          '<a href="/soon?p=Download">Download</a>' +
+          '<a href="/download"' + (navActive === 'download' ? ' class="active"' : '') + '>Download</a>' +
         '</nav>' +
       '</header>' +
       '<div class="sidebar-backdrop" id="menu-backdrop"></div>' +
@@ -135,14 +135,14 @@
         link('/home', 'home', 'Home') +
         link(R.userUrl(me.user_number), 'profile', 'Profile') +
         link('/messages', 'inbox', 'Messages') +
-        link('/soon?p=Friends', 'friends', 'Friends') +
+        link('/friends', 'friends', 'Friends') +
         link('/avatar', 'avatar', 'Avatar') +
-        link('/soon?p=Inventory', 'inventory', 'Inventory') +
-        link('/soon?p=Trade', 'trade', 'Trade') +
-        link('/soon?p=Groups', 'groups', 'Groups') +
-        link('/soon?p=Forums', 'forums', 'Forums') +
-        link('/soon?p=Donate', 'donate', 'Donate') +
-        '<a class="btn-blue" href="/soon?p=Upgrade">Upgrade Now</a>' +
+        link('/inventory', 'inventory', 'Inventory') +
+        link('/trade', 'trade', 'Trade') +
+        link('/groups', 'groups', 'Groups') +
+        link('/forums', 'forums', 'Forums') +
+        link('/donate', 'donate', 'Donate') +
+        '<a class="btn-blue" href="/upgrade">Upgrade Now</a>' +
       '</aside>';
 
     var mount = $('#shell');
@@ -796,7 +796,9 @@
       if (!st.mesh || !st.img) { if (!silent) setMsg('Load a model and a texture first.', true); return null; }
       st.fixed = UGC.fixTexture(st.img, st.mesh);
       var l = $('#ugc-fixlog'); l.hidden = false;
-      l.innerHTML = '<b>Fix Texture</b><ul>' + st.fixed.log.map(function (x) { return '<li>' + R.esc(x) + '</li>'; }).join('') + '</ul>';
+      l.innerHTML = '<b>Fix Texture</b><ul>' + st.fixed.log.map(function (x) { return '<li>' + R.esc(x) + '</li>'; }).join('') + '</ul>' +
+        '<div class="ugc-uv"><span>Texture with the item\u2019s UV map on top (blue lines). They should sit on the colored parts:</span></div>';
+      try { l.querySelector('.ugc-uv').appendChild(UGC.uvPreview(st.fixed.canvas, st.mesh, 240)); } catch (e) {}
       setMsg('');
       refresh();
       return st.fixed;
@@ -868,7 +870,33 @@
     return { list: list };
   }
 
+  // botão "Add Friend" no perfil de outra pessoa
+  function friendButton(p) {
+    var box = $('#p-actions'), btn = $('#p-add'); box.hidden = false;
+    function state(label, enabled, act) { btn.textContent = label; btn.disabled = !enabled; btn.onclick = act || null; }
+    function refreshBtn() {
+      Promise.all([
+        client.from('friendships').select('status').eq('requester', Renovu_me.id).eq('addressee', p.id).maybeSingle(),
+        client.from('friendships').select('status').eq('requester', p.id).eq('addressee', Renovu_me.id).maybeSingle()
+      ]).then(function (r) {
+        var out = r[0].data, inc = r[1].data;
+        if ((out && out.status === 'accepted') || (inc && inc.status === 'accepted')) return state('Friends', false);
+        if (out) return state('Request Sent', false);
+        if (inc) return state('Accept Request', true, function () {
+          client.from('friendships').update({ status: 'accepted' }).eq('requester', p.id).eq('addressee', Renovu_me.id).then(refreshBtn);
+        });
+        state('Add Friend', true, function () {
+          btn.disabled = true;
+          client.from('friendships').insert({ requester: Renovu_me.id, addressee: p.id, status: 'pending' }).then(refreshBtn);
+        });
+      });
+    }
+    refreshBtn();
+  }
+  var Renovu_me = null;
+
   pages.users = function (me) {
+    Renovu_me = me;
     var m = location.pathname.match(/\/users\/(\d+)/);
     var number = m ? Number(m[1]) : (/^\/users\//.test(location.pathname) ? 0 : (Number(new URLSearchParams(location.search).get('id')) || me.user_number));
     var root = $('#profile');
@@ -892,7 +920,8 @@
       $('#p-wear-img').src = '/assets/noob/noob-full.png';
       R.mountViewer($('#p-viewer'), $('#p-3d'), function () { return R.loadWorn(R.wornIds(p)); });
       $('#p-badge').hidden = !mine;
-      $('#p-seeall').href = '/soon?p=Friends';
+      $('#p-seeall').href = '/friends';
+      if (!mine) friendButton(p);
 
       /* menu "..." */
       var pop = $('#p-pop');
@@ -1108,6 +1137,148 @@
         $('#msg-empty').textContent = 'No ' + b.getAttribute('data-name') + '.';
       });
     });
+  };
+
+  /* ------------------------- painéis (abas simples) -------------------- */
+  function panes(menuSel, onShow) {
+    var items = $$(menuSel + ' [data-pane]');
+    items.forEach(function (b) {
+      b.addEventListener('click', function (e) {
+        e.preventDefault();
+        items.forEach(function (x) { x.classList.toggle('active', x === b); });
+        $$('.pane').forEach(function (p) { p.hidden = p.getAttribute('data-id') !== b.getAttribute('data-pane'); });
+        if (onShow) onShow(b);
+      });
+    });
+  }
+  function notice(sel, text) { var m = $(sel); m.hidden = false; m.textContent = text; }
+
+  /* ----------------------------- Friends ------------------------------ */
+  pages.friends = function (me) {
+    panes('#fr-tabs');
+    var friends = [], incoming = [], outgoing = [];
+    function card(f, extra) {
+      return '<div class="fr-card"><a class="fr-av" href="' + R.userUrl(f.user_number) + '"><span class="avatar-circle"><img src="/assets/noob/noob-body.png" alt=""></span></a>' +
+        '<a class="fr-name" href="' + R.userUrl(f.user_number) + '">' + R.esc(f.username) + '</a>' + (extra || '') + '</div>';
+    }
+    function row(f, btns) {
+      return '<div class="fr-row"><a href="' + R.userUrl(f.user_number) + '"><span class="avatar-circle"><img src="/assets/noob/noob-body.png" alt=""></span></a>' +
+        '<a class="fr-name" href="' + R.userUrl(f.user_number) + '">' + R.esc(f.username) + '</a><span class="fr-btns">' + btns + '</span></div>';
+    }
+    function paint() {
+      $('#fr-n').textContent = '(' + friends.length + ')';
+      $('#fr-rn').textContent = incoming.length ? '(' + incoming.length + ')' : '';
+      $('#fr-list').innerHTML = friends.length
+        ? friends.map(function (f) { return card(f, '<div class="fr-status">Offline</div><button class="fr-remove" type="button" data-id="' + f.id + '">Remove</button>'); }).join('')
+        : '<span class="muted">You have no friends yet. Use <b>Find People</b> to send a request.</span>';
+      $('#fr-in').innerHTML = incoming.length
+        ? incoming.map(function (f) { return row(f, '<button class="btn-green fr-accept" type="button" data-id="' + f.id + '">Accept</button><button class="btn-soft2 fr-decline" type="button" data-id="' + f.id + '">Decline</button>'); }).join('')
+        : '<div class="muted">No friend requests.</div>';
+      $('#fr-out').innerHTML = outgoing.length
+        ? outgoing.map(function (f) { return row(f, '<button class="btn-soft2 fr-cancel" type="button" data-id="' + f.id + '">Cancel</button>'); }).join('')
+        : '<div class="muted">No requests sent.</div>';
+    }
+    function profilesByIds(ids) {
+      if (!ids.length) return Promise.resolve([]);
+      return client.from('profiles').select('id,user_number,username').in('id', ids).then(function (r) { return r.data || []; });
+    }
+    function load() {
+      return Promise.all([
+        R.friendsOf(me.id),
+        client.from('friendships').select('requester,addressee,status').eq('status', 'pending')
+      ]).then(function (res) {
+        var pend = (res[1].data || []), inIds = [], outIds = [];
+        pend.forEach(function (f) { if (f.addressee === me.id) inIds.push(f.requester); else if (f.requester === me.id) outIds.push(f.addressee); });
+        var nums = res[0].map(function (f) { return f.user_number; });
+        return Promise.all([
+          nums.length ? client.from('profiles').select('id,user_number,username').in('user_number', nums).then(function (r) { return r.data || []; }) : [],
+          profilesByIds(inIds), profilesByIds(outIds)
+        ]);
+      }).then(function (r) { friends = r[0]; incoming = r[1]; outgoing = r[2]; paint(); });
+    }
+    function removeBoth(id) {
+      return client.from('friendships').delete().eq('requester', me.id).eq('addressee', id)
+        .then(function () { return client.from('friendships').delete().eq('requester', id).eq('addressee', me.id); });
+    }
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('button[data-id]'); if (!b) return;
+      var id = b.getAttribute('data-id'), done = function () { load(); };
+      if (b.classList.contains('fr-accept')) client.from('friendships').update({ status: 'accepted' }).eq('requester', id).eq('addressee', me.id).then(done);
+      else if (b.classList.contains('fr-decline') || b.classList.contains('fr-cancel') || b.classList.contains('fr-remove')) {
+        if (b.classList.contains('fr-remove') && !confirm('Remove this friend?')) return;
+        removeBoth(id).then(done);
+      } else if (b.classList.contains('fr-add')) {
+        b.disabled = true;
+        client.from('friendships').insert({ requester: me.id, addressee: id, status: 'pending' }).then(function (r) {
+          b.textContent = r.error ? 'Could not send' : 'Request sent'; if (!r.error) load();
+        });
+      }
+    });
+    $('#fr-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var q = $('#fr-q').value.trim().replace(/[%_,()]/g, ''); if (!q) return;
+      $('#fr-res').innerHTML = '<span class="muted">Searching&hellip;</span>';
+      client.from('profiles').select('id,user_number,username').ilike('username', '%' + q + '%').neq('id', me.id).order('username', { ascending: true }).limit(15).then(function (r) {
+        var list = r.data || [], known = {};
+        friends.concat(incoming, outgoing).forEach(function (f) { known[f.id] = 1; });
+        $('#fr-res').innerHTML = list.length ? list.map(function (f) {
+          return row(f, known[f.id] ? '<span class="muted">Already connected</span>' : '<button class="btn-green fr-add" type="button" data-id="' + f.id + '">Add Friend</button>');
+        }).join('') : '<div class="muted">No people found.</div>';
+      });
+    });
+    load();
+  };
+
+  /* ---------------------------- Inventory ----------------------------- */
+  pages.inventory = function (me) {
+    var all = [], cur = '', KIND = { hat: 'Hats', hair: 'Hair', face: 'Face Accessories', neck: 'Neck Accessories', back: 'Back Accessories', shirt: 'Shirts', tshirt: 'T-Shirts', pants: 'Pants' };
+    function paint() {
+      var rows = all.filter(function (it) { return cur === '' || it.kind === cur; });
+      $('#inv-grid').innerHTML = rows.map(function (it) {
+        var u = R.itemUrl(it.id);
+        return '<div class="cg-item"><a class="cg-thumb" href="' + u + '"><img src="' + R.esc(it.thumb) + '" alt="" loading="lazy"></a>' +
+          '<a class="cg-name" href="' + u + '">' + R.esc(it.name) + '</a><div class="cg-by">By: <b>' + R.esc(it.creator_name) + '</b></div></div>';
+      }).join('');
+      $('#inv-empty').hidden = rows.length > 0;
+    }
+    $$('#inv-menu a').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault(); cur = a.getAttribute('data-k') === '-' ? '-' : a.getAttribute('data-k');
+        $$('#inv-menu a').forEach(function (x) { x.classList.toggle('active', x === a); });
+        $('#inv-h').textContent = a.textContent; paint();
+      });
+    });
+    client.from('inventory').select('item_id,ugc_items(id,name,kind,thumb,price,creator_name)').eq('user_id', me.id).then(function (r) {
+      all = (r.data || []).map(function (x) { return x.ugc_items; }).filter(Boolean).sort(function (a, b) { return b.id - a.id; });
+      paint();
+    });
+  };
+
+  /* ------------------------- Trade / Groups / etc --------------------- */
+  pages.trade = function () {
+    var T = { inbound: 'Inbound Trades', outbound: 'Outbound Trades', completed: 'Completed Trades', inactive: 'Inactive Trades' };
+    $$('#tr-menu a').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault(); var k = a.getAttribute('data-pane');
+        $$('#tr-menu a').forEach(function (x) { x.classList.toggle('active', x === a); });
+        $('#tr-h').textContent = T[k]; $('#tr-empty').textContent = 'You have no ' + k + ' trades.';
+      });
+    });
+  };
+  pages.groups = function () {
+    panes('#gr-menu');
+    $('#gr-form').addEventListener('submit', function (e) { e.preventDefault(); $('#gr-res').textContent = 'No groups found.'; });
+    $('#gr-make').addEventListener('click', function () { notice('#gr-msg', 'You need 100 R$ and Builders Club to create a group.'); });
+  };
+  pages.forums = function () {};
+  pages.upgrade = function () {
+    $$('.bc-buy').forEach(function (b) { b.addEventListener('click', function () { notice('#bc-msg', 'Memberships are not open yet.'); }); });
+  };
+  pages.donate = function () {
+    $$('.rb-buy').forEach(function (b) { b.addEventListener('click', function () { notice('#rb-msg', 'Donations are not open yet.'); }); });
+  };
+  pages.download = function () {
+    $('#dl-btn').addEventListener('click', function () { notice('#dl-msg', 'The player is not available yet.'); });
   };
 
   pages.soon = function () {

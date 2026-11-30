@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Friends - Renovu</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/renovu-icon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body data-page="friends">
+<div id="shell"></div>
+<main class="page">
+  <h1 class="p17-title">Friends</h1>
+  <div class="tabs" id="fr-tabs">
+    <button class="active" data-pane="fr-all" type="button">Friends <span id="fr-n">(0)</span></button><button data-pane="fr-req" type="button">Requests <span id="fr-rn"></span></button><button data-pane="fr-find" type="button">Find People</button>
+  </div>
+  <section class="pane p17-box" data-id="fr-all"><div class="fr-grid" id="fr-list"><span class="muted">Loading&hellip;</span></div></section>
+  <section class="pane p17-box" data-id="fr-req" hidden>
+    <h3 class="p17-h">Friend Requests</h3><div id="fr-in"></div>
+    <h3 class="p17-h">Sent</h3><div id="fr-out"></div>
+  </section>
+  <section class="pane p17-box" data-id="fr-find" hidden>
+    <form class="p17-search" id="fr-form"><input type="text" id="fr-q" maxlength="20" placeholder="Search by username" autocomplete="off" aria-label="Username"><button class="btn-green" type="submit">Search</button></form>
+    <div id="fr-res" class="fr-rows"></div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/app.js"></script>
+</body>
+</html>

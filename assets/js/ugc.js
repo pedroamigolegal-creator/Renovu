@@ -238,6 +238,60 @@
     for (k = 0; k < out.length; k++) out[k] = px[k * 4 + 3] > 24 ? 1 : 0;
     return out;
   }
+
+  /* --------- UV virado? testa as 8 orientações e fica com a que cai no desenho --------- */
+  var UVT = [
+    function (u, v) { return [u, v]; }, function (u, v) { return [u, 1 - v]; }, function (u, v) { return [1 - u, v]; }, function (u, v) { return [1 - u, 1 - v]; },
+    function (u, v) { return [v, u]; }, function (u, v) { return [v, 1 - u]; }, function (u, v) { return [1 - v, u]; }, function (u, v) { return [1 - v, 1 - u]; }
+  ];
+  var UVT_NAME = ['', 'flipped the UV map vertically', 'flipped the UV map horizontally', 'rotated the UV map 180°', 'transposed the UV map', 'rotated the UV map 90°', 'rotated the UV map 90°', 'transposed and rotated the UV map'];
+  function applyUVT(t0, k) {
+    var out = new Float32Array(t0.length), f = UVT[k];
+    for (var i = 0; i < t0.length; i += 2) { var r = f(t0[i], t0[i + 1]); out[i] = r[0]; out[i + 1] = r[1]; }
+    return out;
+  }
+  function pickUVTransform(img, mesh, t0) {
+    var R = 128, c = document.createElement('canvas'); c.width = R; c.height = R;
+    var g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, R, R);
+    var d = g.getImageData(0, 0, R, R).data, n = R * R, k, content = new Uint8Array(n), hasAlpha = false;
+    for (k = 0; k < n; k++) if (d[k * 4 + 3] < 200) { hasAlpha = true; break; }
+    if (hasAlpha) { for (k = 0; k < n; k++) content[k] = d[k * 4 + 3] > 128 ? 1 : 0; }
+    else {
+      // cor de fundo = a mais comum entre uma moldura de pontos nas bordas (mediana por canal)
+      var ring = [], j; for (j = 0; j < R; j += 4) ring.push(j, (R - 1) * R + j, j * R, j * R + R - 1);
+      function med(ch) { var a = ring.map(function (o) { return d[o * 4 + ch]; }).sort(function (u, v) { return u - v; }); return a[a.length >> 1]; }
+      var br = med(0), bg = med(1), bb = med(2), same = 0;
+      ring.forEach(function (o) { if (Math.abs(d[o * 4] - br) + Math.abs(d[o * 4 + 1] - bg) + Math.abs(d[o * 4 + 2] - bb) < 30) same++; });
+      if (same < ring.length * 0.85) return { k: 0, from: 0, to: 0 };     // borda cheia de desenho: não há "fundo" para comparar
+      for (k = 0; k < n; k++) content[k] = (Math.abs(d[k * 4] - br) + Math.abs(d[k * 4 + 1] - bg) + Math.abs(d[k * 4 + 2] - bb)) > 36 ? 1 : 0;
+    }
+    var scores = [], best = 0, tmp = { t: null, i: mesh.i, noUV: mesh.noUV };
+    for (var m = 0; m < 8; m++) {
+      tmp.t = m ? applyUVT(t0, m) : t0;
+      var cov = coverage(tmp, R, R), used = 0, hit = 0;
+      for (k = 0; k < n; k++) if (cov[k]) { used++; if (content[k]) hit++; }
+      scores.push(used ? hit / used : 0);
+    }
+    for (m = 1; m < 8; m++) if (scores[m] > scores[best]) best = m;
+    // só troca com folga grande: um atlas que preenche a imagem toda empata em tudo e fica como está
+    if (best && scores[best] > 0.6 && scores[best] - scores[0] > 0.15) return { k: best, from: scores[0], to: scores[best] };
+    return { k: 0, from: scores[0], to: scores[0] };
+  }
+  // textura com o mapa UV desenhado por cima (para você ver se encaixa)
+  function uvPreview(canvas, mesh, size) {
+    size = size || 240;
+    var c = document.createElement('canvas'); c.width = size; c.height = size;
+    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size); g.drawImage(canvas, 0, 0, size, size);
+    g.strokeStyle = 'rgba(0,150,255,.75)'; g.lineWidth = 0.7;
+    var T = mesh.t, I = mesh.i, nu = mesh.noUV; g.beginPath();
+    for (var k = 0; k < I.length; k += 3) {
+      var a = I[k], b = I[k + 1], d = I[k + 2]; if (nu && (nu[a] || nu[b] || nu[d])) continue;
+      var ou = Math.floor((T[a * 2] + T[b * 2] + T[d * 2]) / 3), ov = Math.floor((T[a * 2 + 1] + T[b * 2 + 1] + T[d * 2 + 1]) / 3);
+      g.moveTo((T[a * 2] - ou) * size, (T[a * 2 + 1] - ov) * size); g.lineTo((T[b * 2] - ou) * size, (T[b * 2 + 1] - ov) * size);
+      g.lineTo((T[d * 2] - ou) * size, (T[d * 2 + 1] - ov) * size); g.closePath();
+    }
+    g.stroke(); return c;
+  }
   function fixTexture(img, mesh) {
     var log = [], w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, solid = null, k;
     var tw = nearPot(w), th = nearPot(h);
@@ -247,6 +301,9 @@
     var g = c.getContext('2d', { willReadFrequently: true });
     g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, tw, th);
     if (mesh && mesh.hasUV) {
+      var t0 = mesh.t0 || (mesh.t0 = Float32Array.from(mesh.t)), pk = pickUVTransform(img, mesh, t0);
+      mesh.t = pk.k ? applyUVT(t0, pk.k) : t0;                     // sempre a partir do UV original: clicar de novo dá o mesmo resultado
+      if (pk.k) log.push('The UV map did not match the picture: ' + UVT_NAME[pk.k] + ' (' + Math.round(pk.from * 100) + '% → ' + Math.round(pk.to * 100) + '% of the item on the drawing).');
       var cov = coverage(mesh, tw, th), d = g.getImageData(0, 0, tw, th), px = d.data, used = 0, clear = 0, any = false;
       for (k = 0; k < cov.length; k++) if (cov[k]) { used++; if (px[k * 4 + 3] < 128) clear++; }
       if (used) {
@@ -681,7 +738,7 @@
   window.UGC = {
     LIMITS: LIMITS, KINDS: KINDS, THUMB: THUMB,
     loadModelFile: loadModelFile, loadImage: loadImage, readFile: readFile,
-    fixTexture: fixTexture, textureToDataURL: textureToDataURL,
+    fixTexture: fixTexture, uvPreview: uvPreview, textureToDataURL: textureToDataURL,
     fit: fit, orient: orient, ADJ0: ADJ0, adjusted: adjusted, pack: pack, unpack: unpack, CLOTH: CLOTH, normalizeCloth: normalizeCloth, clothThumb: clothThumb, parsePrice: parsePrice,
     createItemView: createItemView, thumb: thumb,
     nameProblem: nameProblem, priceProblem: priceProblem,

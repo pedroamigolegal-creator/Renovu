@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trade - Renovu</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/renovu-icon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body data-page="trade">
+<div id="shell"></div>
+<main class="page">
+  <h1 class="p17-title">Trade</h1>
+  <div class="dev-layout">
+    <nav class="dev-menu" id="tr-menu">
+      <a href="#" class="active" data-pane="inbound">Inbound</a>
+      <a href="#" data-pane="outbound">Outbound</a>
+      <a href="#" data-pane="completed">Completed</a>
+      <a href="#" data-pane="inactive">Inactive</a>
+    </nav>
+    <div class="dev-main">
+      <h2 id="tr-h">Inbound Trades</h2>
+      <div class="p17-note">Trades let two people swap items.</div>
+      <div class="empty-plain" id="tr-empty">You have no inbound trades.</div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/app.js"></script>
+</body>
+</html>

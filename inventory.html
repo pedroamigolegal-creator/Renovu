@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventory - Renovu</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/renovu-icon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body data-page="inventory">
+<div id="shell"></div>
+<main class="page">
+  <h1 class="p17-title">Inventory</h1>
+  <div class="dev-layout inv-layout">
+    <nav class="dev-menu" id="inv-menu">
+      <a href="#" class="active" data-k="">All Items</a>
+      <a href="#" data-k="hat">Hats</a>
+      <a href="#" data-k="hair">Hair</a>
+      <a href="#" data-k="face">Face Accessories</a>
+      <a href="#" data-k="neck">Neck Accessories</a>
+      <a href="#" data-k="back">Back Accessories</a>
+      <a href="#" data-k="shirt">Shirts</a>
+      <a href="#" data-k="tshirt">T-Shirts</a>
+      <a href="#" data-k="pants">Pants</a>
+      <a href="#" data-k="-">Gear</a>
+      <a href="#" data-k="-">Faces</a>
+      <a href="#" data-k="-">Heads</a>
+      <a href="#" data-k="-">Packages</a>
+      <a href="#" data-k="-">Badges</a>
+      <a href="#" data-k="-">Game Passes</a>
+      <a href="#" data-k="-">Places</a>
+      <a href="#" data-k="-">Models</a>
+      <a href="#" data-k="-">Decals</a>
+      <a href="#" data-k="-">Audio</a>
+    </nav>
+    <div class="dev-main">
+      <h2 id="inv-h">All Items</h2>
+      <div class="cg-grid" id="inv-grid"></div>
+      <div class="empty-plain" id="inv-empty" hidden>No items found.</div>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/app.js"></script>
+</body>
+</html>

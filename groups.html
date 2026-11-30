@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groups - Renovu</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/renovu-icon.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body data-page="groups">
+<div id="shell"></div>
+<main class="page">
+  <h1 class="p17-title">Groups</h1>
+  <div class="dev-layout">
+    <nav class="dev-menu" id="gr-menu">
+      <a href="#" class="active" data-pane="gr-search">Search</a>
+      <a href="#" data-pane="gr-mine">My Groups</a>
+      <a href="#" data-pane="gr-create">Create</a>
+    </nav>
+    <div class="dev-main">
+      <section class="pane" data-id="gr-search">
+        <h2>Group Search</h2>
+        <form class="p17-search" id="gr-form"><input type="text" id="gr-q" placeholder="Search groups" autocomplete="off" aria-label="Search groups"><button class="btn-green" type="submit">Search</button></form>
+        <div class="empty-plain" id="gr-res">Type a name to search the groups.</div>
+      </section>
+      <section class="pane" data-id="gr-mine" hidden>
+        <h2>My Groups</h2>
+        <div class="empty-plain">You have not joined any groups yet.</div>
+      </section>
+      <section class="pane" data-id="gr-create" hidden>
+        <h2>Create a Group</h2>
+        <div class="p17-note">Creating a group costs <b>100 R$</b>. Pick a name, write a description and choose an emblem.</div>
+        <div class="gr-form">
+          <label>Name</label><input type="text" disabled maxlength="50">
+          <label>Description</label><textarea disabled></textarea>
+          <label>Emblem</label><input type="file" disabled>
+          <button class="btn-green" type="button" id="gr-make">Purchase for 100 R$</button>
+          <div class="ugc-msg err" id="gr-msg" hidden></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/app.js"></script>
+</body>
+</html>
