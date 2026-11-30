@@ -107,7 +107,7 @@
         legP: [0, hipY, lat(1.5)], legN: [0, hipY, lat(2.5)]
       };
       var bounds = {};
-      ['head', 'torso'].forEach(function (nm) {
+      Object.keys(parts).forEach(function (nm) {
         var pt = parts[nm], b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 };
         for (var q = pt.start; q < pt.start + pt.count; q++) {
           var vi = idx[q] * 8;
@@ -145,8 +145,8 @@
   function around(R, p) { return mul(trans(p[0], p[1], p[2]), mul(R, trans(-p[0], -p[1], -p[2]))); }
 
   function isPOT(n) { return n > 0 && (n & (n - 1)) === 0; }
-  // textura de um <img>/<canvas>; potência de 2 -> mipmap + repeat; senão -> clamp
-  function makeTex(gl, src) {
+  // textura de um <img>/<canvas>; potência de 2 -> mipmap (repeat só se pedido); senão -> clamp
+  function makeTex(gl, src, repeat) {
     var t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -160,8 +160,9 @@
     if (isPOT(w) && isPOT(h)) {
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      var wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
     } else {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
@@ -175,14 +176,73 @@
   var VS = 'attribute vec3 aP;attribute vec3 aN;attribute vec2 aT;' +
     'uniform mat4 uMVP;uniform mat4 uR;varying vec3 vN;varying vec2 vT;' +
     'void main(){vN=(uR*vec4(aN,0.0)).xyz;vT=aT;gl_Position=uMVP*vec4(aP,1.0);}';
-  var FS = 'precision mediump float;varying vec3 vN;varying vec2 vT;uniform sampler2D uTex;' +
+  var FS = 'precision mediump float;varying vec3 vN;varying vec2 vT;uniform sampler2D uTex;uniform float uMan;uniform float uCloth;' +
     'void main(){vec3 n=normalize(vN);' +
     'float key=max(dot(n,normalize(vec3(-0.35,0.55,0.75))),0.0);' +
     'float fill=max(dot(n,normalize(vec3(0.75,0.15,0.35))),0.0);' +
     'float k=0.56+0.40*key+0.12*fill+0.06*n.y;' +
-    'vec4 c=texture2D(uTex,vT);if(c.a<0.5)discard;gl_FragColor=vec4(c.rgb*k,1.0);}';
+    'vec4 c=texture2D(uTex,vT);' +
+    'if(uCloth>0.5){gl_FragColor=vec4(c.rgb*k*c.a,c.a);return;}' +
+    'if(c.a<0.5)discard;vec3 col=c.rgb;' +
+    'if(uMan>1.5){float l=dot(col,vec3(0.299,0.587,0.114));col=vec3(mix(0.05,1.0,smoothstep(0.12,0.55,l)));}' +
+    'else if(uMan>0.5){col=vec3(0.95);}' +
+    'gl_FragColor=vec4(col*k,1.0);}';
 
-  /* ------------------------------ viewer ------------------------------ */
+  /* ------------------------------ roupas ------------------------------ */
+  // Molde clássico 585x559 (camisa/calça). Cada região: [x, y, largura, altura] em pixels.
+  var TPL = { w: 585, h: 559 };
+  var REG = {
+    torso: { front: [231, 74, 128, 128], back: [427, 74, 128, 128], right: [165, 74, 64, 128], left: [361, 74, 64, 128], top: [231, 8, 128, 64], bottom: [231, 204, 128, 64] },
+    R: { front: [217, 355, 64, 128], back: [85, 355, 64, 128], right: [151, 355, 64, 128], left: [19, 355, 64, 128], top: [217, 289, 64, 64], bottom: [217, 485, 64, 64] },
+    L: { front: [308, 355, 64, 128], back: [440, 355, 64, 128], left: [374, 355, 64, 128], right: [506, 355, 64, 128], top: [308, 289, 64, 64], bottom: [308, 485, 64, 64] }
+  };
+  // Modelo: x = profundidade (rosto em -x), y = altura, z = lado (direita do personagem = -z).
+  function quad(g, c, rect, wholeImage) {
+    var u0 = 0, u1 = 1, v0 = 0, v1 = 1;
+    if (!wholeImage) { u0 = (rect[0] + 0.4) / TPL.w; u1 = (rect[0] + rect[2] - 0.4) / TPL.w; v0 = (rect[1] + 0.4) / TPL.h; v1 = (rect[1] + rect[3] - 0.4) / TPL.h; }
+    var uv = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], base = g.v.length / 8, n = c[4], k;
+    for (k = 0; k < 4; k++) g.v.push(c[k][0], c[k][1], c[k][2], n[0], n[1], n[2], uv[k][0], uv[k][1]);
+    g.i.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  function addBox(g, b, e, regions) {
+    var x0 = b.x0 - e, x1 = b.x1 + e, y0 = b.y0 - e, y1 = b.y1 + e, z0 = b.z0 - e, z1 = b.z1 + e;
+    var F = {
+      front: [[x0, y1, z0], [x0, y1, z1], [x0, y0, z1], [x0, y0, z0], [-1, 0, 0]],
+      back: [[x1, y1, z1], [x1, y1, z0], [x1, y0, z0], [x1, y0, z1], [1, 0, 0]],
+      right: [[x1, y1, z0], [x0, y1, z0], [x0, y0, z0], [x1, y0, z0], [0, 0, -1]],
+      left: [[x0, y1, z1], [x1, y1, z1], [x1, y0, z1], [x0, y0, z1], [0, 0, 1]],
+      top: [[x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [x0, y1, z0], [0, 1, 0]],
+      bottom: [[x0, y0, z0], [x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [0, -1, 0]]
+    };
+    Object.keys(regions).forEach(function (k) { quad(g, F[k], regions[k]); });
+  }
+  function fin(g, part) { return { part: part, v: new Float32Array(g.v), i: new Uint16Array(g.i) }; }
+  // camadas: calça (por baixo), camisa, camiseta estampada (por cima)
+  function buildCloth(B) {
+    var out = { pants: [], shirt: [], tshirt: [] }, g;
+    function side(a, b) { var c1 = (B[a].z0 + B[a].z1) / 2, c2 = (B[b].z0 + B[b].z1) / 2; return c1 < c2 ? [a, b] : [b, a]; }   // [direita, esquerda] do personagem
+    var arms = side('armP', 'armN'), legs = side('legP', 'legN');
+    g = { v: [], i: [] }; addBox(g, B.torso, 0.015, REG.torso); out.pants.push(fin(g, 'torso'));
+    [[legs[0], REG.R], [legs[1], REG.L]].forEach(function (p) { g = { v: [], i: [] }; addBox(g, B[p[0]], 0.015, p[1]); out.pants.push(fin(g, p[0])); });
+    g = { v: [], i: [] }; addBox(g, B.torso, 0.03, REG.torso); out.shirt.push(fin(g, 'torso'));
+    [[arms[0], REG.R], [arms[1], REG.L]].forEach(function (p) { g = { v: [], i: [] }; addBox(g, B[p[0]], 0.03, p[1]); out.shirt.push(fin(g, p[0])); });
+    var T = B.torso, sq = (T.z1 - T.z0) * 0.62, zc = (T.z0 + T.z1) / 2, yc = T.y1 - (T.y1 - T.y0) * 0.36, xf = T.x0 - 0.045;
+    g = { v: [], i: [] };
+    quad(g, [[xf, yc + sq / 2, zc - sq / 2], [xf, yc + sq / 2, zc + sq / 2], [xf, yc - sq / 2, zc + sq / 2], [xf, yc - sq / 2, zc - sq / 2], [-1, 0, 0]], null, true);
+    out.tshirt.push(fin(g, 'torso'));
+    return out;
+  }
+  // desenha a imagem em uma tela de potência de 2 (mipmap) – o mapeamento usa UV normalizado
+  function potCanvas(src, n) {
+    var c = document.createElement('canvas'); c.width = n; c.height = n;
+    var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, n, n);
+    return c;
+  }
+  // visão de corpo inteiro (manequim) para miniaturas e página do item
+  var CLOTH_VIEW = { yaw: 0, pitch: 2, cy: -0.02, size: 5.4, fov: 24 };
+  var CLOTH_POSE = { armP: [13, 0, 0], armN: [-13, 0, 0] };
+
+/* ------------------------------ viewer ------------------------------ */
   // opts: { view:{yaw,pitch,cy,size,fov}, preserve:bool, heightScale:number }
   function create(canvas, opts) {
     opts = opts || {};
@@ -193,7 +253,7 @@
              canvas.getContext('experimental-webgl', { antialias: true, alpha: true, preserveDrawingBuffer: !!opts.preserve });
     if (!gl) return null;
 
-    var prog, loc = {}, buf, ibuf, texture, count = 0, acc = [];
+    var prog, loc = {}, buf, ibuf, texture, count = 0, acc = [], cl = {}, cgeo = null;
 
     function sh(type, src) {
       var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
@@ -213,7 +273,7 @@
         if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
         gl.useProgram(prog);
         ['aP', 'aN', 'aT'].forEach(function (a) { loc[a] = gl.getAttribLocation(prog, a); });
-        ['uMVP', 'uR', 'uTex'].forEach(function (u) { loc[u] = gl.getUniformLocation(prog, u); });
+        ['uMVP', 'uR', 'uTex', 'uMan', 'uCloth'].forEach(function (u) { loc[u] = gl.getUniformLocation(prog, u); });
 
         buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STATIC_DRAW);
         ibuf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.indices, gl.STATIC_DRAW);
@@ -279,15 +339,17 @@
       Object.keys(model.parts).forEach(function (name) {
         var pt = model.parts[name];
         setMats(name);
+        gl.uniform1f(loc.uMan, opts.mannequin ? (name === 'head' ? 2 : 1) : 0);
         gl.drawElements(gl.TRIANGLES, pt.count, gl.UNSIGNED_SHORT, pt.start * 2);
       });
+      gl.uniform1f(loc.uMan, 0);
 
       // itens vestidos (UGC): acompanham a cabeça ou o tronco
       acc.forEach(function (a) {
         if (!a.buf) {
           a.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, a.buf); gl.bufferData(gl.ARRAY_BUFFER, a.v, gl.STATIC_DRAW);
           a.ibuf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, a.ibuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, a.i, gl.STATIC_DRAW);
-          a.gltex = makeTex(gl, a.tex);
+          a.gltex = makeTex(gl, a.tex, a.rep);
         }
         gl.bindBuffer(gl.ARRAY_BUFFER, a.buf); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, a.ibuf);
         gl.vertexAttribPointer(loc.aP, 3, gl.FLOAT, false, 32, 0);
@@ -297,6 +359,32 @@
         setMats(a.part);
         gl.drawElements(gl.TRIANGLES, a.i.length, gl.UNSIGNED_SHORT, 0);
       });
+
+      // roupas (calça -> camisa -> camiseta): caixas um pouco maiores que o corpo, com transparência
+      var layers = ['pants', 'shirt', 'tshirt'].filter(function (k) { return cl[k]; });
+      if (layers.length) {
+        if (!cgeo) cgeo = buildCloth(model.bounds);
+        gl.uniform1f(loc.uCloth, 1);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        layers.forEach(function (k) {
+          var L = cl[k];
+          if (!L.gltex) L.gltex = makeTex(gl, potCanvas(L.src, k === 'tshirt' ? 512 : 1024));
+          gl.bindTexture(gl.TEXTURE_2D, L.gltex);
+          cgeo[k].forEach(function (g) {
+            if (!g.buf) {
+              g.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, g.buf); gl.bufferData(gl.ARRAY_BUFFER, g.v, gl.STATIC_DRAW);
+              g.ibuf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ibuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.i, gl.STATIC_DRAW);
+            }
+            gl.bindBuffer(gl.ARRAY_BUFFER, g.buf); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ibuf);
+            gl.vertexAttribPointer(loc.aP, 3, gl.FLOAT, false, 32, 0);
+            gl.vertexAttribPointer(loc.aN, 3, gl.FLOAT, false, 32, 12);
+            gl.vertexAttribPointer(loc.aT, 2, gl.FLOAT, false, 32, 24);
+            setMats(g.part);
+            gl.drawElements(gl.TRIANGLES, g.i.length, gl.UNSIGNED_SHORT, 0);
+          });
+        });
+        gl.disable(gl.BLEND); gl.uniform1f(loc.uCloth, 0);
+      }
     }
 
     function tick() {
@@ -316,12 +404,24 @@
     api.getYaw = function () { return yawTarget; };
     api.draw = draw;
     api.setPose = function (p) { pose = p || null; draw(); };
-    // items: [{ v: Float32Array(n*8), i: Uint16Array, tex: Image|Canvas, kind: 'hat'|... }]
+    // items: [{ v, i, tex, kind, rep }]  (chapéu/cabelo/...)  ou  [{ kind:'shirt'|'pants'|'tshirt', tex }]  (roupa)
+    var CLOTHES = { shirt: 1, pants: 1, tshirt: 1 };
+    function dropCloth() { Object.keys(cl).forEach(function (k) { if (cl[k].gltex) gl.deleteTexture(cl[k].gltex); }); cl = {}; }
+    api.setClothing = function (o) {
+      dropCloth();
+      Object.keys(o || {}).forEach(function (k) { if (CLOTHES[k] && o[k]) cl[k] = { src: o[k] }; });
+      draw();
+    };
     api.setAccessories = function (items) {
       acc.forEach(function (a) { if (a.buf) { gl.deleteBuffer(a.buf); gl.deleteBuffer(a.ibuf); gl.deleteTexture(a.gltex); } });
-      acc = (items || []).map(function (it) {
-        return { v: it.v, i: it.i, tex: it.tex, part: (it.kind === 'neck' || it.kind === 'back') ? 'torso' : 'head' };
+      var worn = {};
+      acc = [];
+      (items || []).forEach(function (it) {
+        if (CLOTHES[it.kind]) { if (it.tex) worn[it.kind] = it.tex; return; }
+        acc.push({ v: it.v, i: it.i, tex: it.tex, rep: it.rep, part: (it.kind === 'neck' || it.kind === 'back') ? 'torso' : 'head' });
       });
+      dropCloth();
+      Object.keys(worn).forEach(function (k) { cl[k] = { src: worn[k] }; });
       draw();
     };
     api.resetPose = function () { yawTarget = base.yaw; yawCur = base.yaw; draw(); };
@@ -333,7 +433,7 @@
   }
 
   window.Noob3D = {
-    create: create, POSE: POSE, HEAD: HEAD, preload: loadModel,
+    create: create, POSE: POSE, HEAD: HEAD, CLOTH_VIEW: CLOTH_VIEW, CLOTH_POSE: CLOTH_POSE, preload: loadModel,
     util: { mul: mul, rotX: rotX, rotY: rotY, trans: trans, persp: persp, VS: VS, FS: FS, makeTex: makeTex, isPOT: isPOT, RAD: RAD }
   };
 })();

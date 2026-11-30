@@ -265,7 +265,11 @@
     var d = new Date(iso); if (isNaN(d)) return '';
     return (d.getMonth() + 1) + '/' + d.getDate() + '/' + d.getFullYear();
   };
+  var CLOTHES = ['shirt', 'tshirt', 'pants'];
+  R.isCloth = function (k) { return CLOTHES.indexOf(k) >= 0; };
+  // preço vazio (null) = Off Sale
   R.priceHtml = function (n) {
+    if (n === null || n === undefined) return '<span class="offsale">Off Sale</span>';
     return '<span class="rs">R$</span> ' + (Number(n) === 0 ? 'Free' : Number(n).toLocaleString());
   };
   R.tileHtml = function (it, by) {
@@ -283,9 +287,9 @@
     return client.from('ugc_items').select('id,kind,mesh,texture').in('id', ids).then(function (r) {
       return Promise.all((r.data || []).map(function (row) {
         if (accCache[row.id]) return accCache[row.id];
-        var u = UGC.unpack(row.mesh);
+        var u = R.isCloth(row.kind) ? { v: null, i: null, rep: false } : UGC.unpack(row.mesh);   // roupa não tem malha: só a imagem
         return (row.texture ? UGC.loadImage(row.texture) : Promise.resolve(null)).catch(function () { return null; }).then(function (img) {
-          return (accCache[row.id] = { v: u.v, i: u.i, tex: img, kind: row.kind });
+          return (accCache[row.id] = { v: u.v, i: u.i, rep: u.rep, tex: img, kind: row.kind });
         });
       }));
     }, function () { return []; });
@@ -342,9 +346,10 @@
 
     function empty(msg, n) { $('#cg-count').textContent = '0 Results'; $('#cg-empty').textContent = msg || 'No items found.'; $('#cg-empty').hidden = false; }
     if (st.c === 'none') return empty();
-    var qb = client.from('ugc_items').select('id,name,price,kind,thumb,creator_name,sold,created_at,updated_at', { count: 'exact' });
+    var qb = client.from('ugc_items').select('id,name,price,kind,thumb,creator_name,sold,created_at,updated_at', { count: 'exact' }).not('price', 'is', null);   // Off Sale não aparece
     if (st.q) qb = qb.ilike('name', '%' + st.q.replace(/[%_,()]/g, '') + '%');
-    if (st.c) qb = qb.eq('kind', st.c);
+    if (st.c === 'clothing') qb = qb.in('kind', CLOTHES);
+    else if (st.c) qb = qb.eq('kind', st.c);
     if (st.min !== '' && isFinite(st.min)) qb = qb.gte('price', Number(st.min));
     if (st.max !== '' && isFinite(st.max)) qb = qb.lte('price', Number(st.max));
     var order = { new: ['created_at', false], plow: ['price', true], phigh: ['price', false], upd: ['updated_at', false], sold: ['sold', false] }[st.s] || ['created_at', false];
@@ -376,14 +381,14 @@
       var back = $('#nf-back'); if (back) back.addEventListener('click', function (e) { if (history.length > 1) { e.preventDefault(); history.back(); } });
     }
     if (!id) return notFound();
-    client.from('ugc_items').select('*').eq('id', id).maybeSingle().then(function (r) {
+    client.from('ugc_items').select('id,name,description,kind,price,thumb,mesh,texture,creator_id,creator_name,sold,created_at,updated_at,comments_on').eq('id', id).maybeSingle().then(function (r) {
       if (r.error || !r.data) return notFound();
       var it = r.data, viewer = null;
       try { if (m === null) history.replaceState(null, '', '/catalog/' + it.id); } catch (e) {}
       document.title = it.name + ' - Renovu';
       $('#it-loading').hidden = true; $('#it-main').hidden = false;
       $('#it-name').textContent = it.name;
-      $('#it-sub').textContent = (UGC.KINDS[it.kind] || 'Accessory') + ' / UGC Item';
+      $('#it-sub').textContent = R.isCloth(it.kind) ? (UGC.KINDS[it.kind] || 'Clothing') + ' / Clothing' : (UGC.KINDS[it.kind] || 'Accessory') + ' / UGC Item';
       $('#it-creator').textContent = it.creator_name;
       $('#it-creator').href = '/users?id=' + 0;
       client.from('profiles').select('user_number').eq('id', it.creator_id).maybeSingle().then(function (c) {
@@ -395,21 +400,37 @@
       function sold() { $('#it-sold').textContent = '( ' + Number(it.sold || 0).toLocaleString() + ' Sold)'; }
       sold();
 
-      // modelo 3D (arraste para girar); se o navegador não tiver WebGL, usa a miniatura
+      // 3D (arraste para girar); se o navegador não tiver WebGL, usa a miniatura
       var canvas = $('#it-canvas');
+      function fallback() { $('#it-view').innerHTML = '<img src="' + R.esc(it.thumb) + '" alt="">'; }
       try {
-        var u = UGC.unpack(it.mesh);
-        (it.texture ? UGC.loadImage(it.texture) : Promise.resolve(null)).catch(function () { return null; }).then(function (img) {
-          viewer = UGC.createItemView(canvas, u, img, { drag: true });
-          if (!viewer) throw new Error('nogl');
-        }).catch(function () { $('#it-view').innerHTML = '<img src="' + R.esc(it.thumb) + '" alt="">'; });
-      } catch (e) { $('#it-view').innerHTML = '<img src="' + R.esc(it.thumb) + '" alt="">'; }
+        if (R.isCloth(it.kind)) {                         // roupa: manequim vestido
+          UGC.loadImage(it.texture).then(function (img) {
+            viewer = Noob3D.create(canvas, { view: Noob3D.CLOTH_VIEW, pose: Noob3D.CLOTH_POSE, mannequin: true });
+            if (!viewer) throw new Error('nogl');
+            viewer.ready.then(function () { var o = {}; o[it.kind] = img; viewer.setClothing(o); }, fallback);
+            var dr = false, lx = 0;
+            canvas.style.touchAction = 'none'; canvas.style.cursor = 'grab';
+            canvas.addEventListener('pointerdown', function (e) { dr = true; lx = e.clientX; try { canvas.setPointerCapture(e.pointerId); } catch (x) {} });
+            canvas.addEventListener('pointermove', function (e) { if (dr) { viewer.setYaw(viewer.getYaw() + (e.clientX - lx) * 0.6); lx = e.clientX; } });
+            canvas.addEventListener('pointerup', function () { dr = false; });
+            canvas.addEventListener('pointercancel', function () { dr = false; });
+          }).catch(fallback);
+        } else {
+          var u = UGC.unpack(it.mesh);
+          (it.texture ? UGC.loadImage(it.texture) : Promise.resolve(null)).catch(function () { return null; }).then(function (img) {
+            viewer = UGC.createItemView(canvas, u, img, { drag: true });
+            if (!viewer) throw new Error('nogl');
+          }).catch(fallback);
+        }
+      } catch (e) { fallback(); }
 
       // comprar
       var act = $('#it-action'), err = $('#it-err');
       function owned() { act.innerHTML = '<div class="it-own">You own this item.</div>'; }
       client.from('inventory').select('item_id').eq('user_id', me.id).eq('item_id', it.id).maybeSingle().then(function (o) {
         if (o.data) return owned();
+        if (it.price === null || it.price === undefined) { act.innerHTML = '<div class="it-own off">This item is off sale.</div>'; return; }
         act.innerHTML = '<button type="button" class="it-btn" id="it-buy-btn">' + (Number(it.price) === 0 ? 'Get' : 'Buy with R$') + '</button>';
         $('#it-buy-btn').addEventListener('click', function () {
           var b = $('#it-buy-btn'); b.disabled = true; err.hidden = true;
@@ -428,7 +449,7 @@
       var pane = $('#it-pane');
       function tab(t) {
         $$('#it-tabs button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-t') === t); });
-        if (t === 'com') { pane.innerHTML = '<div class="it-empty">No comments yet.</div>'; return; }
+        if (t === 'com') { pane.innerHTML = '<div class="it-empty">' + (it.comments_on ? 'No comments yet.' : 'Comments are turned off for this item.') + '</div>'; return; }
         pane.innerHTML = '<div class="it-empty">Loading&hellip;</div>';
         if (t === 'own') {
           client.rpc('item_owners', { p_item: it.id }).then(function (o) {
@@ -439,7 +460,7 @@
           });
           return;
         }
-        client.from('ugc_items').select('id,name,price,thumb,creator_name').neq('id', it.id).order('created_at', { ascending: false }).limit(8).then(function (o) {
+        client.from('ugc_items').select('id,name,price,thumb,creator_name').not('price', 'is', null).neq('id', it.id).order('created_at', { ascending: false }).limit(8).then(function (o) {
           var list = o.data || [];
           pane.innerHTML = list.length ? '<div class="cg-grid cg-rec">' + list.map(function (x) { return R.tileHtml(x, true); }).join('') + '</div>' : '<div class="it-empty">No other items yet.</div>';
         });
@@ -453,37 +474,253 @@
     $$('[data-me-name]').forEach(function (n) { n.textContent = me.username; });
     var isRenovu = /^renovu$/i.test(me.username || '');   // só a conta Renovu vê (e o banco também só aceita ela)
     if (isRenovu && window.UGC) $('#dev-ugc-link').hidden = false;
-    var ugcStarted = false;
+    var started = {}, creator = null, ugc = null, cfg = null, layout = $('.dev-layout');
+    var PANES = ['dev-list', 'dev-empty', 'ugc-pane', 'cr-pane', 'cfg'];
+    function show(id) {
+      PANES.forEach(function (p) { $('#' + p).hidden = p !== id; });
+      $('#dev-title').hidden = id === 'cr-pane' || id === 'cfg';
+      $('#dev-create').hidden = id !== 'dev-list';
+      layout.classList.toggle('cfg-mode', id === 'cfg');
+    }
+    function gearMenus(box) {
+      $$('.cr-gear .gear-btn', box).forEach(function (b) {
+        b.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var menu = b.parentNode.querySelector('.cr-menu'), open = menu.hidden;
+          $$('.cr-menu').forEach(function (m) { m.hidden = true; });
+          menu.hidden = !open;
+        });
+      });
+    }
+    document.addEventListener('click', function () { $$('.cr-menu').forEach(function (m) { m.hidden = true; }); });
+
+    /* lista "My items": miniatura, nome, data e engrenagem (Configure / Delete) */
+    function itemList(box, kinds) {
+      box.innerHTML = '<div class="cr-empty">Loading&hellip;</div>';
+      return client.from('ugc_items').select('id,name,kind,thumb,created_at,price').eq('creator_id', me.id).in('kind', kinds).order('created_at', { ascending: false }).then(function (r) {
+        if (r.error) { box.innerHTML = '<div class="cr-empty">Could not load your items. Run supabase/creator.sql in Supabase.</div>'; return; }
+        var rows = r.data || [];
+        if (!rows.length) { box.innerHTML = '<div class="cr-empty">Nothing created yet.</div>'; return; }
+        box.innerHTML = rows.map(function (it) {
+          return '<div class="cr-item" data-id="' + it.id + '">' +
+            '<a class="cr-th" href="' + R.itemUrl(it.id) + '"><img src="' + R.esc(it.thumb) + '" alt=""></a>' +
+            '<div class="cr-info"><a href="' + R.itemUrl(it.id) + '">' + R.esc(it.name) + '</a>' +
+            '<div class="cr-date">Created: ' + R.fmtDate(it.created_at) + '</div>' +
+            '<div class="cr-price">' + R.priceHtml(it.price) + '</div></div>' +
+            '<div class="cr-gear"><button type="button" class="gear-btn" aria-label="Options" aria-haspopup="true">&#9881; &#9662;</button>' +
+            '<div class="cr-menu" hidden><a href="#" data-act="cfg">Configure</a><a href="#" data-act="del">Delete</a></div></div></div>';
+        }).join('');
+        gearMenus(box);
+        $$('.cr-menu a', box).forEach(function (a) {
+          a.addEventListener('click', function (e) {
+            e.preventDefault();
+            var row = a.closest('.cr-item'), id = Number(row.getAttribute('data-id')), it = rows.filter(function (x) { return x.id === id; })[0];
+            a.parentNode.hidden = true;
+            if (a.getAttribute('data-act') === 'cfg') return cfg.open(id, box.id === 'ugc-list' ? 'ugc-pane' : 'cr-pane');
+            if (!window.confirm('Delete "' + it.name + '" forever?\nIt disappears from the catalog and from everyone\'s inventory. This cannot be undone.')) return;
+            client.rpc('delete_ugc', { p_id: id }).then(function (res) {
+              if (res.error) return window.alert(res.error.message);
+              row.parentNode.removeChild(row);
+              if (!$('.cr-item', box)) box.innerHTML = '<div class="cr-empty">Nothing created yet.</div>';
+            });
+          });
+        });
+      });
+    }
+
     $$('.dev-menu a').forEach(function (a) {
       a.addEventListener('click', function (e) {
         e.preventDefault();
         $$('.dev-menu a').forEach(function (x) { x.classList.remove('active'); });
         a.classList.add('active');
-        $('#dev-title').textContent = a.id === 'dev-ugc-link' ? 'Create UGC' : a.textContent;
-        var isGames = a.textContent === 'Games', isUgc = a.id === 'dev-ugc-link';
-        $('#dev-list').hidden = !isGames;
-        $('#dev-empty').hidden = isGames || isUgc;
-        $('#dev-create').hidden = !isGames;
-        $('#ugc-pane').hidden = !isUgc;
-        if (isUgc && !ugcStarted) { ugcStarted = true; initUGC(me); }
+        var kind = a.getAttribute('data-cloth'), isUgc = a.id === 'dev-ugc-link', isGames = a.textContent === 'Games';
+        $('#dev-title').textContent = isUgc ? 'Create UGC' : a.textContent;
+        if (kind && isRenovu && window.UGC) { show('cr-pane'); if (!creator) creator = initCreator(); creator.open(kind); return; }
+        if (isUgc) { show('ugc-pane'); if (!ugc) ugc = initUGC(me, itemList); else ugc.list(); return; }
+        show(isGames ? 'dev-list' : 'dev-empty');
       });
     });
-    $$('.tabs button').forEach(function (b) {
-      b.addEventListener('click', function () {
-        $$('.tabs button').forEach(function (x) { x.classList.remove('active'); });
-        b.classList.add('active');
+
+    /* ---------------- Shirts / T-Shirts / Pants ---------------- */
+    function initCreator() {
+      var kind = 'shirt', img = null, norm = null, viewer = null, busy = false;
+      var HELP = {
+        shirt: 'Download the template, paint your shirt on it (torso + both arms) and save it as a .png with transparency. Then pick the image, name it and press Upload.',
+        pants: 'Download the template, paint your pants on it (torso + both legs) and save it as a .png with transparency. Then pick the image, name it and press Upload.',
+        tshirt: 'A T-Shirt is a square picture printed on the chest. Use a .png with transparency (128×128 or bigger), name it and press Upload.'
+      };
+      function msg(t, bad) { var m = $('#cr-msg'); m.hidden = !t; m.className = 'ugc-msg' + (bad ? ' bad' : ''); m.innerHTML = t || ''; }
+      function ready() { return !!norm && !UGC.nameProblem($('#cr-name').value) && !busy; }
+      function paint() { $('#cr-upload').disabled = !ready(); }
+      function preview() {
+        var box = $('#cr-prev'); box.hidden = !norm;
+        if (!norm) return;
+        if (!viewer) {
+          var c = $('#cr-canvas');
+          viewer = Noob3D.create(c, { view: Noob3D.CLOTH_VIEW, pose: Noob3D.CLOTH_POSE, mannequin: true });
+          if (!viewer) { box.hidden = true; return; }
+          var dr = false, lx = 0;
+          c.addEventListener('pointerdown', function (e) { dr = true; lx = e.clientX; try { c.setPointerCapture(e.pointerId); } catch (x) {} });
+          c.addEventListener('pointermove', function (e) { if (dr) { viewer.setYaw(viewer.getYaw() + (e.clientX - lx) * 0.6); lx = e.clientX; } });
+          c.addEventListener('pointerup', function () { dr = false; }); c.addEventListener('pointercancel', function () { dr = false; });
+        }
+        var v = viewer; v.ready.then(function () { var o = {}; o[kind] = norm.canvas; v.setClothing(o); });
+      }
+      function reset() {
+        img = null; norm = null; $('#cr-file').value = ''; $('#cr-name').value = ''; msg(''); paint();
+        $('#cr-prev').hidden = true;
+        if (viewer) { var v = viewer; v.ready.then(function () { v.setClothing({}); }); }
+      }
+      function open(k) {
+        kind = k;
+        var label = UGC.CLOTH[k];
+        $('#cr-h').textContent = k === 'pants' ? 'Create Pants' : 'Create a ' + label;
+        $('#cr-namelbl').textContent = label + ' Name:';
+        var t = $('#cr-tpl'); t.href = k === 'tshirt' ? '/assets/templates/tshirt-template.png' : '/assets/templates/clothing-template.png';
+        t.setAttribute('download', k === 'tshirt' ? 'renovu-tshirt-template.png' : 'renovu-clothing-template.png');
+        $('#cr-help').textContent = HELP[k]; $('#cr-help').hidden = true;
+        reset();
+        itemList($('#cr-list'), [k]);
+      }
+      $('#cr-how').addEventListener('click', function (e) { e.preventDefault(); $('#cr-help').hidden = !$('#cr-help').hidden; });
+      $('#cr-name').addEventListener('input', paint);
+      $('#cr-file').addEventListener('change', function () {
+        var f = this.files && this.files[0]; img = null; norm = null; msg('');
+        if (!f) { preview(); return paint(); }
+        if (!/^image\/(png|jpeg)$/.test(f.type)) { msg('Use a .png or .jpg image.', true); this.value = ''; preview(); return paint(); }
+        if (f.size > UGC.LIMITS.texBytes) { msg('The image is larger than 2 MB.', true); this.value = ''; preview(); return paint(); }
+        UGC.loadImage(URL.createObjectURL(f)).then(function (im) {
+          img = im; norm = UGC.normalizeCloth(kind, im);
+          if (!$('#cr-name').value) { $('#cr-name').value = f.name.replace(/\.[^.]+$/, '').replace(/[^\w \-'.!&()]+/g, ' ').trim().slice(0, 50); }
+          if (norm.log.length) msg(norm.log.join(' '));
+          preview(); paint();
+        }).catch(function (x) { msg(x.message, true); paint(); });
       });
-    });
+      $('#cr-upload').addEventListener('click', function () {
+        if (!ready()) return;
+        busy = true; paint(); msg('Uploading&hellip;');
+        var name = $('#cr-name').value.trim(), url = UGC.textureToDataURL(norm.canvas);
+        UGC.clothThumb(kind, norm.canvas, 256).then(function (th) {
+          if (!th) throw new Error('Could not draw the thumbnail (WebGL is needed).');
+          return client.rpc('create_ugc', { p_name: name, p_description: '', p_kind: kind, p_price: null, p_thumb: th, p_mesh: {}, p_texture: url, p_script: null });
+        }).then(function (r) {
+          busy = false;
+          if (r.error) { msg(R.esc(r.error.message), true); return paint(); }
+          reset();
+          msg('Uploaded! It is in your inventory and <b>Off Sale</b>. Use the gear &rarr; Configure to set a price.');
+          itemList($('#cr-list'), [kind]);
+        }).catch(function (x) { busy = false; msg(R.esc(x.message || 'Upload failed.'), true); paint(); });
+      });
+      return { open: open };
+    }
+
+    /* ---------------- Configure ---------------- */
+    cfg = (function () {
+      var GENRES = ['All', 'Fighting', 'Sports', 'Building', 'TownAndCity', 'Horror', 'Comedy', 'FPS', 'Medieval', 'Naval', 'Western', 'RPG', 'SciFi', 'Adventure', 'Military', 'Skatepark'];
+      var item = null, from = 'cr-pane', viewer = null, scriptLoaded = false;
+      function msg(t, bad) { var m = $('#cfg-msg'); m.hidden = !t; m.className = 'ugc-msg' + (bad ? ' bad' : ''); m.textContent = t || ''; }
+      function genres() { return $$('#cfg-genres input').filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); }
+      function money() {
+        var raw = $('#cfg-price').value, sell = $('#cfg-sell').checked, p = Number(raw);
+        $('#cfg-price').disabled = !sell;
+        if (!sell || raw === '' || !isFinite(p) || p < 0) { $('#cfg-fee').textContent = ' -'; $('#cfg-earn').textContent = ' -'; return; }
+        var fee = p === 0 ? 0 : Math.max(1, Math.floor(p * 0.3));
+        $('#cfg-fee').textContent = ' ' + fee.toLocaleString(); $('#cfg-earn').textContent = ' ' + (p - fee).toLocaleString();
+      }
+      function close() {
+        if (viewer) { try { viewer.destroy(); } catch (e) {} viewer = null; }
+        item = null; show(from);
+        if (from === 'ugc-pane') { if (ugc) ugc.list(); } else if (creator) creator.open($('.dev-menu a.active').getAttribute('data-cloth') || 'shirt');
+      }
+      function drag(c) {
+        var dr = false, lx = 0;
+        c.style.touchAction = 'none'; c.style.cursor = 'grab';
+        c.addEventListener('pointerdown', function (e) { dr = true; lx = e.clientX; try { c.setPointerCapture(e.pointerId); } catch (x) {} });
+        c.addEventListener('pointermove', function (e) { if (dr && viewer) { viewer.setYaw(viewer.getYaw() + (e.clientX - lx) * 0.6); lx = e.clientX; } });
+        c.addEventListener('pointerup', function () { dr = false; }); c.addEventListener('pointercancel', function () { dr = false; });
+      }
+      function open(id, fromPane) {
+        from = fromPane; msg('');
+        show('cfg');
+        client.from('ugc_items').select('id,name,description,kind,price,thumb,mesh,texture,comments_on,genres').eq('id', id).eq('creator_id', me.id).maybeSingle().then(function (r) {
+          if (r.error || !r.data) { show(from); return window.alert('Item not found.'); }
+          item = r.data;
+          var label = UGC.KINDS[item.kind] || 'Item', cloth = R.isCloth(item.kind);
+          $('#cfg-title').textContent = 'Configure ' + label;
+          $('#cfg-genre-p').textContent = 'Classify your ' + label + ' to help people find it.';
+          $('#cfg-name').value = item.name; $('#cfg-desc').value = item.description || '';
+          var sell = item.price !== null && item.price !== undefined;
+          $('#cfg-sell').checked = sell; $('#cfg-price').value = sell ? item.price : ''; money();
+          $('#cfg-comments').checked = !!item.comments_on;
+          var g = item.genres && item.genres.length ? item.genres : ['all'];
+          $('#cfg-genres').innerHTML = GENRES.map(function (n) {
+            var v = n.toLowerCase();
+            return '<label><input type="checkbox" value="' + v + '"' + (g.indexOf(v) >= 0 ? ' checked' : '') + '> ' + n + '</label>';
+          }).join('');
+          $$('#cfg-genres input').forEach(function (c) {
+            c.addEventListener('change', function () {
+              if (c.value === 'all' && c.checked) $$('#cfg-genres input').forEach(function (o) { if (o !== c) o.checked = false; });
+              else if (c.checked) $('#cfg-genres input[value="all"]').checked = false;
+              if (!genres().length) $('#cfg-genres input[value="all"]').checked = true;
+            });
+          });
+          // vitrine
+          if (viewer) { try { viewer.destroy(); } catch (e) {} viewer = null; }
+          var box = $('#cfg-view'); box.innerHTML = '<canvas id="cfg-canvas"></canvas>'; var c = $('#cfg-canvas');
+          UGC.loadImage(item.texture).catch(function () { return null; }).then(function (im) {
+            if (cloth) {
+              viewer = Noob3D.create(c, { view: Noob3D.CLOTH_VIEW, pose: Noob3D.CLOTH_POSE, mannequin: true });
+              if (!viewer) throw new Error('nogl');
+              var v = viewer; v.ready.then(function () { var o = {}; o[item.kind] = im; v.setClothing(o); });
+            } else {
+              viewer = UGC.createItemView(c, UGC.unpack(item.mesh), im, { drag: false });
+              if (!viewer) throw new Error('nogl');
+            }
+            drag(c);
+          }).catch(function () { box.innerHTML = '<img src="' + R.esc(item.thumb) + '" alt="">'; });
+          // script (só para itens 3D; só o criador lê)
+          scriptLoaded = false; $('#cfg-script-box').hidden = cloth; $('#cfg-script').value = '';
+          if (!cloth) client.rpc('my_ugc_script', { p_id: id }).then(function (s) { if (!s.error) { $('#cfg-script').value = s.data || ''; scriptLoaded = true; } });
+          window.scrollTo(0, 0);
+        });
+      }
+      $('#cfg-back').addEventListener('click', function (e) { e.preventDefault(); close(); });
+      $('#cfg-cancel').addEventListener('click', close);
+      $('#cfg-sell').addEventListener('change', function () { if (this.checked && !$('#cfg-price').value) $('#cfg-price').value = ''; money(); if (this.checked) $('#cfg-price').focus(); });
+      $('#cfg-price').addEventListener('input', money);
+      $('#cfg-save').addEventListener('click', function () {
+        if (!item) return;
+        var name = $('#cfg-name').value, np = UGC.nameProblem(name);
+        if (np) return msg('Name: ' + np + '.', true);
+        var sell = $('#cfg-sell').checked, raw = $('#cfg-price').value, price = sell && raw !== '' ? Number(raw) : null;
+        if (price !== null) { var pp = UGC.priceProblem(raw); if (pp) return msg('Price: ' + pp + '.', true); }
+        var b = $('#cfg-save'); b.disabled = true; msg('Saving…');
+        client.rpc('update_ugc', {
+          p_id: item.id, p_name: name.trim(), p_description: $('#cfg-desc').value.trim(), p_price: price,
+          p_comments: $('#cfg-comments').checked, p_genres: genres(), p_script: scriptLoaded ? $('#cfg-script').value : null
+        }).then(function (r) {
+          b.disabled = false;
+          if (r.error) return msg(r.error.message, true);
+          msg(price === null ? 'Saved. No price set, so this item is Off Sale.' : 'Saved.');
+          item.price = price;
+        });
+      });
+      return { open: open };
+    })();
+
+    show('dev-list');
   };
 
   /* ------------------ Create > UGC (somente a conta Renovu) ----------- */
-  function initUGC(me) {
-    var st = { mesh: null, embedded: null, img: null, fixed: null, kind: 'hat', turn: 0, tilt: 0 }, parts = null, viewer = null, busy = false;
+  function initUGC(me, itemList) {
+    var st = { mesh: null, embedded: null, img: null, fixed: null, kind: 'hat' }, parts = null, viewer = null, busy = false;
     var VIEWS = {
       front: { yaw: -24, pitch: 10, cy: 1.9, size: 3.6, fov: 28 },
       back: { yaw: 156, pitch: 10, cy: 0.9, size: 5.4, fov: 28 }
     };
     function setMsg(t, bad) { var m = $('#ugc-msg'); m.hidden = !t; m.textContent = t || ''; m.className = 'ugc-msg' + (bad ? ' bad' : ''); }
+    function list() { itemList($('#ugc-list'), ['hat', 'hair', 'face', 'neck', 'back']); }
+    list();
 
     Noob3D.preload().then(function (m) { parts = m.bounds; refresh(); });
     var canvas = $('#ugc-canvas');
@@ -502,7 +739,7 @@
       var texOk = !!(st.img || st.embedded);
       return [
         { ok: !np, t: 'Name: 3 to 50 characters', n: np },
-        { ok: !pp, t: 'Price: whole number from 0 to 1,000,000 R$', n: pp },
+        { ok: !pp, t: 'Price: empty (Off Sale) or a whole number up to 1,000,000 R$', n: pp },
         { ok: !!st.mesh, t: 'Model: .obj or .glb up to 4 MB', n: st.mesh ? '' : 'not loaded' },
         { ok: !!st.mesh && tris <= UGC.LIMITS.tris, t: 'Up to ' + UGC.LIMITS.tris.toLocaleString() + ' triangles', n: st.mesh ? tris.toLocaleString() + ' triangles' : '' },
         { ok: !!st.mesh && st.mesh.hasUV, t: 'Model has a UV map', n: '' },
@@ -513,7 +750,7 @@
       var c = criteria(), all = true;
       $('#ugc-criteria').innerHTML = c.map(function (x) {
         if (!x.ok) all = false;
-        return '<li class="' + (x.ok ? 'ok' : 'no') + '"><i>' + (x.ok ? '\u2713' : '\u2717') + '</i><span>' + R.esc(x.t) + (x.n ? ' <em>(' + R.esc(x.n) + ')</em>' : '') + '</span></li>';
+        return '<li class="' + (x.ok ? 'ok' : 'no') + '"><i>' + (x.ok ? '✓' : '✗') + '</i><span>' + R.esc(x.t) + (x.n ? ' <em>(' + R.esc(x.n) + ')</em>' : '') + '</span></li>';
       }).join('');
       $('#ugc-upload').disabled = !all || busy;
     }
@@ -522,17 +759,18 @@
       var has = !!(st.mesh && parts);
       $('#ugc-ph').hidden = has || !viewer;
       if (!viewer || !parts) return;
-      if (!st.mesh) { viewer.setAccessories([]); $('#ugc-fitlog').hidden = true; $('#ugc-turn').disabled = true; $('#ugc-tilt').disabled = true; return; }
-      $('#ugc-turn').disabled = false; $('#ugc-tilt').disabled = false;
-      var f = UGC.fit(st.mesh, st.kind, parts, st.turn, st.tilt);
+      if (!st.mesh) { viewer.setAccessories([]); $('#ugc-fitlog').hidden = true; return; }
+      var f;
+      try { f = UGC.fit(st.mesh, st.kind, parts, st.fixed); } catch (x) { setMsg(x.message, true); return; }
       var fl = $('#ugc-fitlog'); fl.hidden = false;
-      fl.innerHTML = '<b>Auto-fit</b><ul>' + (f.notes.length ? f.notes : ['The item already faces the right way.']).concat(['Sized and placed on the ' + (st.kind === 'back' || st.kind === 'neck' ? 'body' : 'head') + '.']).map(function (x) { return '<li>' + R.esc(x) + '</li>'; }).join('') + '</ul>';
-      viewer.setAccessories([{ v: f.v, i: f.i, tex: st.fixed ? st.fixed.canvas : st.img, kind: st.kind }]);
+      fl.innerHTML = '<b>Auto-fit</b><ul>' + (f.notes.length ? f.notes : ['The item already faced the right way.']).concat(['Sized and placed on the ' + (st.kind === 'back' || st.kind === 'neck' ? 'body' : 'head') + '.']).map(function (x) { return '<li>' + R.esc(x) + '</li>'; }).join('') + '</ul>';
+      viewer.setAccessories([{ v: f.v, i: f.i, tex: st.fixed ? st.fixed.canvas : st.img, kind: st.kind, rep: f.rep }]);
     }
     function setView() {
       var V = st.kind === 'back' ? VIEWS.back : VIEWS.front;
       if (viewer) { Object.keys(V).forEach(function (k) { viewer.view[k] = V[k]; }); viewer.setYaw(V.yaw, true); }
     }
+    // Fix Texture: roda sozinho assim que existem modelo + textura (o botão só mostra/repete o relatório)
     function doFix(silent) {
       if (!st.mesh || !st.img) { if (!silent) setMsg('Load a model and a texture first.', true); return null; }
       st.fixed = UGC.fixTexture(st.img, st.mesh);
@@ -547,64 +785,66 @@
     $('#ugc-name').addEventListener('input', renderCriteria);
     $('#ugc-price').addEventListener('input', renderCriteria);
 
+    function useEmbedded() {
+      UGC.loadImage(URL.createObjectURL(st.embedded)).then(function (im) { st.img = im; $('#ugc-tex-info').textContent = 'Using the texture inside the .glb'; doFix(true); });
+    }
     $('#ugc-model').addEventListener('change', function () {
-      var f = this.files && this.files[0]; st.mesh = null; st.embedded = null; st.fixed = null; st.turn = 0; st.tilt = 0; $('#ugc-fixlog').hidden = true;
+      var f = this.files && this.files[0]; st.mesh = null; st.embedded = null; st.fixed = null; $('#ugc-fixlog').hidden = true;
+      if (st.imgEmb) { st.img = null; st.imgEmb = false; $('#ugc-tex-info').textContent = ''; }
       $('#ugc-model-info').textContent = '';
       if (!f) return refresh();
       UGC.loadModelFile(f).then(function (r) {
         st.mesh = r.mesh; st.embedded = r.embedded;
-        $('#ugc-model-info').textContent = f.name + ' \u2013 ' + (r.mesh.i.length / 3).toLocaleString() + ' triangles';
+        $('#ugc-model-info').textContent = f.name + ' – ' + (r.mesh.i.length / 3).toLocaleString() + ' triangles';
         setMsg('');
-        if (r.embedded && !st.img) {                       // .glb com textura dentro
-          UGC.loadImage(URL.createObjectURL(r.embedded)).then(function (im) { st.img = im; st.imgEmb = true; $('#ugc-tex-info').textContent = 'Using the texture inside the .glb'; refresh(); });
-        }
+        if (r.embedded && !st.img) { st.imgEmb = true; return useEmbedded(); }
+        if (st.img) return doFix(true);
         refresh();
       }).catch(function (e) { setMsg(e.message, true); $('#ugc-model').value = ''; refresh(); });
     });
     $('#ugc-tex').addEventListener('change', function () {
-      var f = this.files && this.files[0]; var had = !!st.fixed; st.fixed = null; st.img = null; st.imgEmb = false;
+      var f = this.files && this.files[0]; st.fixed = null; st.img = null; st.imgEmb = false;
       $('#ugc-tex-info').textContent = ''; $('#ugc-fixlog').hidden = true;
-      if (!f) { if (st.embedded) { UGC.loadImage(URL.createObjectURL(st.embedded)).then(function (im) { st.img = im; refresh(); }); } return refresh(); }
+      if (!f) { if (st.embedded) { st.imgEmb = true; return useEmbedded(); } return refresh(); }
       if (!/^image\/(png|jpeg)$/.test(f.type)) { setMsg('Use a .png or .jpg texture.', true); this.value = ''; return refresh(); }
       if (f.size > UGC.LIMITS.texBytes) { setMsg('Texture is larger than 2 MB.', true); this.value = ''; return refresh(); }
       UGC.loadImage(URL.createObjectURL(f)).then(function (im) {
-        st.img = im; $('#ugc-tex-info').textContent = f.name + ' \u2013 ' + im.naturalWidth + '\u00d7' + im.naturalHeight;
-        setMsg(''); if (had) doFix(true); else refresh();
+        st.img = im; $('#ugc-tex-info').textContent = f.name + ' – ' + im.naturalWidth + '×' + im.naturalHeight;
+        setMsg(''); if (st.mesh) doFix(true); else refresh();
       }).catch(function (e) { setMsg(e.message, true); refresh(); });
     });
     $('#ugc-fix').addEventListener('click', function () { doFix(false); });
-    $('#ugc-turn').addEventListener('click', function () { st.turn = (st.turn + 1) % 4; refresh(); });
-    $('#ugc-tilt').addEventListener('click', function () { st.tilt = (st.tilt + 1) % 4; refresh(); });
 
     $('#ugc-form').addEventListener('submit', function (e) {
       e.preventDefault();
       if (busy || !parts) return;
-      var c = criteria(); if (c.some(function (x) { return !x.ok; })) return setMsg('Fix the items marked with \u2717 first.', true);
-      busy = true; renderCriteria(); setMsg('Fixing the texture and fitting the item to the character\u2026');
+      var c = criteria(); if (c.some(function (x) { return !x.ok; })) return setMsg('Fix the items marked with ✗ first.', true);
+      busy = true; renderCriteria(); setMsg('Fixing the texture and fitting the item to the character…');
       setTimeout(function () {
         try {
-          var fx = st.fixed || doFix(true);                     // sempre corrige a textura ao enviar
-          var f = UGC.fit(st.mesh, st.kind, parts, st.turn, st.tilt);     // orientação, tamanho e posição automáticos
+          var fx = st.fixed || doFix(true);
+          var f = UGC.fit(st.mesh, st.kind, parts, fx);     // orientação, tamanho e posição automáticos
           var texUrl = UGC.textureToDataURL(fx.canvas);
-          if (texUrl.length > 2800000) throw new Error('The texture is too large even after fixing. Use a smaller image.');
           var th = UGC.thumb(f, fx.canvas, 256);
           if (!th) throw new Error('Could not draw the item thumbnail (WebGL is needed).');
-          setMsg('Uploading\u2026');
+          setMsg('Uploading…');
           client.rpc('create_ugc', {
             p_name: $('#ugc-name').value.trim(), p_description: $('#ugc-desc').value.trim(), p_kind: st.kind,
-            p_price: Number($('#ugc-price').value), p_thumb: th, p_mesh: UGC.pack(f), p_texture: texUrl
+            p_price: UGC.parsePrice($('#ugc-price').value), p_thumb: th, p_mesh: UGC.pack(f), p_texture: texUrl,
+            p_script: $('#ugc-script').value.trim() || null
           }).then(function (r) {
             busy = false;
             if (r.error) { setMsg(r.error.message, true); return renderCriteria(); }
             var m = $('#ugc-msg'); m.hidden = false; m.className = 'ugc-msg';
             m.innerHTML = 'Uploaded! It is already in your inventory. <a href="' + R.itemUrl(r.data) + '">View item</a>';
-            $('#ugc-form').reset(); st.mesh = null; st.embedded = null; st.img = null; st.fixed = null;
-            $('#ugc-model-info').textContent = ''; $('#ugc-tex-info').textContent = ''; $('#ugc-fixlog').hidden = true; st.kind = 'hat'; st.turn = 0; st.tilt = 0; setView(); refresh();
+            $('#ugc-form').reset(); st.mesh = null; st.embedded = null; st.img = null; st.imgEmb = false; st.fixed = null;
+            $('#ugc-model-info').textContent = ''; $('#ugc-tex-info').textContent = ''; $('#ugc-fixlog').hidden = true; st.kind = 'hat'; setView(); refresh(); list();
           });
         } catch (x) { busy = false; setMsg(x.message || 'Upload failed.', true); renderCriteria(); }
       }, 30);
     });
     renderCriteria();
+    return { list: list };
   }
 
   pages.users = function (me) {
@@ -798,7 +1038,7 @@
     $('#av-redraw').addEventListener('click', bust);
 
     function draw() {
-      var box = $('#av-items'), list = inv.filter(function (x) { return tab === 'Recent' || tab === 'Accessories'; });
+      var box = $('#av-items'), list = inv.filter(function (x) { return tab === 'Recent' || (tab === 'Clothing' ? R.isCloth(x.kind) : tab === 'Accessories' && !R.isCloth(x.kind)); });
       if (!list.length) { box.innerHTML = '<p>You don\'t have any items yet.</p>'; return; }
       box.innerHTML = '<div class="av-grid">' + list.map(function (x) {
         var on = worn.indexOf(x.id) >= 0;

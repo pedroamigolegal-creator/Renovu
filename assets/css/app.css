@@ -765,3 +765,96 @@ body.dark .friend .avatar-circle { background: #4a4d50; }
 .ugc-fix:disabled { opacity: .5; cursor: not-allowed; }
 body.dark .ugc-fix.ghost { background: #393b3d; color: #e6e6e6; border-color: #4a4d50; }
 .ugc-fixrow { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ===================== Creator: Shirts / T-Shirts / Pants / Configure ===================== */
+.offsale { color: #777; font-size: 13px; }
+.dev-main h2 { margin-top: 0; }
+.cr-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin: 0 0 18px; }
+.cr-head h2 { margin: 0; }
+.cr-how { font-size: 13px; color: #aaa; }
+.cr-how a, .cr-line a, .cfg-back { color: #0055aa; }
+.cr-help { font-size: 13px; color: #444; background: #f3f8fd; border: 1px solid #c9dff3; padding: 8px 10px; margin: 0 0 14px; max-width: 640px; }
+.cr-line { font-size: 13px; color: #222; margin: 0 0 14px; }
+.cr-row { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 13px; color: #222; flex-wrap: wrap; }
+.cr-row label { white-space: nowrap; }
+.cr-row input[type=file] { font-size: 13px; max-width: 100%; }
+.cr-row input[type=text] { width: 100%; max-width: 410px; height: 28px; border: 1px solid #b8b8b8; padding: 0 6px; font: 13px 'Source Sans Pro', Arial, sans-serif; background: #fff; color: #222; }
+.cr-row input[type=text]:focus { border-color: #00a2ff; outline: 0; }
+.cr-prev { display: inline-block; text-align: center; margin: 2px 0 12px; font-size: 12px; color: #777; }
+.cr-prev canvas { display: block; width: 190px; height: 230px; border: 1px solid #ddd; background: radial-gradient(ellipse at 50% 40%, #fafafa, #e6e6e6); }
+#cr-pane .ugc-msg { margin: 0 0 12px; max-width: 640px; }
+#cr-upload { margin: 0 0 14px; }
+.cr-list { max-width: 720px; }
+.cr-sub { font-weight: 400; font-size: 22px; margin: 26px 0 6px; }
+.cr-empty { color: #888; font-size: 13px; padding: 16px 0; }
+.cr-item { position: relative; display: flex; gap: 14px; align-items: center; padding: 8px 0; border-bottom: 1px solid #e8e8e8; min-height: 84px; }
+.cr-th { flex: none; width: 64px; height: 64px; display: block; }
+.cr-th img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cr-info { flex: 1; min-width: 0; font-size: 13px; line-height: 1.55; }
+.cr-info > a { color: #0055aa; font-size: 14px; word-break: break-word; }
+.cr-date { color: #888; }
+.cr-price { color: #555; font-size: 12px; }
+.cr-gear { position: relative; flex: none; align-self: flex-start; margin-top: 4px; }
+.cr-gear .gear-btn { cursor: pointer; font-size: 13px; line-height: 1; }
+.cr-menu { position: absolute; right: 0; top: 26px; z-index: 20; min-width: 108px; background: #eee; border: 1px solid #bbb; box-shadow: 0 2px 5px rgba(0,0,0,.15); }
+.cr-menu a { display: block; padding: 6px 10px; font-size: 12px; color: #333; text-decoration: none; white-space: nowrap; }
+.cr-menu a:hover { background: #fff; color: #0055aa; }
+.cr-menu a[data-act=del]:hover { color: #c22; }
+
+/* Configure */
+.cfg-mode .dev-menu { opacity: .55; pointer-events: none; }
+#cfg { max-width: 860px; }
+#cfg h2 { font-size: 28px; margin: 0 0 2px; }
+.cfg-back { display: inline-block; font-size: 13px; margin-bottom: 14px; }
+.cfg-field { margin: 0 0 12px; font-size: 13px; }
+.cfg-field label { display: block; font-weight: 600; margin-bottom: 4px; color: #222; }
+.cfg-field input[type=text], .cfg-field textarea { width: 100%; border: 1px solid #b8b8b8; padding: 4px 6px; font: 13px 'Source Sans Pro', Arial, sans-serif; background: #fff; color: #222; box-sizing: border-box; }
+.cfg-field input[type=text] { height: 28px; }
+.cfg-field textarea { height: 110px; resize: vertical; }
+.cfg-field input:focus, .cfg-field textarea:focus { border-color: #00a2ff; outline: 0; }
+.cfg-view { border: 1px solid #ccc; height: 390px; margin: 0 0 16px; display: flex; align-items: center; justify-content: center; background: #fff; }
+.cfg-view canvas, .cfg-view img { height: 100%; width: 100%; max-width: 400px; object-fit: contain; display: block; }
+.cfg-btns { display: flex; gap: 12px; justify-content: center; margin: 4px 0 10px; }
+.cfg-save, .cfg-cancel { height: 28px; padding: 0 14px; border: 1px solid; color: #fff; font: 16px 'Source Sans Pro', Arial, sans-serif; cursor: pointer; }
+.cfg-save { background: #0b63d8; border-color: #084ba8; }
+.cfg-save:hover { background: #0a55bb; }
+.cfg-save:disabled { opacity: .6; cursor: default; }
+.cfg-cancel { background: #555; border-color: #3a3a3a; }
+.cfg-cancel:hover { background: #444; }
+#cfg .ugc-msg { text-align: center; margin: 0 0 8px; }
+.cfg-h { font-weight: 400; font-size: 20px; margin: 22px 0 0; padding-bottom: 5px; border-bottom: 1px solid #ddd; color: #222; }
+.cfg-p { font-size: 12px; color: #333; margin: 8px 0 10px; }
+.cfg-chk { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #222; margin: 0 0 10px; cursor: pointer; }
+.cfg-money { display: flex; flex-direction: column; gap: 10px; font-size: 12px; color: #222; margin: 6px 0 4px; max-width: 320px; }
+.cfg-money > div { display: flex; align-items: baseline; gap: 4px; }
+.cfg-money b { font-weight: 600; }
+.cfg-money small { display: block; width: 100%; }
+.cfg-money > div:nth-child(2) { flex-wrap: wrap; }
+.cfg-money input { width: 130px; height: 22px; border: 1px solid #ccc; padding: 0 5px; font-size: 12px; background: #fff; color: #222; }
+.cfg-money input:disabled { background: #f3f3f3; }
+.cfg-genres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 10px; font-size: 12px; color: #222; }
+.cfg-genres label { display: flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
+#cfg-script { width: 100%; height: 160px; box-sizing: border-box; }
+.ugc-code { font: 12px/1.4 Consolas, Menlo, monospace !important; }
+
+@media (max-width: 760px) {
+  .dev-layout { flex-direction: row; gap: 8px; margin-top: 14px; }
+  .dev-menu { width: 104px; border-right: 1px solid #ddd; border-bottom: 0; padding-bottom: 0; }
+  .dev-menu a { padding: 6px 6px; font-size: 13px; }
+  .cr-item { min-height: 76px; }
+  .cfg-view { height: 340px; }
+  .cfg-genres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cr-head h2, #cfg h2 { font-size: 24px; }
+}
+
+body.dark .cr-line, body.dark .cr-row, body.dark .cfg-p, body.dark .cfg-chk, body.dark .cfg-money, body.dark .cfg-genres, body.dark .cfg-h, body.dark .cfg-field label { color: #e0e0e0; }
+body.dark .cr-info > a, body.dark .cr-how a, body.dark .cr-line a, body.dark .cfg-back { color: #6cb4ff; }
+body.dark .cr-item, body.dark .cfg-h { border-bottom-color: #393b3d; }
+body.dark .cr-row input[type=text], body.dark .cfg-field input[type=text], body.dark .cfg-field textarea, body.dark .cfg-money input { background: #393b3d; border-color: #4a4d50; color: #eee; }
+body.dark .cfg-money input:disabled { background: #2b2d2f; }
+body.dark .cfg-view { background: #fff; border-color: #4a4d50; }
+body.dark .cr-menu { background: #2f3133; border-color: #4a4d50; }
+body.dark .cr-menu a { color: #ddd; }
+body.dark .cr-menu a:hover { background: #3a3d40; }
+body.dark .cr-date, body.dark .cr-price, body.dark .offsale, body.dark .cr-empty { color: #9a9da0; }
+body.dark .cr-help { background: #232c36; border-color: #34506b; color: #cfd8e0; }

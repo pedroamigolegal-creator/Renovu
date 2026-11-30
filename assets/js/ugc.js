@@ -10,7 +10,7 @@
   'use strict';
 
   var LIMITS = { tris: 4000, modelBytes: 4 * 1024 * 1024, texBytes: 2 * 1024 * 1024, texMax: 1024, verts: 65000 };
-  var KINDS = { hat: 'Hat', hair: 'Hair', face: 'Face accessory', neck: 'Neck accessory', back: 'Back accessory' };
+  var KINDS = { hat: 'Hat', hair: 'Hair', face: 'Face accessory', neck: 'Neck accessory', back: 'Back accessory', shirt: 'Shirt', tshirt: 'T-Shirt', pants: 'Pants' };
   // ângulo da miniatura do catálogo (3/4, levemente de cima)
   var THUMB = { yaw: -32, pitch: 14, fov: 26 };
 
@@ -49,9 +49,9 @@
   }
 
   /* ------------------------------- OBJ -------------------------------- */
-  // malha crua: { p, n, t, i } (Float32Array, Float32Array, Float32Array, Uint32Array); Y para cima, frente +Z
+  // malha crua: { p, n, t, i, noUV }; t já em coordenadas de imagem (V para baixo, como o WebGL usa aqui)
   function parseOBJ(text) {
-    var P = [], T = [], N = [], map = {}, p = [], n = [], t = [], idx = [], hasN = false, hasT = false;
+    var P = [], T = [], N = [], map = {}, p = [], n = [], t = [], nouv = [], idx = [], hasN = false, hasT = false;
     var lines = text.split(/\r?\n/);
     function corner(tok) {
       var a = tok.split('/');
@@ -66,7 +66,7 @@
         var v = P[vi]; if (!v) throw new Error('Invalid OBJ (bad vertex index).');
         p.push(v[0], v[1], v[2]);
         if (ni >= 0 && N[ni]) { n.push(N[ni][0], N[ni][1], N[ni][2]); hasN = true; } else n.push(0, 0, 0);
-        if (ti >= 0 && T[ti]) { t.push(T[ti][0], T[ti][1]); hasT = true; } else t.push(0, 0);
+        if (ti >= 0 && T[ti]) { t.push(T[ti][0], 1 - T[ti][1]); hasT = true; nouv.push(0); } else { t.push(0, 0); nouv.push(1); }   // OBJ guarda V de baixo para cima: já converte
       }
       return k;
     }
@@ -83,7 +83,7 @@
       }
     }
     if (!idx.length) throw new Error('This OBJ has no faces.');
-    var mesh = { p: new Float32Array(p), n: new Float32Array(n), t: new Float32Array(t), i: new Uint32Array(idx), src: 'obj', hasUV: hasT, vFlipped: false };
+    var mesh = { p: new Float32Array(p), n: new Float32Array(n), t: new Float32Array(t), i: new Uint32Array(idx), src: 'obj', hasUV: hasT, noUV: new Uint8Array(nouv) };
     if (!hasN) computeNormals(mesh);
     return mesh;
   }
@@ -188,7 +188,7 @@
     var sc = json.scenes && json.scenes[json.scene || 0];
     (sc ? sc.nodes : json.nodes.map(function (_, i) { return i; })).forEach(function (ni) { walk(ni, ident); });
     if (!idx.length) throw new Error('No triangles found in this .glb.');
-    var mesh = { p: new Float32Array(p), n: new Float32Array(n), t: new Float32Array(t), i: new Uint32Array(idx), src: 'glb', hasUV: hasT, vFlipped: false };
+    var mesh = { p: new Float32Array(p), n: new Float32Array(n), t: new Float32Array(t), i: new Uint32Array(idx), src: 'glb', hasUV: hasT, noUV: null };
     for (var q = 0; q < mesh.n.length; q += 3) if (mesh.n[q] === 0 && mesh.n[q + 1] === 0 && mesh.n[q + 2] === 0) { hasNormals = false; break; }
     if (!hasNormals) computeNormals(mesh);
     var embedded = null;
@@ -212,59 +212,127 @@
   }
 
   /* --------------------------- Fix Texture ---------------------------- */
-  // Devolve { canvas, log:[...] }. Corrige o que costuma deixar a textura "bugada" no modelo:
-  //  - lado errado (V invertido nos .obj)  - tamanho que não é potência de 2 (repeat/mipmap quebram)
-  //  - tamanho gigante  - borda transparente escura (costuras)
-  function fixTexture(img, mesh) {
-    var log = [], w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-    if (mesh && mesh.src === 'obj' && !mesh.vFlipped) {
-      for (var i = 1; i < mesh.t.length; i += 2) mesh.t[i] = 1 - mesh.t[i];
-      mesh.vFlipped = true; log.push('Flipped the UV map (OBJ stores it upside down).');
+  // Devolve { canvas, log:[...], solid }. Não mexe na malha. Corrige o que deixa a textura "bugada":
+  //  - tamanho que não é potência de 2 / gigante
+  //  - transparência quebrada (o canal alfa apaga o item e deixa buracos)
+  //  - costuras escuras e riscos: o fundo da textura vaza nas bordas das ilhas do UV (mipmap).
+  //    Aqui o UV é desenhado numa máscara e as cores das ilhas são esticadas para fora (padding).
+  //  - faces sem UV: ganham um quadradinho com a cor principal da textura
+  function coverage(mesh, tw, th) {
+    var c = document.createElement('canvas'); c.width = tw; c.height = th;
+    var g = c.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.lineJoin = 'round';
+    var T = mesh.t, I = mesh.i, nu = mesh.noUV, k;
+    for (k = 0; k < I.length; k += 3) {
+      var a = I[k], b = I[k + 1], d = I[k + 2];
+      if (nu && (nu[a] || nu[b] || nu[d])) continue;
+      var cu = (T[a * 2] + T[b * 2] + T[d * 2]) / 3, cv = (T[a * 2 + 1] + T[b * 2 + 1] + T[d * 2 + 1]) / 3;
+      var ou = Math.floor(cu), ov = Math.floor(cv);            // UV fora de 0..1 (repete): leva de volta
+      g.beginPath();
+      g.moveTo((T[a * 2] - ou) * tw, (T[a * 2 + 1] - ov) * th);
+      g.lineTo((T[b * 2] - ou) * tw, (T[b * 2 + 1] - ov) * th);
+      g.lineTo((T[d * 2] - ou) * tw, (T[d * 2 + 1] - ov) * th);
+      g.closePath(); g.fill(); g.stroke();
     }
+    var px = g.getImageData(0, 0, tw, th).data, out = new Uint8Array(tw * th);
+    for (k = 0; k < out.length; k++) out[k] = px[k * 4 + 3] > 24 ? 1 : 0;
+    return out;
+  }
+  function fixTexture(img, mesh) {
+    var log = [], w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, solid = null, k;
     var tw = nearPot(w), th = nearPot(h);
     if (w > LIMITS.texMax || h > LIMITS.texMax) log.push('Reduced from ' + w + '×' + h + ' to fit the ' + LIMITS.texMax + 'px limit.');
     if (tw !== w || th !== h) log.push('Resized ' + w + '×' + h + ' → ' + tw + '×' + th + ' (power of two).');
     var c = document.createElement('canvas'); c.width = tw; c.height = th;
     var g = c.getContext('2d', { willReadFrequently: true });
     g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, tw, th);
-    // preenche a cor dos pixels transparentes (evita contorno preto/costuras)
-    var d = g.getImageData(0, 0, tw, th), px = d.data, hasAlpha = false, k;
-    for (k = 3; k < px.length; k += 4) if (px[k] < 255) { hasAlpha = true; break; }
-    if (hasAlpha) {
-      for (var pass = 0; pass < 6; pass++) {
-        var copy = new Uint8ClampedArray(px), changed = false;
-        for (var y = 0; y < th; y++) for (var x = 0; x < tw; x++) {
-          var o = (y * tw + x) * 4; if (copy[o + 3] > 0) continue;
-          var r = 0, gg = 0, b = 0, cnt = 0;
-          for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
-            var xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= tw || yy >= th) continue;
-            var q = (yy * tw + xx) * 4; if (copy[q + 3] > 0) { r += copy[q]; gg += copy[q + 1]; b += copy[q + 2]; cnt++; }
-          }
-          if (cnt) { px[o] = r / cnt; px[o + 1] = gg / cnt; px[o + 2] = b / cnt; changed = true; }
+    if (mesh && mesh.hasUV) {
+      var cov = coverage(mesh, tw, th), d = g.getImageData(0, 0, tw, th), px = d.data, used = 0, clear = 0, any = false;
+      for (k = 0; k < cov.length; k++) if (cov[k]) { used++; if (px[k * 4 + 3] < 128) clear++; }
+      if (used) {
+        // 1) transparência quebrada: a maior parte do item estaria invisível
+        if (clear / used >= 0.6) {
+          for (k = 3; k < px.length; k += 4) px[k] = 255;
+          log.push('The alpha channel hid most of the item. Made the texture fully opaque.');
         }
-        if (!changed) break;
+        // 2) padding: espalha a cor das ilhas para fora (sem costuras escuras)
+        var have = new Uint8Array(cov), sr = 0, sg = 0, sb = 0;
+        for (k = 0; k < cov.length; k++) if (cov[k]) { sr += px[k * 4]; sg += px[k * 4 + 1]; sb += px[k * 4 + 2]; }
+        var mr = Math.round(sr / used), mg = Math.round(sg / used), mb = Math.round(sb / used);
+        for (var pass = 0; pass < 12; pass++) {
+          var next = new Uint8Array(have), ch = false;
+          for (var y = 0; y < th; y++) for (var x = 0; x < tw; x++) {
+            var o = y * tw + x; if (have[o]) continue;
+            var r = 0, gg = 0, b = 0, n = 0;
+            for (var dy = -1; dy <= 1; dy++) {
+              var yy = y + dy; if (yy < 0 || yy >= th) continue;
+              for (var dx = -1; dx <= 1; dx++) {
+                var xx = x + dx; if (xx < 0 || xx >= tw) continue;
+                var q = yy * tw + xx; if (have[q]) { r += px[q * 4]; gg += px[q * 4 + 1]; b += px[q * 4 + 2]; n++; }
+              }
+            }
+            if (n) { px[o * 4] = r / n; px[o * 4 + 1] = gg / n; px[o * 4 + 2] = b / n; px[o * 4 + 3] = 255; next[o] = 1; ch = true; }
+          }
+          have = next; if (!ch) break;
+        }
+        for (k = 0; k < have.length; k++) if (!have[k]) { px[k * 4] = mr; px[k * 4 + 1] = mg; px[k * 4 + 2] = mb; px[k * 4 + 3] = 255; }
+        log.push('Padded the texture borders (no dark seams).');
+        // 3) faces sem UV: quadradinho com a cor principal, em um canto livre
+        if (mesh.noUV) {
+          var missing = 0; for (k = 0; k < mesh.noUV.length; k++) missing += mesh.noUV[k];
+          if (missing) {
+            var B = 8, spot = null;
+            for (var cy = th - B; cy >= 0 && !spot; cy -= B) for (var cx = tw - B; cx >= 0 && !spot; cx -= B) {
+              var free = true;
+              for (var yy2 = cy; yy2 < cy + B && free; yy2++) for (var xx2 = cx; xx2 < cx + B; xx2++) if (cov[yy2 * tw + xx2]) { free = false; break; }
+              if (free) spot = [cx, cy];
+            }
+            if (spot) {
+              for (var yy3 = spot[1]; yy3 < spot[1] + B; yy3++) for (var xx3 = spot[0]; xx3 < spot[0] + B; xx3++) {
+                var o3 = (yy3 * tw + xx3) * 4; px[o3] = mr; px[o3 + 1] = mg; px[o3 + 2] = mb; px[o3 + 3] = 255;
+              }
+              solid = { u: (spot[0] + B / 2) / tw, v: (spot[1] + B / 2) / th };
+              log.push('Some faces had no UV map: painted with the main color of the texture.');
+            }
+          }
+        }
+        any = true;
       }
       g.putImageData(d, 0, 0);
-      log.push('Cleaned the transparent edges.');
-    }
-    if (mesh && mesh.hasUV) {
+      if (!any) log.push('The UV map does not cover the image. Check the texture file.');
       var out = false; for (k = 0; k < mesh.t.length; k++) if (mesh.t[k] < -0.001 || mesh.t[k] > 1.001) { out = true; break; }
       if (out) log.push('UVs go outside the image: texture set to repeat.');
     }
     if (!log.length) log.push('The texture was already fine. Nothing to change.');
-    return { canvas: c, log: log };
+    return { canvas: c, log: log, solid: solid };
   }
+  // PNG sem perda quando cabe; senão JPEG. Reduz o tamanho se ainda ficar grande demais.
+  var MAXURL = 2400000;
   function textureToDataURL(canvas) {
-    var g = canvas.getContext('2d'), d = g.getImageData(0, 0, canvas.width, canvas.height).data, alpha = false;
-    for (var k = 3; k < d.length; k += 4) if (d[k] < 255) { alpha = true; break; }
-    return alpha ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.9);
+    var c = canvas, g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data, alpha = false, k;
+    for (k = 3; k < d.length; k += 4) if (d[k] < 255) { alpha = true; break; }
+    for (var tries = 0; tries < 4; tries++) {
+      var url = c.toDataURL('image/png');
+      if (url.length <= MAXURL) return url;
+      if (!alpha) { url = c.toDataURL('image/jpeg', 0.92); if (url.length <= MAXURL) return url; }
+      var s = document.createElement('canvas'); s.width = Math.max(4, c.width >> 1); s.height = Math.max(4, c.height >> 1);
+      var sg = s.getContext('2d'); sg.imageSmoothingQuality = 'high'; sg.drawImage(c, 0, 0, s.width, s.height); c = s;
+    }
+    return c.toDataURL('image/jpeg', 0.85);
   }
 
   /* ------------------- orientação automática (como no Roblox) --------- */
-  // Convenção do Roblox: Y para cima e a frente do item em -Z. Muitos .obj/.glb chegam
-  // virados (de costas, de lado, deitados). Aqui o item é girado para ficar como no Roblox.
+  // Convenção do Roblox: Y para cima e a frente do item em -Z. O item chega do jeito que veio do
+  // programa 3D (deitado, de lado, de costas, girado em qualquer ângulo) e aqui é endireitado:
+  //  1) eixo "para cima": o eixo em que as fatias do item são mais redondas (copa do chapéu)
+  //  2) sentido: a base é mais larga que o topo (aba embaixo)
+  //  3) frente: para onde a massa da aba puxa o item (giro livre, qualquer ângulo)
   var IDENT = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-  var YAW90 = [IDENT, [[0, 0, 1], [0, 1, 0], [-1, 0, 0]], [[-1, 0, 0], [0, 1, 0], [0, 0, -1]], [[0, 0, -1], [0, 1, 0], [1, 0, 0]]];
+  var UPR = {
+    '0+': [[0, -1, 0], [1, 0, 0], [0, 0, 1]], '0-': [[0, 1, 0], [-1, 0, 0], [0, 0, 1]],
+    '1+': IDENT, '1-': [[-1, 0, 0], [0, -1, 0], [0, 0, 1]],
+    '2+': [[1, 0, 0], [0, 0, 1], [0, -1, 0]], '2-': [[1, 0, 0], [0, 0, -1], [0, 1, 0]]
+  };
   function matMul(A, B) {
     var C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
     for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++) for (var k = 0; k < 3; k++) C[i][j] += A[i][k] * B[k][j];
@@ -280,68 +348,112 @@
     }
     return Q;
   }
-  // Para onde a parte que "sai" (aba do boné) aponta no eixo Z: > 0 = para -Z (frente), < 0 = para +Z (trás).
-  // Compara o centro da copa (metade de cima) com a caixa do item inteiro.
-  function frontScore(Q) {
-    var n = Q.length / 3, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9, u0 = 1e9, u1 = -1e9, i;
-    for (i = 0; i < n; i++) { var y = Q[i * 3 + 1]; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-    var mid = y0 + (y1 - y0) * 0.5;
+  function pct(arr, q) { var c = Float32Array.from(arr); c.sort(); return c[Math.max(0, Math.min(c.length - 1, Math.floor(q * (c.length - 1))))]; }
+  // pontos espalhados pela superfície (proporcional à área; sempre os mesmos para o mesmo modelo)
+  function sampleSurface(mesh, N) {
+    var P = mesh.p, I = mesh.i, nt = I.length / 3, cum = new Float64Array(nt), tot = 0, t, s = 12345;
+    for (t = 0; t < nt; t++) {
+      var a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3;
+      var ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      var cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+      tot += 0.5 * Math.sqrt(cx * cx + cy * cy + cz * cz); cum[t] = tot;
+    }
+    var out = new Float32Array(N * 3);
+    function rnd() { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }
+    for (var k = 0; k < N; k++) {
+      var tg = rnd() * tot, lo = 0, hi = nt - 1;
+      while (lo < hi) { var mid = (lo + hi) >> 1; if (cum[mid] < tg) lo = mid + 1; else hi = mid; }
+      var a2 = I[lo * 3] * 3, b2 = I[lo * 3 + 1] * 3, c2 = I[lo * 3 + 2] * 3, r1 = Math.sqrt(rnd()), r2 = rnd();
+      var wa = 1 - r1, wb = r1 * (1 - r2), wc = r1 * r2;
+      for (var q = 0; q < 3; q++) out[k * 3 + q] = wa * P[a2 + q] + wb * P[b2 + q] + wc * P[c2 + q];
+    }
+    return out;
+  }
+  // quão "redondas" são as fatias perpendiculares ao eixo a (1 = círculo)
+  function roundness(S, a) {
+    var n = S.length / 3, lo = 1e9, hi = -1e9, i, K = 8, b = (a + 1) % 3, c = (a + 2) % 3;
+    for (i = 0; i < n; i++) { var v = S[i * 3 + a]; if (v < lo) lo = v; if (v > hi) hi = v; }
+    var sl = [], k; for (k = 0; k < K; k++) sl.push([0, 0, 0, 0, 0, 0]);
+    var ext = Math.max(hi - lo, 1e-9);
     for (i = 0; i < n; i++) {
-      var z = Q[i * 3 + 2]; if (z < z0) z0 = z; if (z > z1) z1 = z;
-      if (Q[i * 3 + 1] >= mid) { if (z < u0) u0 = z; if (z > u1) u1 = z; }
+      var q = sl[Math.min(K - 1, Math.floor((S[i * 3 + a] - lo) / ext * K))], u = S[i * 3 + b], w = S[i * 3 + c];
+      q[0]++; q[1] += u; q[2] += w; q[3] += u * u; q[4] += w * w; q[5] += u * w;
     }
-    var zc = (u0 + u1) / 2;
-    return ((zc - z0) - (z1 - zc)) / Math.max(z1 - z0, 1e-6);
+    var sum = 0, wt = 0;
+    sl.forEach(function (q) {
+      if (q[0] < 30) return;
+      var mu = q[1] / q[0], mw = q[2] / q[0], vu = q[3] / q[0] - mu * mu, vw = q[4] / q[0] - mw * mw, cv = q[5] / q[0] - mu * mw;
+      var tr = (vu + vw) / 2, det = vu * vw - cv * cv, disc = Math.sqrt(Math.max(0, tr * tr - det)), l1 = tr + disc, l2 = Math.max(0, tr - disc);
+      if (l1 <= 1e-12) return;
+      sum += Math.sqrt(l2 / l1) * q[0]; wt += q[0];
+    });
+    return wt ? sum / wt : 0;
   }
-  var TILT = [IDENT, [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[1, 0, 0], [0, -1, 0], [0, 0, -1]], [[1, 0, 0], [0, 0, 1], [0, -1, 0]]];
-  // item deitado (ex.: exportado com Z para cima): escolhe o giro em X que deixa a aba do boné para a frente.
-  // Só age quando o sinal é claro; chapéus simétricos (cartola, cogumelo) ficam como estão.
-  function autoTilt(mesh) {
-    if (mesh._at !== undefined) return mesh._at;
-    var best = 0, bs = -1e9, s0 = 0, t, k;
-    for (t = 0; t < 4; t++) {
-      var base = rotated(mesh.p, TILT[t]), m = -1e9;
-      for (k = 0; k < 4; k++) m = Math.max(m, frontScore(rotated(base, YAW90[k])));
-      if (t === 0) s0 = m;
-      if (m > bs) { bs = m; best = t; }
+  // +1: o item está com a base no lado negativo do eixo (então + é "para cima"); -1: ao contrário
+  function upSign(S, a) {
+    var n = S.length / 3, b = (a + 1) % 3, c = (a + 2) % 3, i, lo = 1e9, hi = -1e9, mb = 0, mc = 0;
+    for (i = 0; i < n; i++) { var v = S[i * 3 + a]; if (v < lo) lo = v; if (v > hi) hi = v; mb += S[i * 3 + b]; mc += S[i * 3 + c]; }
+    mb /= n; mc /= n;
+    var ext = hi - lo, rl = 0, nl = 0, rh = 0, nh = 0;
+    for (i = 0; i < n; i++) {
+      var t = (S[i * 3 + a] - lo) / ext, r2 = Math.pow(S[i * 3 + b] - mb, 2) + Math.pow(S[i * 3 + c] - mc, 2);
+      if (t < 0.25) { rl += r2; nl++; } else if (t > 0.75) { rh += r2; nh++; }
     }
-    mesh._at = (best !== 0 && bs >= 0.2 && bs - s0 > 0.1) ? best : 0;
-    return mesh._at;
+    if (!nl || !nh) return { s: 1, r: 1 };
+    var ratio = Math.sqrt(rl / nl) / Math.max(Math.sqrt(rh / nh), 1e-9);
+    return { s: ratio < 0.926 ? -1 : 1, r: ratio };
   }
-  // turns: giro extra de 90° (botão "Turn"); tilt: item deitado, levanta 90° (botão "Stand up")
-  function orient(mesh, kind, turns, tilt) {
-    turns = ((turns || 0) % 4 + 4) % 4; tilt = ((tilt || 0) % 4 + 4) % 4;
-    var key = kind + ':' + turns + ':' + tilt;
-    if (mesh._or && mesh._or.key === key) return mesh._or;
-    var notes = [], pick = 0, auto = kind === 'hat' ? autoTilt(mesh) : 0;
-    var M = TILT[(auto + tilt) % 4], base = rotated(mesh.p, M);
-    if (auto) notes.push('Stood the item up (it was lying down).');
-    if (tilt) notes.push('Extra tilt: ' + (tilt * 90) + '°.');
-    // a aba do boné tem que apontar para -Z (a frente, como no Roblox)
-    if (kind === 'hat') {
-      var sc = [], k;
-      for (k = 0; k < 4; k++) sc.push(frontScore(rotated(base, YAW90[k])));
-      var bk = 0; for (k = 1; k < 4; k++) if (sc[k] > sc[bk]) bk = k;
-      if (bk !== 0 && sc[bk] - sc[0] > 0.12) {
-        pick = bk;
-        notes.push(bk === 2 ? 'Turned the item around (it was facing backwards).' : 'Turned the item ' + (bk === 1 ? '90° right' : '90° left') + ' so the front faces forward.');
+  // direção (no plano horizontal) para onde o item "olha". Y já é para cima.
+  function frontDir(S, kind) {
+    var n = S.length / 3, i, y0 = pct(S.filter(function (_, j) { return j % 3 === 1; }), 0.01), y1 = pct(S.filter(function (_, j) { return j % 3 === 1; }), 0.99);
+    var H = Math.max(y1 - y0, 1e-9), tx = 0, tz = 0, tn = 0, lx = 0, lz = 0, ln = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (i = 0; i < n; i++) {
+      var x = S[i * 3], y = S[i * 3 + 1], z = S[i * 3 + 2], t = (y - y0) / H;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z;
+      if (t > 0.4) { tx += x; tz += z; tn++; } else if (t < 0.3) { lx += x; lz += z; ln++; }
+    }
+    if (tn < 30 || ln < 30) return null;
+    var dx = lx / ln - tx / tn, dz = lz / ln - tz / tn, len = Math.sqrt(dx * dx + dz * dz), span = Math.max(x1 - x0, z1 - z0, 1e-9);
+    var hair = kind === 'hair';
+    if (len / span < (hair ? 0.06 : 0.035)) return null;
+    return hair ? [-dx / len, -dz / len] : [dx / len, dz / len];
+  }
+  function orient(mesh, kind) {
+    if (mesh._or && mesh._or.kind === kind) return mesh._or;
+    var notes = [], S0 = mesh._S || (mesh._S = sampleSurface(mesh, 6000)), R = IDENT, S = S0;
+    if (kind === 'hat' || kind === 'hair') {
+      var sc = [roundness(S0, 0), roundness(S0, 1), roundness(S0, 2)], ax = 0;
+      if (sc[1] > sc[ax]) ax = 1; if (sc[2] > sc[ax]) ax = 2;
+      if (sc[1] >= sc[ax] - 0.06) ax = 1;                       // na dúvida, mantém o Y do arquivo
+      var sg = upSign(S0, ax).s;
+      R = UPR[ax + (sg > 0 ? '+' : '-')]; S = rotated(S0, R);
+      if (ax !== 1) notes.push('Stood the item up (it was lying down).');
+      else if (sg < 0) notes.push('Turned the item right side up (it was upside down).');
+      var d = frontDir(S, kind);
+      if (d) {
+        // giro em torno do eixo Y que leva a direção d para -Z
+        var c = -d[1], s = -d[0], Y = [[c, 0, -s], [0, 1, 0], [s, 0, c]], deg = Math.round(Math.atan2(s, c) * 180 / Math.PI);
+        if (Math.abs(deg) >= 3) {
+          R = matMul(Y, R); S = rotated(S0, R);
+          notes.push('Turned the item ' + Math.abs(deg) + '° so the front faces forward.');
+        }
       }
     }
-    var tot = matMul(YAW90[(pick + turns) % 4], M);
-    if (turns) notes.push('Extra turn: ' + (turns * 90) + '°.');
-    mesh._or = { key: key, p: rotated(mesh.p, tot), n: rotated(mesh.n, tot), notes: notes };
-    return mesh._or;
+    return (mesh._or = { kind: kind, p: rotated(mesh.p, R), n: rotated(mesh.n, R), S: S, R: R, notes: notes });
   }
 
   /* ------------------- ajuste automático no personagem ---------------- */
-  // Entrada: malha crua. Depois da orientação: Y para cima, frente em -Z (como no Roblox).
   // Saída: dados prontos no espaço do noob (x = profundidade com o rosto em -x, y = altura, z = lado).
-  function fit(mesh, kind, parts, turns, tilt) {
+  // Tamanho: pela largura da copa (mediana das fatias, ignora aba e enfeites). Posição: centro da copa
+  // em cima da cabeça. Nada disso depende de como o arquivo foi exportado.
+  function median(a) { a = a.slice().sort(function (u, v) { return u - v; }); return a[Math.floor(a.length / 2)]; }
+  function fit(mesh, kind, parts, fx) {
     var H = parts.head, T = parts.torso, n = mesh.p.length / 3, i;
-    var o = orient(mesh, kind, turns, tilt), mp = o.p, mn = o.n;
-    var X = new Float32Array(n * 3), NN = new Float32Array(n * 3);
-    // item (x,y,z) -> noob (z, y, -x)
+    if (n > LIMITS.verts) throw new Error('Model has too many vertices.');
+    var o = orient(mesh, kind), mp = o.p, mn = o.n, S = o.S, ns = S.length / 3;
+    var X = new Float32Array(n * 3), NN = new Float32Array(n * 3), SX = new Float32Array(ns * 3);
     var b = { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 };
+    // item (x,y,z) -> noob (z, y, -x)
     for (i = 0; i < n; i++) {
       X[i * 3] = mp[i * 3 + 2]; X[i * 3 + 1] = mp[i * 3 + 1]; X[i * 3 + 2] = -mp[i * 3];
       NN[i * 3] = mn[i * 3 + 2]; NN[i * 3 + 1] = mn[i * 3 + 1]; NN[i * 3 + 2] = -mn[i * 3];
@@ -349,12 +461,28 @@
       b.y0 = Math.min(b.y0, X[i * 3 + 1]); b.y1 = Math.max(b.y1, X[i * 3 + 1]);
       b.z0 = Math.min(b.z0, X[i * 3 + 2]); b.z1 = Math.max(b.z1, X[i * 3 + 2]);
     }
+    for (i = 0; i < ns; i++) { SX[i * 3] = S[i * 3 + 2]; SX[i * 3 + 1] = S[i * 3 + 1]; SX[i * 3 + 2] = -S[i * 3]; }
     var w = Math.max(b.x1 - b.x0, b.z1 - b.z0, 1e-6), h = Math.max(b.y1 - b.y0, 1e-6);
-    var hw = Math.max(H.x1 - H.x0, H.z1 - H.z0), hh = H.y1 - H.y0;
+    var hl = H.z1 - H.z0, hd = H.x1 - H.x0, hw = Math.max(hl, hd), hh = H.y1 - H.y0;
     var hx = (H.x0 + H.x1) / 2, hz = (H.z0 + H.z1) / 2;
     var cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
     var s, tx, ty, tz;
-    if (kind === 'hair') {
+    if (kind === 'hat') {
+      var ys = [], yz; for (i = 0; i < ns; i++) ys.push(SX[i * 3 + 1]);
+      var yLo = pct(ys, 0.02), hgt = Math.max(b.y1 - yLo, 1e-6), mx = 0, mzv = 0, mc = 0, slices = [];
+      for (i = 0; i < ns; i++) if (SX[i * 3 + 1] > yLo + 0.35 * hgt) { mx += SX[i * 3]; mzv += SX[i * 3 + 2]; mc++; }
+      var crx = mc ? mx / mc : cx, crz = mc ? mzv / mc : cz;       // centro da copa
+      for (var q = 0; q < 4; q++) {
+        var lo = yLo + (0.15 + q * 0.1125) * hgt, hi = lo + 0.1125 * hgt, zs = [];
+        for (i = 0; i < ns; i++) if (SX[i * 3 + 1] >= lo && SX[i * 3 + 1] < hi) zs.push(SX[i * 3 + 2]);
+        if (zs.length > 20) slices.push(pct(zs, 0.98) - pct(zs, 0.02));
+      }
+      var crown = slices.length ? median(slices) : (b.z1 - b.z0);
+      if (!(crown > 1e-6)) crown = b.z1 - b.z0;
+      s = hl * 1.12 / crown;
+      s = Math.min(s, hl * 3.4 / Math.max(b.z1 - b.z0, 1e-6), hd * 3.8 / Math.max(b.x1 - b.x0, 1e-6), hh * 2.6 / hgt);
+      tx = hx - crx * s; tz = hz - crz * s; ty = (H.y1 - hh * 0.12) - yLo * s;
+    } else if (kind === 'hair') {
       s = hw * 1.12 / w; if (h * s > hh * 2) s = hh * 2 / h;
       tx = hx - cx * s; tz = hz - cz * s; ty = (H.y1 - hh * 0.45) - b.y0 * s;
     } else if (kind === 'face') {
@@ -363,28 +491,58 @@
     } else if (kind === 'neck') {
       s = hw * 1.45 / w; if (h * s > 1.2) s = 1.2 / h;
       tx = hx - cx * s; tz = hz - cz * s; ty = (H.y0 - 0.05) - ((b.y0 + b.y1) / 2) * s;
-    } else if (kind === 'back') {
+    } else {                                  // back
       s = hw * 1.6 / w; if (h * s > 2.2) s = 2.2 / h;
       tx = (T.x1 + 0.02) - b.x0 * s; tz = hz - cz * s;
       ty = ((T.y0 + T.y1) / 2 + 0.2) - ((b.y0 + b.y1) / 2) * s;
-    } else {                                  // hat
-      s = hw * 1.22 / w; if (h * s > 2.5) s = 2.5 / h;
-      tx = hx - cx * s; tz = hz - cz * s; ty = (H.y1 - hh * 0.12) - b.y0 * s;
     }
-    var v = new Float32Array(n * 8);
+    var v = new Float32Array(n * 8), sol = fx && fx.solid, nu = mesh.noUV, rep = false;
     for (i = 0; i < n; i++) {
+      var u0 = mesh.t[i * 2], v0 = mesh.t[i * 2 + 1];
+      if (nu && nu[i] && sol) { u0 = sol.u; v0 = sol.v; }
+      if (u0 < -0.001 || u0 > 1.001 || v0 < -0.001 || v0 > 1.001) rep = true;
       v[i * 8] = X[i * 3] * s + tx; v[i * 8 + 1] = X[i * 3 + 1] * s + ty; v[i * 8 + 2] = X[i * 3 + 2] * s + tz;
       v[i * 8 + 3] = NN[i * 3]; v[i * 8 + 4] = NN[i * 3 + 1]; v[i * 8 + 5] = NN[i * 3 + 2];
-      v[i * 8 + 6] = mesh.t[i * 2]; v[i * 8 + 7] = mesh.t[i * 2 + 1];
+      v[i * 8 + 6] = u0; v[i * 8 + 7] = v0;
     }
     var idx = new Uint16Array(mesh.i.length); for (i = 0; i < idx.length; i++) idx[i] = mesh.i[i];
-    return { v: v, i: idx, kind: kind, scale: s, size: [(b.x1 - b.x0) * s, h * s, (b.z1 - b.z0) * s], notes: o.notes };
+    return { v: v, i: idx, kind: kind, rep: rep, scale: s, size: [(b.x1 - b.x0) * s, h * s, (b.z1 - b.z0) * s], notes: o.notes };
+  }
+
+  /* ----------------------------- roupas ------------------------------- */
+  // shirt/pants: molde 585×559; tshirt: imagem quadrada (estampa no peito)
+  var CLOTH = { shirt: 'Shirt', tshirt: 'T-Shirt', pants: 'Pants' };
+  function normalizeCloth(kind, img) {
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, c = document.createElement('canvas'), g, log = [];
+    if (kind === 'tshirt') {
+      var sz = Math.min(512, Math.max(w, h, 64)); c.width = sz; c.height = sz; g = c.getContext('2d');
+      g.imageSmoothingQuality = 'high';
+      var k = Math.min(sz / w, sz / h); g.drawImage(img, (sz - w * k) / 2, (sz - h * k) / 2, w * k, h * k);
+      if (w !== h) log.push('The image is not square: it was centered on a square.');
+    } else {
+      c.width = 585; c.height = 559; g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, 585, 559);
+      if (w !== 585 || h !== 559) log.push('Resized ' + w + '×' + h + ' → 585×559 (the clothing template size).');
+    }
+    return { canvas: c, log: log };
+  }
+  // miniatura do manequim vestido (fundo transparente)
+  function clothThumb(kind, src, size) {
+    size = size || 256;
+    var c = document.createElement('canvas'); c.width = size; c.height = size;
+    var v = Noob3D.create(c, { view: Noob3D.CLOTH_VIEW, pose: Noob3D.CLOTH_POSE, mannequin: true, preserve: true });
+    if (!v) return Promise.resolve(null);
+    return v.ready.then(function () {
+      var o = {}; o[kind] = src; v.setClothing(o); v.draw();
+      var url = c.toDataURL('image/webp', 0.92);
+      if (url.indexOf('image/webp') < 0) url = c.toDataURL('image/png');
+      v.destroy(); return url;
+    });
   }
 
   /* ---------------------- armazenamento (jsonb) ----------------------- */
-  function pack(f) { return { k: f.kind, n: f.v.length / 8, v: b64FromBuf(f.v.buffer), i: b64FromBuf(f.i.buffer) }; }
+  function pack(f) { return { k: f.kind, n: f.v.length / 8, r: f.rep ? 1 : 0, v: b64FromBuf(f.v.buffer), i: b64FromBuf(f.i.buffer) }; }
   function unpack(m) {
-    return { kind: m.k, v: new Float32Array(bufFromB64(m.v)), i: new Uint16Array(bufFromB64(m.i)) };
+    return { kind: m.k, rep: !!m.r, v: new Float32Array(bufFromB64(m.v)), i: new Uint16Array(bufFromB64(m.i)) };
   }
 
   /* --------------------- visualizador 3D do item ---------------------- */
@@ -407,7 +565,7 @@
     var uMVP = gl.getUniformLocation(prog, 'uMVP'), uR = gl.getUniformLocation(prog, 'uR'), uTex = gl.getUniformLocation(prog, 'uTex');
     var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, item.v, gl.STATIC_DRAW);
     var ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, item.i, gl.STATIC_DRAW);
-    var gtex = U.makeTex(gl, tex);
+    var gtex = U.makeTex(gl, tex, item.rep);
     gl.enable(gl.DEPTH_TEST);
 
     // centro e raio da caixa do item
@@ -479,19 +637,21 @@
     if (!/^[\w \-'.!&()]+$/.test(name)) return 'letters, numbers and simple punctuation only';
     return '';
   }
+  // preço vazio = fora de venda (Off Sale)
   function priceProblem(v) {
-    if (v === '' || v === null || v === undefined) return 'required';
+    if (v === '' || v === null || v === undefined) return '';
     var n = Number(v);
     if (!isFinite(n) || Math.floor(n) !== n) return 'whole number';
     if (n < 0 || n > 1000000) return 'between 0 and 1,000,000';
     return '';
   }
+  function parsePrice(v) { return (v === '' || v === null || v === undefined) ? null : Number(v); }
 
   window.UGC = {
     LIMITS: LIMITS, KINDS: KINDS, THUMB: THUMB,
     loadModelFile: loadModelFile, loadImage: loadImage, readFile: readFile,
     fixTexture: fixTexture, textureToDataURL: textureToDataURL,
-    fit: fit, orient: orient, pack: pack, unpack: unpack,
+    fit: fit, orient: orient, pack: pack, unpack: unpack, CLOTH: CLOTH, normalizeCloth: normalizeCloth, clothThumb: clothThumb, parsePrice: parsePrice,
     createItemView: createItemView, thumb: thumb,
     nameProblem: nameProblem, priceProblem: priceProblem,
     parseOBJ: parseOBJ
