@@ -201,11 +201,65 @@
         try { var t = client.rpc('touch_online'); if (t && t.then) t.then(function () {}, function () {}); } catch (e) {}   // "Last Online"
         R.applyTheme(R.theme(p.data));
         buildShell(p.data);
+        try { buildChrome(p.data); } catch (e) {}
         document.body.classList.add('ready');
         onReady(p.data);
       });
     }).catch(function (e) { fatal('Something went wrong: ' + (e && e.message || e)); });
   };
+
+  /* ------------- rodapé, aviso do site, Chat (como no site de 2017) ------------- */
+  var BANNER = 'Welcome to Renovu! Thanks for being here at the very beginning.';   // deixe vazio ('') para esconder o aviso
+  function buildChrome(me) {
+    var body = document.body;
+    // aviso do site (laranja), pode ser fechado
+    var seen = false; try { seen = localStorage.getItem('renovu_banner') === BANNER; } catch (e) {}
+    if (BANNER && !seen && $('#shell')) {
+      var b = document.createElement('div'); b.className = 'site-banner'; b.id = 'site-banner';
+      b.innerHTML = '<span>' + R.esc(BANNER) + '</span><button type="button" aria-label="Close">&times;</button>';
+      $('#shell').appendChild(b);
+      b.querySelector('button').addEventListener('click', function () { b.remove(); try { localStorage.setItem('renovu_banner', BANNER); } catch (e) {} });
+    }
+    // rodapé
+    var f = document.createElement('footer'); f.className = 'rbx-footer';
+    f.innerHTML = '<nav class="rf-links"><a href="/soon?p=About Us">About Us</a><a href="/soon?p=Jobs">Jobs</a><a href="/soon?p=Blog">Blog</a><a href="/soon?p=Parents">Parents</a><a href="/soon?p=Help">Help</a><a href="/soon?p=Terms">Terms</a><a href="/soon?p=Privacy">Privacy</a></nav>' +
+      '<p>Renovu, characters, logos, names, and all related indicia are trademarks of Renovu, &copy;2026. All rights reserved.</p>';
+    body.appendChild(f);
+    // número de pedidos de amizade na lateral (bolinha azul)
+    client.from('friendships').select('requester').eq('addressee', me.id).eq('status', 'pending').then(function (r) {
+      var n = (r.data || []).length, a = $('.sidebar a[href="/friends"]');
+      if (n && a) { var i = document.createElement('i'); i.className = 's-badge'; i.textContent = n > 99 ? '99+' : n; a.appendChild(i); }
+    }, function () {});
+    // Chat (visual: lista de amigos; conversa ainda não abre)
+    var c = document.createElement('div'); c.className = 'chat-dock'; c.id = 'chat-dock';
+    c.innerHTML = '<div class="chat-panel" id="chat-panel" hidden>' +
+        '<div class="chat-head"><b>Chat &amp; Party</b><button type="button" id="chat-x" aria-label="Close">&times;</button></div>' +
+        '<div class="chat-search"><input type="text" id="chat-q" placeholder="Search for friends" autocomplete="off" aria-label="Search friends"></div>' +
+        '<div class="chat-list" id="chat-list"></div><div class="chat-note" id="chat-note" hidden>Chat is not open yet. We will let you know when it is.</div>' +
+      '</div><button type="button" class="chat-tab" id="chat-tab">Chat</button>';
+    body.appendChild(c);
+    var friends = null;
+    function paint() {
+      var q = ($('#chat-q').value || '').toLowerCase(), list = (friends || []).filter(function (f) { return !q || f.username.toLowerCase().indexOf(q) >= 0; });
+      $('#chat-list').innerHTML = friends === null ? '<div class="chat-empty">Loading&hellip;</div>' : list.length
+        ? list.map(function (f) { return '<button type="button" class="chat-f"><i class="dot' + (R.isOnline(f.last_online) ? ' on' : '') + '"></i>' + R.esc(f.username) + '</button>'; }).join('')
+        : '<div class="chat-empty">' + (friends.length ? 'No friends found.' : 'You have no friends yet.') + '</div>';
+    }
+    function open(v) {
+      $('#chat-panel').hidden = !v; $('#chat-tab').hidden = v;
+      if (v && friends === null) {
+        paint();
+        R.friendsOf(me.id).then(function (fs) {
+          var nums = fs.map(function (x) { return x.user_number; });
+          return nums.length ? client.from('profiles').select('*').in('user_number', nums).then(function (r) { return r.data || []; }) : [];
+        }).then(function (ps) { friends = ps; paint(); }, function () { friends = []; paint(); });
+      }
+    }
+    $('#chat-tab').addEventListener('click', function () { open(true); });
+    $('#chat-x').addEventListener('click', function () { open(false); });
+    $('#chat-q').addEventListener('input', paint);
+    $('#chat-list').addEventListener('click', function (e) { if (e.target.closest('.chat-f')) { var n = $('#chat-note'); n.hidden = false; } });
+  }
 
   /* ------------------ avatar: imagem parada + 3D de verdade ----------- */
   // O botão "3D" troca a imagem pelo modelo (WebGL) NA MESMA POSE. Ele fica parado
@@ -314,17 +368,32 @@
     if (window.Noob3D && window.UGC) return Promise.resolve();
     return needP || (needP = Promise.all([window.Noob3D ? 0 : loadScript('/assets/js/noob3d.js'), window.UGC ? 0 : loadScript('/assets/js/ugc.js')]));
   };
-  R.avatarShot = function (ids, what) {                      // what: 'full' | 'head'  ->  Promise<dataURL|null>
+  // 8 poses para a grade do perfil (rotação em graus: [x,y,z]; arms/legs: armP/armN/legP/legN)
+  R.POSES = [
+    { yaw: -26, pose: {} },
+    { yaw: -26, pose: { armN: [160, 0, 0] } },
+    { yaw: -26, pose: { armP: [-90, 0, 0], armN: [90, 0, 0] } },
+    { yaw: -26, pose: { armP: [-160, 0, 0], armN: [160, 0, 0] } },
+    { yaw: -26, pose: { legP: [0, 0, 30], legN: [0, 0, -30], armP: [0, 0, -30], armN: [0, 0, 30] } },
+    { yaw: -26, pose: { armP: [0, 0, -80] } },
+    { yaw: -95, pose: {} },
+    { yaw: 150, pose: {} }
+  ];
+  R.avatarShot = function (ids, what) {                      // what: 'full' | 'head' | 'pose:N'  ->  Promise<dataURL|null>
     ids = (ids || []).slice(0, 8);
-    if (!ids.length) return Promise.resolve(null);
+    var isPose = /^pose:/.test(what);
+    if (!ids.length && !isPose) return Promise.resolve(null);
     var key = what + ':' + ids.slice().sort(function (a, b) { return a - b; }).join(',');
     if (shotCache[key]) return shotCache[key];
     return (shotCache[key] = R.needScripts().then(function () { return R.loadWorn(ids); }).then(function (list) {
-      if (!list.length || !window.Noob3D) return null;
+      if (!window.Noob3D || (!list.length && !isPose)) return null;
       var c = document.createElement('canvas'), o = { preserve: true }, hasAcc = list.some(function (x) { return !R.isCloth(x.kind); });
-      c.width = c.height = what === 'head' ? 360 : 600;
+      c.width = c.height = what === 'head' ? 360 : isPose ? 300 : 600;
       if (what === 'head') {
         var H = Noob3D.HEAD; o.view = { yaw: H.yaw, pitch: H.pitch, cy: H.cy + (hasAcc ? 0.2 : 0), size: H.size * (hasAcc ? 1.2 : 1), fov: H.fov };
+      } else if (isPose) {
+        var P = R.POSES[Number(what.slice(5))];
+        o.pose = P.pose; o.autoFrame = true; o.view = { yaw: P.yaw, pitch: 8, cy: 0.35, size: 7.2, fov: 40 };
       }
       var job = function () {                                  // um desenho por vez (o navegador limita os contextos WebGL)
         var v = Noob3D.create(c, o); if (!v) return null;
@@ -1002,6 +1071,10 @@
       $('#p-about').textContent = p.description || '';
       $('#p-wear-img').src = '/assets/noob/noob-full.png';
       R.dressImg($('#p-wear-img'), R.wornIds(p), 'full');         // "Currently Wearing" com os itens
+      (function () {
+        var tiles = $$('#p-poses img'), wn = R.wornIds(p);
+        R.POSES.forEach(function (_, i) { R.avatarShot(wn, 'pose:' + i).then(function (u) { if (u && tiles[i]) { tiles[i].src = u; tiles[i].parentNode.classList.add('ok'); } }); });
+      })();
       R.mountViewer($('#p-viewer'), $('#p-3d'), function () { return R.loadWorn(R.wornIds(p)); });
       $('#p-badge').hidden = !(mine || R.isOnline(p.last_online));
       var jd = p.created_at ? new Date(p.created_at) : null;

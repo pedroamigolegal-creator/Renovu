@@ -1110,3 +1110,46 @@ body.dark .iv-by b { color: #6cb4ff; }
 /* aba "Inventory" do perfil */
 .ptabs a.ptab-a { flex: 1; display: block; text-align: center; line-height: 41px; height: 44px; border-bottom: 3px solid transparent; font-size: 17px; color: #222; text-decoration: none; background: #fff; box-sizing: border-box; }
 body.dark .ptabs a.ptab-a { background: #232527; color: var(--d-text); }
+
+/* ===== 2017: aviso do site, rodapé, Chat, bolinha de pedidos ===== */
+.site-banner { position: relative; background: #f78802; color: #fff; text-align: center; font: 600 14px 'Source Sans Pro', Arial, sans-serif; padding: 9px 40px; }
+.site-banner button { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; padding: 0 6px; }
+.page { min-height: 62vh; }
+.rbx-footer { background: #fff; border-top: 1px solid #d6d6d6; padding: 22px 16px 90px; text-align: center; font-size: 13px; color: #777; margin-top: 30px; }
+.rf-links { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 0; margin-bottom: 10px; }
+.rf-links a { color: #0055b3; font-size: 15px; text-decoration: none; padding: 0 12px; border-left: 1px solid #cfcfcf; }
+.rf-links a:first-child { border-left: 0; }
+.rf-links a:hover { text-decoration: underline; }
+.rbx-footer p { max-width: 760px; margin: 0 auto; line-height: 1.45; }
+body.dark .rbx-footer { background: #1f2022; border-color: #393b3d; color: #9aa0a6; }
+body.dark .rf-links a { color: #6cb4ff; border-color: #4a4d50; }
+.s-badge { margin-left: auto; margin-right: 6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #00a2ff; color: #fff; font: 600 12px/20px 'Source Sans Pro', Arial, sans-serif; text-align: center; font-style: normal; box-sizing: border-box; }
+.chat-dock { position: fixed; right: 18px; bottom: 0; z-index: 60; font-family: 'Source Sans Pro', Arial, sans-serif; }
+.chat-tab { width: 92px; height: 28px; border: 0; border-radius: 3px 3px 0 0; background: #2f86d6; color: #fff; font: 600 13px 'Source Sans Pro', Arial, sans-serif; text-align: left; padding: 0 10px; cursor: pointer; }
+.chat-tab:hover { background: #3c93e3; }
+.chat-panel { width: 264px; height: 330px; background: #fff; border: 1px solid #bdbebe; border-bottom: 0; border-radius: 3px 3px 0 0; display: flex; flex-direction: column; box-shadow: 0 0 10px rgba(0,0,0,.25); }
+.chat-panel[hidden] { display: none; }
+.chat-head { background: #2f86d6; color: #fff; height: 34px; padding: 0 10px; display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
+.chat-head button { background: none; border: 0; color: #fff; font-size: 20px; cursor: pointer; padding: 0 4px; }
+.chat-search { padding: 8px; border-bottom: 1px solid #e3e3e3; }
+.chat-search input { width: 100%; box-sizing: border-box; height: 30px; padding: 0 8px; border: 1px solid #bdbebe; font: 14px 'Source Sans Pro', Arial, sans-serif; }
+.chat-list { flex: 1; overflow: auto; }
+.chat-f { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 12px; background: none; border: 0; border-bottom: 1px solid #f0f0f0; text-align: left; font: 15px 'Source Sans Pro', Arial, sans-serif; color: #333; cursor: pointer; }
+.chat-f:hover { background: #f3f9ff; }
+.chat-f .dot { width: 9px; height: 9px; border-radius: 50%; background: #bdbebe; flex: none; }
+.chat-f .dot.on { background: #02b757; }
+.chat-empty { padding: 16px 12px; color: #888; font-size: 14px; }
+.chat-note { padding: 8px 12px; background: #fff8e1; border-top: 1px solid #f0e2b0; color: #7a6200; font-size: 13px; }
+body.dark .chat-panel { background: #232527; border-color: #4a4d50; }
+body.dark .chat-search { border-color: #393b3d; }
+body.dark .chat-search input { background: #2b2d2f; color: #e6e6e6; border-color: #4a4d50; }
+body.dark .chat-f { color: #e6e6e6; border-color: #2f3133; }
+body.dark .chat-f:hover { background: #2b3441; }
+@media (max-width: 520px) { .chat-dock { right: 6px; } .chat-panel { width: calc(100vw - 12px); max-width: 300px; } .chat-tab { width: 70px; } }
+
+/* grade de poses no perfil */
+.pf-poses { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; background: #2d6a9f; padding: 8px; }
+.pose-tile { background: #4a86b9; border: 2px solid #8fb7d9; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.pose-tile img { width: 100%; height: 100%; object-fit: contain; display: none; }
+.pose-tile.ok img { display: block; }
+@media (max-width: 520px) { .pf-poses { gap: 5px; padding: 5px; } }
