@@ -178,15 +178,18 @@
     'void main(){vN=(uR*vec4(aN,0.0)).xyz;vT=aT;gl_Position=uMVP*vec4(aP,1.0);}';
   var FS = 'precision mediump float;varying vec3 vN;varying vec2 vT;uniform sampler2D uTex;uniform float uMan;uniform float uCloth;' +
     'void main(){vec3 n=normalize(vN);' +
-    'float key=max(dot(n,normalize(vec3(-0.35,0.55,0.75))),0.0);' +
-    'float fill=max(dot(n,normalize(vec3(0.75,0.15,0.35))),0.0);' +
-    'float k=0.56+0.40*key+0.12*fill+0.06*n.y;' +
+    'vec3 L1=normalize(vec3(-0.45,0.70,0.62));vec3 L2=normalize(vec3(0.75,0.05,0.40));' +
+    'float key=max(dot(n,L1),0.0);float fill=max(dot(n,L2),0.0);' +
+    'float amb=mix(0.30,0.60,0.5+0.5*n.y);' +                                     // céu/chão: parte de baixo fica mais escura
+    'float rim=pow(1.0-max(n.z,0.0),3.0)*0.07;' +
+    'float k=amb+0.56*key+0.14*fill+rim;' +
+    'float sp=pow(max(dot(n,normalize(L1+vec3(0.0,0.0,1.0))),0.0),26.0)*0.26;' +   // brilho (estilo plástico do Roblox)
     'vec4 c=texture2D(uTex,vT);' +
     'if(uCloth>0.5){gl_FragColor=vec4(c.rgb*k*c.a,c.a);return;}' +
     'if(c.a<0.5)discard;vec3 col=c.rgb;' +
     'if(uMan>1.5){float l=dot(col,vec3(0.299,0.587,0.114));col=vec3(mix(0.05,1.0,smoothstep(0.12,0.55,l)));}' +
     'else if(uMan>0.5){col=vec3(0.95);}' +
-    'gl_FragColor=vec4(col*k,1.0);}';
+    'gl_FragColor=vec4(col*k+vec3(sp)*step(uMan,0.5),1.0);}';
 
   /* ------------------------------ roupas ------------------------------ */
   // Molde clássico 585x559 (camisa/calça). Cada região: [x, y, largura, altura] em pixels.

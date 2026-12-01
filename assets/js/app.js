@@ -104,9 +104,10 @@
         '<div class="topbar-row">' +
           '<button class="hamburger" id="btn-menu" aria-label="Menu">' + svg('menu') + '</button>' +
           '<a class="logo" href="/home" aria-label="Renovu"><img src="/assets/img/icon-96.png" alt="Renovu"></a>' +
-          '<form class="search" action="/catalog" method="get">' +
-            '<input type="text" name="q" placeholder="Search" aria-label="Search" autocomplete="off">' +
+          '<form class="search" id="top-search" action="/catalog" method="get" autocomplete="off">' +
+            '<input type="text" name="q" id="top-q" placeholder="Search" aria-label="Search" autocomplete="off">' +
             '<button type="submit" aria-label="Search">' + svg('search') + '</button>' +
+            '<div class="search-dd" id="search-dd" role="listbox" hidden></div>' +
           '</form>' +
           '<div class="topbar-right">' +
             '<span class="who">' + uname + ': <small>' + R.ageLabel(me.birthday) + '</small></span>' +
@@ -168,9 +169,10 @@
     document.addEventListener('click', function () { closeAll(null); });
     $('#btn-logout').addEventListener('click', R.signOut);
 
-    // a busca preenche com ?q= no catálogo
+    // a busca preenche com ?q= no catálogo / resultados
     var q = new URLSearchParams(location.search).get('q');
-    if (q && page === 'catalog') $('.topbar .search input').value = q;
+    if (q && (page === 'catalog' || page === 'search')) $('.topbar .search input').value = q;
+    initSearch();
   }
 
   /* ------------------------------ boot -------------------------------- */
@@ -180,6 +182,13 @@
       '<h2 style="font-weight:400">Renovu</h2><p>' + R.esc(msg) + '</p><p><a href="/">Back to start</a></p></div>';
   }
 
+  // 3 quadradinhos de carregamento (mesmo estilo e velocidade do original)
+  R.spin = function () { return '<span class="rbx-load"><span class="rbx-spin"><i></i><i></i><i></i></span></span>'; };
+  function bootLoader(on) {
+    var el = document.getElementById('boot-load');
+    if (on && !el) { el = document.createElement('div'); el.id = 'boot-load'; el.className = 'boot-load'; el.innerHTML = R.spin(); document.body.appendChild(el); }
+    else if (!on && el) el.remove();
+  }
   R.boot = function (onReady) {
     if (!client) {
       fatal(configured
@@ -202,6 +211,7 @@
         R.applyTheme(R.theme(p.data));
         buildShell(p.data);
         try { buildChrome(p.data); } catch (e) {}
+        bootLoader(false);
         document.body.classList.add('ready');
         onReady(p.data);
       });
@@ -241,7 +251,7 @@
     var friends = null;
     function paint() {
       var q = ($('#chat-q').value || '').toLowerCase(), list = (friends || []).filter(function (f) { return !q || f.username.toLowerCase().indexOf(q) >= 0; });
-      $('#chat-list').innerHTML = friends === null ? '<div class="chat-empty">Loading&hellip;</div>' : list.length
+      $('#chat-list').innerHTML = friends === null ? '<div class="chat-empty">' + R.spin() + '</div>' : list.length
         ? list.map(function (f) { return '<button type="button" class="chat-f"><i class="dot' + (R.isOnline(f.last_online) ? ' on' : '') + '"></i>' + R.esc(f.username) + '</button>'; }).join('')
         : '<div class="chat-empty">' + (friends.length ? 'No friends found.' : 'You have no friends yet.') + '</div>';
     }
@@ -259,6 +269,41 @@
     $('#chat-x').addEventListener('click', function () { open(false); });
     $('#chat-q').addEventListener('input', paint);
     $('#chat-list').addEventListener('click', function (e) { if (e.target.closest('.chat-f')) { var n = $('#chat-note'); n.hidden = false; } });
+  }
+
+  /* ------------------------------ busca (lista) ----------------------------- */
+  var SEARCH_KINDS = [
+    { k: 'games', n: 'Games', c: '#00a2ff', u: '/games?q=' },
+    { k: 'players', n: 'Players', c: '#f68802', u: '/search?type=players&q=' },
+    { k: 'catalog', n: 'Catalog', c: '#02b757', u: '/catalog?q=' },
+    { k: 'groups', n: 'Groups', c: '#8e5fd0', u: '/groups?q=' },
+    { k: 'library', n: 'Library', c: '#d6417a', u: '/search?type=library&q=' }
+  ];
+  function initSearch() {
+    var form = $('#top-search'), inp = $('#top-q'), dd = $('#search-dd'), sel = 0;
+    if (!form) return;
+    function draw() {
+      var v = inp.value.trim();
+      if (!v) { dd.hidden = true; return; }
+      dd.innerHTML = SEARCH_KINDS.map(function (x, i) {
+        return '<a class="sd-row' + (i === sel ? ' sel' : '') + '" role="option" data-i="' + i + '" href="' + x.u + encodeURIComponent(v) + '" style="border-left-color:' + x.c + '">Search &quot;' + R.esc(v) + '&quot; in ' + x.n + '</a>';
+      }).join('');
+      dd.hidden = false;
+    }
+    inp.addEventListener('input', function () { sel = 0; draw(); });
+    inp.addEventListener('focus', draw);
+    inp.addEventListener('keydown', function (e) {
+      if (dd.hidden) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); sel = (sel + 1) % SEARCH_KINDS.length; draw(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + SEARCH_KINDS.length - 1) % SEARCH_KINDS.length; draw(); }
+      else if (e.key === 'Escape') dd.hidden = true;
+    });
+    dd.addEventListener('mouseover', function (e) { var a = e.target.closest('.sd-row'); if (a) { sel = Number(a.getAttribute('data-i')); $$('.sd-row', dd).forEach(function (r, i) { r.classList.toggle('sel', i === sel); }); } });
+    form.addEventListener('submit', function (e) {          // Enter = opção marcada (a primeira: Games)
+      e.preventDefault(); var v = inp.value.trim(); if (!v) return;
+      location.href = SEARCH_KINDS[sel].u + encodeURIComponent(v);
+    });
+    document.addEventListener('click', function (e) { if (!form.contains(e.target)) dd.hidden = true; });
   }
 
   /* ------------------ avatar: imagem parada + 3D de verdade ----------- */
@@ -444,6 +489,31 @@
   /* ----------------------------- páginas ------------------------------ */
   var pages = {};
 
+  pages.search = function (me) {
+    var qs = new URLSearchParams(location.search), type = qs.get('type') || 'players', q = (qs.get('q') || '').trim();
+    var K = SEARCH_KINDS.filter(function (x) { return x.k === type; })[0] || SEARCH_KINDS[1];
+    $('#sr-title').textContent = 'Search results';
+    $('#sr-sub').innerHTML = 'Showing results for <b>' + R.esc(q) + '</b> in ' + K.n;
+    $('#sr-tabs').innerHTML = SEARCH_KINDS.map(function (x) {
+      var href = x.k === 'catalog' || x.k === 'groups' || x.k === 'games' ? x.u + encodeURIComponent(q) : '/search?type=' + x.k + '&q=' + encodeURIComponent(q);
+      return '<a class="' + (x.k === K.k ? 'active' : '') + '" href="' + href + '">' + x.n + '</a>';
+    }).join('');
+    var box = $('#sr-list');
+    if (K.k !== 'players') { box.innerHTML = '<div class="fq-empty">No ' + K.n.toLowerCase() + ' found for &quot;' + R.esc(q) + '&quot;.</div>'; return; }
+    box.innerHTML = R.spin();
+    var term = q.replace(/[%_,()]/g, '');
+    if (!term) { box.innerHTML = '<div class="fq-empty">Type a username to search.</div>'; return; }
+    client.from('profiles').select('*').ilike('username', '%' + term + '%').order('username', { ascending: true }).limit(30).then(function (r) {
+      var list = r.data || [];
+      box.innerHTML = list.length ? list.map(function (f) {
+        return '<a class="sr-row" href="' + R.userUrl(f.user_number) + '"><span class="sr-av"><img src="/assets/noob/noob-head.png" alt="" data-worn="' + R.wornIds(f).join(',') + '"></span>' +
+          '<span class="sr-info"><b>' + R.esc(f.username) + '</b><small>' + (R.isOnline(f.last_online) ? 'Online' : 'Offline') + '</small></span></a>';
+      }).join('') : '<div class="fq-empty">No players found for &quot;' + R.esc(q) + '&quot;.</div>';
+      R.dressAll(box);
+    });
+  };
+
+
   pages.home = function (me) {
     $$('[data-me-name]').forEach(function (n) { n.textContent = me.username; });
     R.dressImg($('.hello .avatar-circle img'), R.wornIds(me), 'head');
@@ -581,7 +651,7 @@
       function tab(t) {
         $$('#it-tabs button').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-t') === t); });
         if (t === 'com') { pane.innerHTML = '<div class="it-empty">' + (it.comments_on ? 'No comments yet.' : 'Comments are turned off for this item.') + '</div>'; return; }
-        pane.innerHTML = '<div class="it-empty">Loading&hellip;</div>';
+        pane.innerHTML = '<div class="it-empty">' + R.spin() + '</div>';
         if (t === 'own') {
           client.rpc('item_owners', { p_item: it.id }).then(function (o) {
             var list = o.data || [];
@@ -627,7 +697,7 @@
 
     /* lista "My items": miniatura, nome, data e engrenagem (Configure / Delete) */
     function itemList(box, kinds) {
-      box.innerHTML = '<div class="cr-empty">Loading&hellip;</div>';
+      box.innerHTML = '<div class="cr-empty">' + R.spin() + '</div>';
       return client.from('ugc_items').select('id,name,kind,thumb,created_at,price').eq('creator_id', me.id).in('kind', kinds).order('created_at', { ascending: false }).then(function (r) {
         if (r.error) { box.innerHTML = '<div class="cr-empty">Could not load your items. Run supabase/creator.sql in Supabase.</div>'; return; }
         var rows = r.data || [];
@@ -1390,7 +1460,7 @@
     $('#fr-form').addEventListener('submit', function (e) {
       e.preventDefault();
       var q = $('#fr-q').value.trim().replace(/[%_,()]/g, ''); if (!q) return;
-      $('#fr-res').innerHTML = '<span class="muted">Searching&hellip;</span>';
+      $('#fr-res').innerHTML = R.spin();
       client.from('profiles').select('*').ilike('username', '%' + q + '%').neq('id', me.id).order('username', { ascending: true }).limit(15).then(function (r) {
         var list = r.data || [], known = {};
         friends.concat(incoming, outgoing).forEach(function (f) { known[f.id] = 1; });

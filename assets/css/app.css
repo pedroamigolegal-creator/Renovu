@@ -1153,3 +1153,69 @@ body.dark .chat-f:hover { background: #2b3441; }
 .pose-tile img { width: 100%; height: 100%; object-fit: contain; display: none; }
 .pose-tile.ok img { display: block; }
 @media (max-width: 520px) { .pf-poses { gap: 5px; padding: 5px; } }
+
+/* ===== Carregando: 3 quadradinhos (cinza #B8B8B8; o ativo vira azul #00A3FF e cresce; ciclo de 1,68 s) ===== */
+.rbx-load { display: flex; justify-content: center; align-items: center; padding: 28px 0; }
+.rbx-spin { display: inline-flex; align-items: center; gap: 15px; height: 20px; }
+.rbx-spin i { display: block; width: 8px; height: 8px; background: #b8b8b8; animation: rbxdot 1.68s linear infinite; }
+.rbx-spin i:nth-child(2) { animation-delay: .56s; }
+.rbx-spin i:nth-child(3) { animation-delay: 1.12s; }
+@keyframes rbxdot {
+  0% { background: #b8b8b8; transform: scale(1, 1); }
+  3% { background: #6eafd4; transform: scale(1.04, 1.12); }
+  11% { background: #1ea6f3; transform: scale(1.16, 1.36); }
+  14% { background: #00a3ff; transform: scale(1.18, 1.4); }
+  21% { background: #3ca9e6; transform: scale(1.05, 1.36); }
+  28% { background: #89b3c9; transform: scale(1, 1.12); }
+  33.3%, 100% { background: #b8b8b8; transform: scale(1, 1); }
+}
+.boot-load-unused { visibility: visible; position: fixed; left: 0; right: 0; top: 40vh; z-index: 5; pointer-events: none; }
+body:not(.ready) main.page { visibility: hidden; }
+.it-loading { text-align: center; }
+
+/* ===== Busca do topo (lista) ===== */
+.topbar .search { position: relative; }
+.search-dd { position: absolute; left: 0; top: 100%; width: max(100%, 300px); background: #fff; border: 1px solid #bdbebe; box-shadow: 0 6px 14px rgba(0,0,0,.25); z-index: 90; text-align: left; }
+.search-dd[hidden] { display: none; }
+.sd-row { display: block; padding: 0 14px; height: 40px; line-height: 40px; border-left: 4px solid #00a2ff; color: #393b3d; font: 400 16px 'Source Sans Pro', Arial, sans-serif; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sd-row.sel, .sd-row:hover { background: #f2f2f2; color: #393b3d; text-decoration: none; }
+body.dark .search-dd { background: #232527; border-color: #4a4d50; }
+body.dark .sd-row { color: #e6e6e6; } body.dark .sd-row.sel, body.dark .sd-row:hover { background: #2f3133; }
+.sr-sub { font-size: 16px; color: #555; margin: -4px 0 12px; }
+.sr-tabs { display: flex; background: #fff; border-bottom: 1px solid #e3e3e3; margin-bottom: 14px; overflow-x: auto; }
+.sr-tabs a { flex: 1; min-width: 80px; text-align: center; padding: 12px 8px 10px; border-bottom: 3px solid transparent; color: #393b3d; text-decoration: none; font-size: 16px; }
+.sr-tabs a.active { border-bottom-color: #00a2ff; }
+.sr-row { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid #e3e3e3; margin-bottom: 8px; padding: 8px; text-decoration: none; color: #393b3d; }
+.sr-row:hover { border-color: #00a2ff; }
+.sr-av { width: 72px; height: 72px; flex: none; background: #fff; }
+.sr-av img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.sr-info b { display: block; font-weight: 400; font-size: 18px; color: #0055b3; }
+.sr-info small { color: #8e8e8e; font-size: 14px; }
+body.dark .sr-sub { color: #aaa; } body.dark .sr-tabs, body.dark .sr-row, body.dark .sr-av { background: #232527; border-color: #393b3d; } body.dark .sr-tabs a { color: #e6e6e6; } body.dark .sr-info b { color: #6cb4ff; }
+
+/* ===== Botões 2017: azul #00A2FF, verde #02B757, controle branco com borda cinza ===== */
+.btn-blue, .btn-see, .pbar .btn-see { background: #00a2ff; border-color: #00a2ff; color: #fff; }
+.btn-blue:hover, .btn-see:hover, .pbar .btn-see:hover { background: #32b5ff; border-color: #32b5ff; color: #fff; }
+.btn-green, .btn-green-flat { background: #02b757; border: 1px solid #02b757; color: #fff; border-radius: 3px; }
+.btn-green:hover, .btn-green-flat:hover { background: #3fc379; border-color: #3fc379; color: #fff; }
+.btn-green:active, .btn-green-flat:active { background: #02a24e; }
+.fq-btn.blue { background: #2f86d6; border-color: #2f86d6; } .fq-btn.blue:hover { background: #2a76bf; border-color: #2a76bf; }
+.btn-soft2, .fq-btn { background: #fff; border: 1px solid #b8b8b8; color: #393b3d; border-radius: 3px; }
+.btn-soft2:hover, .fq-btn:hover { background: #e1e1e1; border-color: #b8b8b8; }
+.btn-soft2:active, .fq-btn:active { background: #d3d3d3; }
+.btn-blue, .btn-green, .btn-green-flat, .btn-soft2, .fq-btn, .btn-see { transition: background-color .12s; }
+button:focus-visible, a.btn-green:focus-visible { outline: 2px solid #00a2ff; outline-offset: 1px; }
+
+/* ===== Itens com sombra no chão ===== */
+.cg-thumb, .iv-thumb, .it-view, .sr-av, .av-it { background-image: radial-gradient(ellipse 34% 4.5% at 50% 86%, rgba(0,0,0,.20), rgba(0,0,0,0) 72%); background-repeat: no-repeat; }
+.cg-thumb { background-color: #fff; }
+body.dark .cg-thumb, body.dark .av-it { background-color: #232527; }
+.it-view { background-image: radial-gradient(ellipse 34% 4.5% at 50% 70%, rgba(0,0,0,.20), rgba(0,0,0,0) 72%); }
+body.dark .cg-thumb, body.dark .iv-thumb, body.dark .it-view { background-image: radial-gradient(ellipse 34% 4.5% at 50% 86%, rgba(0,0,0,.45), rgba(0,0,0,0) 72%); }
+
+/* loader da página inteira: só CSS (aparece assim que o HTML chega, antes de qualquer script). #shell só está vazio enquanto carrega. */
+#shell:empty, #shell:empty::before, #shell:empty::after { visibility: visible; display: block; width: 8px; height: 8px; background: #b8b8b8; animation: rbxdot 1.68s linear infinite; }
+#shell:empty { position: fixed; top: 40vh; left: 50%; margin-left: -4px; animation-delay: .56s; z-index: 5; }
+#shell:empty::before, #shell:empty::after { content: ''; position: absolute; top: 0; }
+#shell:empty::before { left: -23px; animation-delay: 0s; }
+#shell:empty::after { left: 23px; animation-delay: 1.12s; }
