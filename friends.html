@@ -10,22 +10,24 @@
 <link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/app.css">
 </head>
-<body data-page="friends">
+<body data-page="friends" class="bg-grey">
 <div id="shell"></div>
 <main class="page">
-  <h1 class="p17-title">Friends</h1>
-  <div class="tabs" id="fr-tabs">
-    <button class="active" data-pane="fr-all" type="button">Friends <span id="fr-n">(0)</span></button><button data-pane="fr-req" type="button">Requests <span id="fr-rn"></span></button><button data-pane="fr-find" type="button">Find People</button>
+  <h1 class="p17-title">My Friends</h1>
+  <div class="fq-tabs" id="fr-tabs">
+    <button class="active" data-pane="fr-req" type="button">Friend Requests</button><button data-pane="fr-all" type="button">Friends</button><button data-pane="fr-fol" type="button">Followers</button><button data-pane="fr-fwg" type="button">Followings</button>
   </div>
-  <section class="pane p17-box" data-id="fr-all"><div class="fr-grid" id="fr-list"><span class="muted">Loading&hellip;</span></div></section>
-  <section class="pane p17-box" data-id="fr-req" hidden>
-    <h3 class="p17-h">Friend Requests</h3><div id="fr-in"></div>
-    <h3 class="p17-h">Sent</h3><div id="fr-out"></div>
+  <section class="pane" data-id="fr-req">
+    <h3 class="fq-h">Friend Requests (<span id="fr-rn">0</span>)</h3><div class="fq-list" id="fr-in"></div>
+    <h3 class="fq-h">Sent Requests (<span id="fr-sn">0</span>)</h3><div class="fq-list" id="fr-out"></div>
   </section>
-  <section class="pane p17-box" data-id="fr-find" hidden>
-    <form class="p17-search" id="fr-form"><input type="text" id="fr-q" maxlength="20" placeholder="Search by username" autocomplete="off" aria-label="Username"><button class="btn-green" type="submit">Search</button></form>
-    <div id="fr-res" class="fr-rows"></div>
+  <section class="pane" data-id="fr-all" hidden>
+    <form class="fq-search" id="fr-form"><input type="text" id="fr-q" maxlength="20" placeholder="Find people by username" autocomplete="off" aria-label="Username"><button class="fq-btn blue" type="submit">Search</button></form>
+    <div class="fq-list" id="fr-res"></div>
+    <h3 class="fq-h">Friends (<span id="fr-n">0</span>)</h3><div class="fq-list" id="fr-list"><span class="muted">Loading&hellip;</span></div>
   </section>
+  <section class="pane" data-id="fr-fol" hidden><h3 class="fq-h">Followers (0)</h3><div class="fq-empty">Nobody is following you yet.</div></section>
+  <section class="pane" data-id="fr-fwg" hidden><h3 class="fq-h">Followings (0)</h3><div class="fq-empty">You are not following anyone yet.</div></section>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>

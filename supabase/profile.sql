@@ -12,3 +12,8 @@ $$;
 
 revoke all on function public.touch_online() from public;
 grant execute on function public.touch_online() to authenticated;
+
+-- Inventário público: qualquer logado pode ver o inventário de outra pessoa (como no Roblox).
+drop policy if exists "inventory: ver todos" on public.inventory;
+create policy "inventory: ver todos"
+  on public.inventory for select to authenticated using (true);

@@ -1047,3 +1047,66 @@ body.dark .ugc-adjtex em { color: #aaa; }
 .ugc-uvtools button:hover { background: #f2f2f2; }
 body.dark .ugc-uvtools span { color: #aaa; }
 body.dark .ugc-uvtools button { background: #393b3d; color: #e6e6e6; border-color: #4a4d50; }
+
+/* ===== ícones do menu lateral (estilo contorno grosso) ===== */
+.sidebar a.s-link { color: #111; }
+.sidebar a.s-link svg { width: 27px; height: 27px; stroke-width: 1.9; }
+
+/* ===== Friends (2017) ===== */
+.fq-tabs { display: flex; background: #fff; border-bottom: 1px solid #e3e3e3; margin-bottom: 18px; }
+.fq-tabs button { flex: 1; min-width: 0; height: 46px; border: 0; border-bottom: 3px solid transparent; background: #fff; color: #333; font: 400 16px 'Source Sans Pro', Arial, sans-serif; cursor: pointer; }
+.fq-tabs button.active { border-bottom-color: #0b86e3; }
+.fq-h { font: 300 25px 'Source Sans Pro', Arial, sans-serif; text-transform: uppercase; color: #333; margin: 12px 0 10px; }
+.fq-list { display: flex; flex-wrap: wrap; gap: 16px; }
+.fq-card { width: 100%; max-width: 514px; background: #f4f4f4; border: 1px solid #e3e3e3; }
+.fq-top { display: flex; gap: 22px; background: #fff; padding: 7px; min-height: 164px; }
+.fq-av { flex: none; width: 150px; height: 150px; background: #fff; display: block; }
+.fq-av img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.fq-name { font-size: 18px; color: #0055b3; text-decoration: none; word-break: break-all; }
+.fq-name:hover { text-decoration: underline; }
+.fq-status { font-size: 14px; color: #8e8e8e; margin-top: 4px; }
+.fq-status.on { color: #02b757; }
+.fq-bar { display: flex; gap: 22px; padding: 12px 14px; }
+.fq-btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; height: 32px; line-height: 1; padding: 0 14px; background: #fff; border: 1px solid #bdbebe; color: #333; font: 400 15px 'Source Sans Pro', Arial, sans-serif; cursor: pointer; text-decoration: none; border-radius: 2px; box-sizing: border-box; }
+.fq-btn:hover { background: #f0f0f0; }
+.fq-btn.blue { background: #2a82d4; border-color: #2a82d4; color: #fff; }
+.fq-btn.blue:hover { background: #1f72c0; }
+.fq-note { color: #8e8e8e; font-size: 14px; }
+.fq-empty { color: #777; font-size: 15px; padding: 6px 2px; }
+.fq-search { display: flex; gap: 10px; max-width: 514px; margin-bottom: 14px; }
+.fq-search input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid #bdbebe; font: 400 15px 'Source Sans Pro', Arial, sans-serif; }
+.fq-search .fq-btn { flex: none; height: 36px; }
+@media (max-width: 520px) { .fq-top { gap: 12px; } .fq-av { width: 110px; height: 110px; } .fq-top { min-height: 124px; } .fq-tabs button { font-size: 14px; } .fq-bar { gap: 10px; } }
+body.dark .fq-tabs, body.dark .fq-tabs button, body.dark .fq-top, body.dark .fq-av { background: #232527; color: #e6e6e6; }
+body.dark .fq-card { background: #2b2d2f; border-color: #393b3d; }
+body.dark .fq-h { color: #f0f0f0; }
+body.dark .fq-name { color: #6cb4ff; }
+body.dark .fq-btn { background: #393b3d; color: #e6e6e6; border-color: #4a4d50; }
+body.dark .fq-btn.blue { background: #2a82d4; border-color: #2a82d4; color: #fff; }
+body.dark .fq-search input { background: #232527; color: #e6e6e6; border-color: #4a4d50; }
+
+/* ===== Inventory (2017) ===== */
+.iv-l { display: block; font: 300 18px 'Source Sans Pro', Arial, sans-serif; text-transform: uppercase; color: #333; margin: 14px 0 6px; }
+.iv-sel { display: block; width: 100%; height: 48px; padding: 0 14px; background: #fff; border: 1px solid #e3e3e3; border-radius: 2px; font: 300 18px 'Source Sans Pro', Arial, sans-serif; color: #333; }
+.iv-h { font: 300 28px 'Source Sans Pro', Arial, sans-serif; text-transform: uppercase; color: #333; margin: 18px 0 4px; }
+.iv-count { font-size: 15px; color: #777; margin-bottom: 12px; }
+.iv-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.iv-item { background: #fff; border: 1px solid #e3e3e3; padding: 8px 8px 10px; min-width: 0; }
+.iv-thumb { display: block; aspect-ratio: 1 / 1; }
+.iv-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.iv-name { display: block; font-size: 14px; color: #333; margin-top: 8px; padding-top: 6px; border-top: 1px solid #ececec; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.iv-name:hover { color: #0055b3; }
+.iv-by { font-size: 13px; color: #777; margin-top: 12px; }
+.iv-by b { font-weight: 400; color: #0055b3; }
+.iv-pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 18px 0; }
+.iv-pager .fq-btn { flex: none; }
+@media (max-width: 640px) { .iv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+body.dark .iv-l, body.dark .iv-h { color: #f0f0f0; }
+body.dark .iv-sel { background: #232527; color: #e6e6e6; border-color: #393b3d; }
+body.dark .iv-item { background: #232527; border-color: #393b3d; }
+body.dark .iv-name { color: #e6e6e6; border-color: #393b3d; }
+body.dark .iv-by b { color: #6cb4ff; }
+
+/* aba "Inventory" do perfil */
+.ptabs a.ptab-a { flex: 1; display: block; text-align: center; line-height: 41px; height: 44px; border-bottom: 3px solid transparent; font-size: 17px; color: #222; text-decoration: none; background: #fff; box-sizing: border-box; }
+body.dark .ptabs a.ptab-a { background: #232527; color: var(--d-text); }
