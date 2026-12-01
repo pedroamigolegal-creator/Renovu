@@ -198,6 +198,7 @@
           return;
         }
         R.me = p.data;
+        try { var t = client.rpc('touch_online'); if (t && t.then) t.then(function () {}, function () {}); } catch (e) {}   // "Last Online"
         R.applyTheme(R.theme(p.data));
         buildShell(p.data);
         document.body.classList.add('ready');
@@ -299,6 +300,45 @@
     return Array.isArray(st.worn) ? st.worn : [];
   };
 
+  /* ------------- imagens do boneco VESTIDO (foto de perfil / Currently Wearing) ------------- */
+  var shotCache = {};
+  R.avatarShot = function (ids, what) {                      // what: 'full' | 'head'  ->  Promise<dataURL|null>
+    ids = (ids || []).slice(0, 8);
+    if (!ids.length || !window.Noob3D || !window.UGC) return Promise.resolve(null);
+    var key = what + ':' + ids.slice().sort(function (a, b) { return a - b; }).join(',');
+    if (shotCache[key]) return shotCache[key];
+    return (shotCache[key] = R.loadWorn(ids).then(function (list) {
+      if (!list.length) return null;
+      var c = document.createElement('canvas'), o = { preserve: true }, hasAcc = list.some(function (x) { return !R.isCloth(x.kind); });
+      c.width = c.height = what === 'head' ? 360 : 600;
+      if (what === 'head') {
+        var H = Noob3D.HEAD; o.view = { yaw: H.yaw, pitch: H.pitch, cy: H.cy + (hasAcc ? 0.2 : 0), size: H.size * (hasAcc ? 1.2 : 1), fov: H.fov };
+      }
+      var v = Noob3D.create(c, o); if (!v) return null;
+      return v.ready.then(function () {
+        v.setAccessories(list); v.draw();
+        var url = c.toDataURL('image/png'); v.destroy(); return url;
+      }, function () { try { v.destroy(); } catch (e) {} return null; });
+    }).catch(function () { return null; }));
+  };
+  // troca a imagem fixa pela versão vestida (se a pessoa estiver vestindo algo)
+  R.dressImg = function (img, ids, what) {
+    if (!img) return;
+    if (!img.hasAttribute('data-static')) img.setAttribute('data-static', img.getAttribute('src'));
+    var stamp = img._dressStamp = (img._dressStamp || 0) + 1;
+    if (!ids || !ids.length) { img.src = img.getAttribute('data-static'); return; }
+    R.avatarShot(ids, what).then(function (url) { if (url && stamp === img._dressStamp) img.src = url; });
+  };
+  function timeAgo(d) {
+    var m = Math.floor((Date.now() - d.getTime()) / 60000);
+    if (m < 5) return 'Online now';
+    if (m < 60) return m + ' minutes ago';
+    var h = Math.floor(m / 60); if (h < 24) return h + (h === 1 ? ' hour ago' : ' hours ago');
+    var dd = Math.floor(h / 24); if (dd < 30) return dd + (dd === 1 ? ' day ago' : ' days ago');
+    return d.toLocaleDateString('en-US');
+  }
+  R.isOnline = function (iso) { return !!iso && (Date.now() - new Date(iso).getTime()) < 5 * 60000; };
+
   /* ------------------------ amigos (função do banco) ------------------ */
   R.friendsOf = function (userId) {
     return client.rpc('friends_of', { p_user: userId }).then(function (r) {
@@ -316,6 +356,7 @@
 
   pages.home = function (me) {
     $$('[data-me-name]').forEach(function (n) { n.textContent = me.username; });
+    R.dressImg($('.hello .avatar-circle img'), R.wornIds(me), 'head');
     R.friendsOf(me.id).then(function (list) {
       $('#friend-count').textContent = list.length;
       $('#friends').innerHTML = list.length
@@ -914,12 +955,19 @@
       try { if (!m) history.replaceState(null, '', '/users/' + p.user_number); } catch (e) {}   // URL bonita
       document.title = p.username + ' - Renovu';
       $('#p-avatar').src = '/assets/noob/noob-head.png';
+      R.dressImg($('#p-avatar'), R.wornIds(p), 'head');           // foto de perfil com o que está vestindo
       $('#p-name').textContent = p.username;
       $('#p-handle').textContent = '@' + p.username;
       $('#p-about').textContent = p.description || '';
       $('#p-wear-img').src = '/assets/noob/noob-full.png';
+      R.dressImg($('#p-wear-img'), R.wornIds(p), 'full');         // "Currently Wearing" com os itens
       R.mountViewer($('#p-viewer'), $('#p-3d'), function () { return R.loadWorn(R.wornIds(p)); });
-      $('#p-badge').hidden = !mine;
+      $('#p-badge').hidden = !(mine || R.isOnline(p.last_online));
+      var jd = p.created_at ? new Date(p.created_at) : null;
+      $('#p-join').textContent = jd && !isNaN(jd) ? jd.toLocaleDateString('en-US') : '-';
+      var lo = mine ? new Date() : (p.last_online ? new Date(p.last_online) : null);
+      $('#p-last').textContent = lo ? timeAgo(lo) : 'Unknown';
+      if (lo) $('#p-last').title = lo.toLocaleString('en-US');
       $('#p-seeall').href = '/friends';
       if (!mine) friendButton(p);
 
@@ -1083,7 +1131,9 @@
   pages.avatar = function (me) {
     var worn = R.wornIds(me).slice(), inv = [], tab = 'Recent';
     var ctl = R.mountViewer($('#av-preview'), $('#av-3d'), function () { return R.loadWorn(worn); });
-    function bust() { $('#av-img').src = $('#av-img').getAttribute('src').split('?')[0] + '?t=' + Date.now(); }
+    function still() { R.dressImg($('#av-img'), worn, 'full'); }
+    function bust() { still(); }
+    still();
     $('#av-refetch').addEventListener('click', bust);
     $('#av-redraw').addEventListener('click', bust);
 
@@ -1110,7 +1160,7 @@
       var next = Object.assign({}, me.settings && typeof me.settings === 'object' ? me.settings : {}, { worn: worn });
       me.settings = next; if (R.me) R.me.settings = next;
       client.from('profiles').update({ settings: next }).eq('id', me.id).then(function () {});
-      draw();
+      draw(); still();
       if (ctl.isOn()) ctl.refresh(); else ctl.start();      // mostra o item no 3D
     }
     client.from('inventory').select('item_id, acquired_at, ugc_items(id,name,kind,thumb)').eq('user_id', me.id).order('acquired_at', { ascending: false }).then(function (r) {

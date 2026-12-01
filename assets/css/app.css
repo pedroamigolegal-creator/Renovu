@@ -1010,3 +1010,14 @@ body.dark .p17-note { background: #232c36; border-color: #34506b; color: #cfd8e0
 .p17-title { font-weight: 300; font-size: 36px; line-height: 1.15; color: #343434; }
 body.dark .p17-title { color: #f2f2f2; }
 @media (max-width: 760px) { .p17-title { font-size: 30px; } }
+
+/* Join Date / Last Online (rodapé do perfil) */
+.pf-dates { display: flex; gap: 0; margin-top: 14px; background: #fff; border: 1px solid #e3e3e3; }
+.pf-dates > div { flex: 1; padding: 10px 14px; font-size: 14px; }
+.pf-dates > div + div { border-left: 1px solid #e3e3e3; }
+.pf-dates b { display: block; font-weight: 600; color: #666; font-size: 12px; text-transform: uppercase; letter-spacing: .3px; margin-bottom: 2px; }
+.pf-dates span { color: #222; font-weight: 300; font-size: 18px; }
+body.dark .pf-dates { background: #232527; border-color: #393b3d; }
+body.dark .pf-dates > div + div { border-color: #393b3d; }
+body.dark .pf-dates b { color: #9aa0a6; }
+body.dark .pf-dates span { color: #e8e8e8; }
