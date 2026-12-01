@@ -50,7 +50,8 @@
               <span class="ugc-lbl">Texture <small>.png or .jpg, up to 2 MB</small></span>
               <input type="file" id="ugc-tex" accept="image/png,image/jpeg">
               <span class="ugc-info" id="ugc-tex-info"></span>
-              <button type="button" class="ugc-fix" id="ugc-fix">Fix Texture</button>
+              <button type="button" class="ugc-adjtex" id="ugc-adjtex" role="switch" aria-checked="false"><i></i><span>Adjust Texture</span><em>OFF</em></button>
+              <small class="ugc-hint" id="ugc-adjtex-hint">Off: the texture is used exactly as you sent it. On: it looks at the model and the texture and puts it in the right place.</small>
               <div class="ugc-log" id="ugc-fixlog" hidden></div>
             </div>
             <label>Script <small class="ugc-hint">Optional. Saved with the item (not run by the site)</small> <textarea id="ugc-script" class="ugc-code" maxlength="20000" spellcheck="false" placeholder="-- your script (optional)"></textarea></label>

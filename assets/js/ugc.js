@@ -363,6 +363,14 @@
     if (!log.length) log.push('The texture was already fine. Nothing to change.');
     return { canvas: c, log: log, solid: solid };
   }
+  // Textura "como veio": sem corrigir nada (só ajusta o tamanho para o WebGL aceitar). Usada quando "Adjust Texture" está desligado.
+  function rawTexture(img, mesh) {
+    var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, tw = nearPot(w), th = nearPot(h);
+    var c = document.createElement('canvas'); c.width = tw; c.height = th;
+    var g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, tw, th);
+    if (mesh && mesh.t0) mesh.t = mesh.t0;                          // UV original, sem virar nada
+    return { canvas: c, log: [], solid: null, raw: true };
+  }
   // PNG sem perda quando cabe; senão JPEG. Reduz o tamanho se ainda ficar grande demais.
   var MAXURL = 2400000;
   function textureToDataURL(canvas) {
@@ -738,7 +746,7 @@
   window.UGC = {
     LIMITS: LIMITS, KINDS: KINDS, THUMB: THUMB,
     loadModelFile: loadModelFile, loadImage: loadImage, readFile: readFile,
-    fixTexture: fixTexture, uvPreview: uvPreview, textureToDataURL: textureToDataURL,
+    fixTexture: fixTexture, rawTexture: rawTexture, uvPreview: uvPreview, textureToDataURL: textureToDataURL,
     fit: fit, orient: orient, ADJ0: ADJ0, adjusted: adjusted, pack: pack, unpack: unpack, CLOTH: CLOTH, normalizeCloth: normalizeCloth, clothThumb: clothThumb, parsePrice: parsePrice,
     createItemView: createItemView, thumb: thumb,
     nameProblem: nameProblem, priceProblem: priceProblem,

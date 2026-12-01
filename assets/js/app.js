@@ -302,13 +302,25 @@
 
   /* ------------- imagens do boneco VESTIDO (foto de perfil / Currently Wearing) ------------- */
   var shotCache = {};
+  // páginas como a Home não carregam o 3D/UGC: busca na hora, só quando tem alguém vestindo algo
+  var needP = null;
+  function loadScript(src) {
+    return new Promise(function (res) {
+      var el = document.createElement('script'); el.src = src; el.onload = function () { res(); }; el.onerror = function () { res(); };
+      document.head.appendChild(el);
+    });
+  }
+  R.needScripts = function () {
+    if (window.Noob3D && window.UGC) return Promise.resolve();
+    return needP || (needP = Promise.all([window.Noob3D ? 0 : loadScript('/assets/js/noob3d.js'), window.UGC ? 0 : loadScript('/assets/js/ugc.js')]));
+  };
   R.avatarShot = function (ids, what) {                      // what: 'full' | 'head'  ->  Promise<dataURL|null>
     ids = (ids || []).slice(0, 8);
-    if (!ids.length || !window.Noob3D || !window.UGC) return Promise.resolve(null);
+    if (!ids.length) return Promise.resolve(null);
     var key = what + ':' + ids.slice().sort(function (a, b) { return a - b; }).join(',');
     if (shotCache[key]) return shotCache[key];
-    return (shotCache[key] = R.loadWorn(ids).then(function (list) {
-      if (!list.length) return null;
+    return (shotCache[key] = R.needScripts().then(function () { return R.loadWorn(ids); }).then(function (list) {
+      if (!list.length || !window.Noob3D) return null;
       var c = document.createElement('canvas'), o = { preserve: true }, hasAcc = list.some(function (x) { return !R.isCloth(x.kind); });
       c.width = c.height = what === 'head' ? 360 : 600;
       if (what === 'head') {
@@ -832,25 +844,38 @@
       var V = st.kind === 'back' ? VIEWS.back : VIEWS.front;
       if (viewer) { Object.keys(V).forEach(function (k) { viewer.view[k] = V[k]; }); viewer.setYaw(V.yaw, true); }
     }
-    // Fix Texture: roda sozinho assim que existem modelo + textura (o botão só mostra/repete o relatório)
+    // Adjust Texture: DESLIGADO = textura do jeito que veio. LIGADO = olha o modelo + a textura e coloca certo.
+    st.adjTex = false;
     function doFix(silent) {
       if (!st.mesh || !st.img) { if (!silent) setMsg('Load a model and a texture first.', true); return null; }
       st.fixed = UGC.fixTexture(st.img, st.mesh);
       var l = $('#ugc-fixlog'); l.hidden = false;
-      l.innerHTML = '<b>Fix Texture</b><ul>' + st.fixed.log.map(function (x) { return '<li>' + R.esc(x) + '</li>'; }).join('') + '</ul>' +
+      l.innerHTML = '<b>Adjust Texture</b><ul>' + st.fixed.log.map(function (x) { return '<li>' + R.esc(x) + '</li>'; }).join('') + '</ul>' +
         '<div class="ugc-uv"><span>Texture with the item\u2019s UV map on top (blue lines). They should sit on the colored parts:</span></div>';
       try { l.querySelector('.ugc-uv').appendChild(UGC.uvPreview(st.fixed.canvas, st.mesh, 240)); } catch (e) {}
       setMsg('');
       refresh();
       return st.fixed;
     }
+    function applyTex() {                                   // chamado quando o arquivo muda ou o botão liga/desliga
+      if (!st.mesh || !st.img) { st.fixed = null; $('#ugc-fixlog').hidden = true; return refresh(); }
+      if (st.adjTex) return doFix(true);
+      st.fixed = UGC.rawTexture(st.img, st.mesh); $('#ugc-fixlog').hidden = true; setMsg(''); refresh();
+    }
+    function texFor() { return st.fixed || (st.adjTex ? doFix(true) : UGC.rawTexture(st.img, st.mesh)); }
+    $('#ugc-adjtex').addEventListener('click', function () {
+      st.adjTex = !st.adjTex;
+      this.classList.toggle('on', st.adjTex); this.setAttribute('aria-checked', st.adjTex ? 'true' : 'false');
+      this.querySelector('em').textContent = st.adjTex ? 'ON' : 'OFF';
+      if (st.mesh && st.img) applyTex();
+    });
 
     $('#ugc-kind').addEventListener('change', function () { st.kind = this.value; setView(); refresh(); });
     $('#ugc-name').addEventListener('input', renderCriteria);
     $('#ugc-price').addEventListener('input', renderCriteria);
 
     function useEmbedded() {
-      UGC.loadImage(URL.createObjectURL(st.embedded)).then(function (im) { st.img = im; $('#ugc-tex-info').textContent = 'Using the texture inside the .glb'; doFix(true); });
+      UGC.loadImage(URL.createObjectURL(st.embedded)).then(function (im) { st.img = im; $('#ugc-tex-info').textContent = 'Using the texture inside the .glb'; applyTex(); });
     }
     $('#ugc-model').addEventListener('change', function () {
       var f = this.files && this.files[0]; st.mesh = null; st.embedded = null; st.fixed = null; $('#ugc-fixlog').hidden = true; adjReset();
@@ -862,7 +887,7 @@
         $('#ugc-model-info').textContent = f.name + ' – ' + (r.mesh.i.length / 3).toLocaleString() + ' triangles';
         setMsg('');
         if (r.embedded && !st.img) { st.imgEmb = true; return useEmbedded(); }
-        if (st.img) return doFix(true);
+        if (st.img) return applyTex();
         refresh();
       }).catch(function (e) { setMsg(e.message, true); $('#ugc-model').value = ''; refresh(); });
     });
@@ -874,10 +899,9 @@
       if (f.size > UGC.LIMITS.texBytes) { setMsg('Texture is larger than 2 MB.', true); this.value = ''; return refresh(); }
       UGC.loadImage(URL.createObjectURL(f)).then(function (im) {
         st.img = im; $('#ugc-tex-info').textContent = f.name + ' – ' + im.naturalWidth + '×' + im.naturalHeight;
-        setMsg(''); if (st.mesh) doFix(true); else refresh();
+        setMsg(''); applyTex();
       }).catch(function (e) { setMsg(e.message, true); refresh(); });
     });
-    $('#ugc-fix').addEventListener('click', function () { doFix(false); });
 
     $('#ugc-form').addEventListener('submit', function (e) {
       e.preventDefault();
@@ -886,7 +910,7 @@
       busy = true; renderCriteria(); setMsg('Fixing the texture and fitting the item to the character…');
       setTimeout(function () {
         try {
-          var fx = st.fixed || doFix(true);
+          var fx = texFor();
           var f = UGC.fit(st.mesh, st.kind, parts, fx, adjArg());     // automático + o que você ajustou
           var texUrl = UGC.textureToDataURL(fx.canvas);
           var th = UGC.thumb(f, fx.canvas, 256);
