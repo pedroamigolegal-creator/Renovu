@@ -1154,23 +1154,9 @@ body.dark .chat-f:hover { background: #2b3441; }
 .pose-tile.ok img { display: block; }
 @media (max-width: 520px) { .pf-poses { gap: 5px; padding: 5px; } }
 
-/* ===== Carregando: 3 quadradinhos (cinza #B8B8B8; o ativo vira azul #00A3FF e cresce; ciclo de 1,68 s) ===== */
-.rbx-load { display: flex; justify-content: center; align-items: center; padding: 28px 0; }
-.rbx-spin { display: inline-flex; align-items: center; gap: 15px; height: 20px; }
-.rbx-spin i { display: block; width: 8px; height: 8px; background: #b8b8b8; animation: rbxdot 1.68s linear infinite; }
-.rbx-spin i:nth-child(2) { animation-delay: .56s; }
-.rbx-spin i:nth-child(3) { animation-delay: 1.12s; }
-@keyframes rbxdot {
-  0% { background: #b8b8b8; transform: scale(1, 1); }
-  3% { background: #6eafd4; transform: scale(1.04, 1.12); }
-  11% { background: #1ea6f3; transform: scale(1.16, 1.36); }
-  14% { background: #00a3ff; transform: scale(1.18, 1.4); }
-  21% { background: #3ca9e6; transform: scale(1.05, 1.36); }
-  28% { background: #89b3c9; transform: scale(1, 1.12); }
-  33.3%, 100% { background: #b8b8b8; transform: scale(1, 1); }
-}
-.boot-load-unused { visibility: visible; position: fixed; left: 0; right: 0; top: 40vh; z-index: 5; pointer-events: none; }
-body:not(.ready) main.page { visibility: hidden; }
+/* ===== Carregando: imagem animada de 3 quadradinhos (como o original: um GIF, sem script) ===== */
+.rbx-load { display: flex; justify-content: center; align-items: center; padding: 28px 0; width: 100%; }
+.rbx-spin { display: block; width: 56px; height: 16px; }
 .it-loading { text-align: center; }
 
 /* ===== Busca do topo (lista) ===== */
@@ -1212,10 +1198,3 @@ button:focus-visible, a.btn-green:focus-visible { outline: 2px solid #00a2ff; ou
 body.dark .cg-thumb, body.dark .av-it { background-color: #232527; }
 .it-view { background-image: radial-gradient(ellipse 34% 4.5% at 50% 70%, rgba(0,0,0,.20), rgba(0,0,0,0) 72%); }
 body.dark .cg-thumb, body.dark .iv-thumb, body.dark .it-view { background-image: radial-gradient(ellipse 34% 4.5% at 50% 86%, rgba(0,0,0,.45), rgba(0,0,0,0) 72%); }
-
-/* loader da página inteira: só CSS (aparece assim que o HTML chega, antes de qualquer script). #shell só está vazio enquanto carrega. */
-#shell:empty, #shell:empty::before, #shell:empty::after { visibility: visible; display: block; width: 8px; height: 8px; background: #b8b8b8; animation: rbxdot 1.68s linear infinite; }
-#shell:empty { position: fixed; top: 40vh; left: 50%; margin-left: -4px; animation-delay: .56s; z-index: 5; }
-#shell:empty::before, #shell:empty::after { content: ''; position: absolute; top: 0; }
-#shell:empty::before { left: -23px; animation-delay: 0s; }
-#shell:empty::after { left: 23px; animation-delay: 1.12s; }

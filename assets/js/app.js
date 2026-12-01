@@ -183,12 +183,7 @@
   }
 
   // 3 quadradinhos de carregamento (mesmo estilo e velocidade do original)
-  R.spin = function () { return '<span class="rbx-load"><span class="rbx-spin"><i></i><i></i><i></i></span></span>'; };
-  function bootLoader(on) {
-    var el = document.getElementById('boot-load');
-    if (on && !el) { el = document.createElement('div'); el.id = 'boot-load'; el.className = 'boot-load'; el.innerHTML = R.spin(); document.body.appendChild(el); }
-    else if (!on && el) el.remove();
-  }
+  R.spin = function () { return '<span class="rbx-load"><img class="rbx-spin" src="/assets/img/loading.gif" width="56" height="16" alt="Loading..."></span>'; };
   R.boot = function (onReady) {
     if (!client) {
       fatal(configured
@@ -211,7 +206,6 @@
         R.applyTheme(R.theme(p.data));
         buildShell(p.data);
         try { buildChrome(p.data); } catch (e) {}
-        bootLoader(false);
         document.body.classList.add('ready');
         onReady(p.data);
       });
@@ -545,7 +539,7 @@
     $('#cg-sort').addEventListener('change', function () { location.href = url({ s: $('#cg-sort').value, p: 1 }); });
     $('#cg-price').addEventListener('submit', function (e) { e.preventDefault(); location.href = url({ min: $('#cg-min').value, max: $('#cg-max').value, p: 1 }); });
 
-    function empty(msg, n) { $('#cg-count').textContent = '0 Results'; $('#cg-empty').textContent = msg || 'No items found.'; $('#cg-empty').hidden = false; }
+    function empty(msg, n) { $('#cg-grid').innerHTML = ''; $('#cg-count').textContent = '0 Results'; $('#cg-empty').textContent = msg || 'No items found.'; $('#cg-empty').hidden = false; }
     if (st.c === 'none') return empty();
     var qb = client.from('ugc_items').select('id,name,price,kind,thumb,creator_name,sold,created_at,updated_at', { count: 'exact' }).not('price', 'is', null);   // Off Sale não aparece
     if (st.q) qb = qb.ilike('name', '%' + st.q.replace(/[%_,()]/g, '') + '%');
@@ -560,7 +554,7 @@
       if (!rows.length) return empty();
       var from = (st.p - 1) * PER + 1, to = from + rows.length - 1;
       $('#cg-count').textContent = 'Showing ' + from + ' - ' + to + ' of ' + total.toLocaleString() + ' results';
-      $('#cg-grid').innerHTML = rows.map(function (it) { return R.tileHtml(it); }).join('');
+      $('#cg-grid').style.display = ''; $('#cg-grid').innerHTML = rows.map(function (it) { return R.tileHtml(it); }).join('');
       var pages_ = Math.max(1, Math.ceil(total / PER));
       if (pages_ > 1) {
         $('#cg-pager').hidden = false; $('#cg-page').textContent = 'Page ' + st.p + ' of ' + pages_;
@@ -1496,7 +1490,7 @@
       var from = (page - 1) * PER, cur = rows.slice(from, from + PER);
       $('#inv-h').textContent = S[1].toUpperCase();
       $('#inv-count').textContent = rows.length ? 'Showing ' + (from + 1) + ' to ' + (from + cur.length) + ' of ' + rows.length : 'Showing 0 of 0';
-      $('#inv-grid').innerHTML = cur.map(function (it) {
+      $('#inv-grid').style.display = ''; $('#inv-grid').innerHTML = cur.map(function (it) {
         var u = R.itemUrl(it.id);
         return '<div class="iv-item"><a class="iv-thumb" href="' + u + '"><img src="' + R.esc(it.thumb) + '" alt="" loading="lazy"></a>' +
           '<a class="iv-name" href="' + u + '">' + R.esc(it.name) + '</a><div class="iv-by">By <b>' + R.esc(it.creator_name) + '</b></div></div>';
