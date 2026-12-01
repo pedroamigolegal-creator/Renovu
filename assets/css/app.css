@@ -1040,3 +1040,10 @@ body.dark .ugc-adjtex em { color: #aaa; }
   .sidebar { top: 42px; }
   .sidebar-backdrop { inset: 42px 0 0 0; }
 }
+
+.ugc-uvtools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; }
+.ugc-uvtools span { width: 100%; color: #555; }
+.ugc-uvtools button { height: 30px; padding: 0 12px; background: #fff; border: 1px solid #bdbebe; border-radius: 2px; cursor: pointer; font: 600 13px 'Source Sans Pro', Arial, sans-serif; color: #333; }
+.ugc-uvtools button:hover { background: #f2f2f2; }
+body.dark .ugc-uvtools span { color: #aaa; }
+body.dark .ugc-uvtools button { background: #393b3d; color: #e6e6e6; border-color: #4a4d50; }

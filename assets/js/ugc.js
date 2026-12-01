@@ -274,8 +274,44 @@
     }
     for (m = 1; m < 8; m++) if (scores[m] > scores[best]) best = m;
     // só troca com folga grande: um atlas que preenche a imagem toda empata em tudo e fica como está
-    if (best && scores[best] > 0.6 && scores[best] - scores[0] > 0.15) return { k: best, from: scores[0], to: scores[best] };
-    return { k: 0, from: scores[0], to: scores[0] };
+    var res = { k: 0, from: scores[0], to: scores[0], fit: null };
+    if (best && scores[best] > 0.6 && scores[best] - scores[0] > 0.15) res = { k: best, from: scores[0], to: scores[best], fit: null };
+    // Esticar/mover o UV para cima do desenho: quando o desenho ocupa só uma parte da imagem (ou o UV ocupa só uma parte)
+    var tk = res.k ? applyUVT(t0, res.k) : t0, ub = uvBounds(mesh, tk), cb = contentBounds(content, R);
+    if (ub && cb && ub.u1 - ub.u0 > 0.02 && ub.v1 - ub.v0 > 0.02 && cb.u1 - cb.u0 > 0.02 && cb.v1 - cb.v0 > 0.02 &&
+        ub.u0 > -0.001 && ub.v0 > -0.001 && ub.u1 < 1.001 && ub.v1 < 1.001) {
+      var diff = Math.max(Math.abs(ub.u0 - cb.u0), Math.abs(ub.u1 - cb.u1), Math.abs(ub.v0 - cb.v0), Math.abs(ub.v1 - cb.v1));
+      if (diff > 0.08) {
+        var fit = { su: (cb.u1 - cb.u0) / (ub.u1 - ub.u0), sv: (cb.v1 - cb.v0) / (ub.v1 - ub.v0), u0: ub.u0, v0: ub.v0, cu: cb.u0, cv: cb.v0 };
+        var tf = applyFitUV(tk, fit), a = score(tk), b = score(tf);
+        if (b.p >= a.p + 0.08 || (b.r - a.r > 0.15 && b.p >= a.p - 0.02)) { res.fit = fit; res.fitFrom = a.p; res.fitTo = b.p; }
+      }
+    }
+    return res;
+    function score(t) {
+      tmp.t = t; var cov = coverage(tmp, R, R), used = 0, hit = 0, tot = 0, m;
+      for (m = 0; m < n; m++) { if (content[m]) tot++; if (cov[m]) { used++; if (content[m]) hit++; } }
+      return { p: used ? hit / used : 0, r: tot ? hit / tot : 0 };
+    }
+  }
+  function uvBounds(mesh, T) {
+    var I = mesh.i, nu = mesh.noUV, u0 = 9, u1 = -9, v0 = 9, v1 = -9, any = false;
+    for (var k = 0; k < I.length; k++) {
+      var a = I[k]; if (nu && nu[a]) continue;
+      var u = T[a * 2], v = T[a * 2 + 1]; any = true;
+      if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v;
+    }
+    return any ? { u0: u0, u1: u1, v0: v0, v1: v1 } : null;
+  }
+  function contentBounds(content, R) {
+    var x0 = R, x1 = -1, y0 = R, y1 = -1;
+    for (var y = 0; y < R; y++) for (var x = 0; x < R; x++) if (content[y * R + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    return x1 < 0 ? null : { u0: x0 / R, u1: (x1 + 1) / R, v0: y0 / R, v1: (y1 + 1) / R };
+  }
+  function applyFitUV(t, f) {
+    var out = new Float32Array(t.length);
+    for (var i = 0; i < t.length; i += 2) { out[i] = (t[i] - f.u0) * f.su + f.cu; out[i + 1] = (t[i + 1] - f.v0) * f.sv + f.cv; }
+    return out;
   }
   // textura com o mapa UV desenhado por cima (para você ver se encaixa)
   function uvPreview(canvas, mesh, size) {
@@ -292,7 +328,7 @@
     }
     g.stroke(); return c;
   }
-  function fixTexture(img, mesh) {
+  function fixTexture(img, mesh, ops) {
     var log = [], w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, solid = null, k;
     var tw = nearPot(w), th = nearPot(h);
     if (w > LIMITS.texMax || h > LIMITS.texMax) log.push('Reduced from ' + w + '×' + h + ' to fit the ' + LIMITS.texMax + 'px limit.');
@@ -302,7 +338,11 @@
     g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, tw, th);
     if (mesh && mesh.hasUV) {
       var t0 = mesh.t0 || (mesh.t0 = Float32Array.from(mesh.t)), pk = pickUVTransform(img, mesh, t0);
-      mesh.t = pk.k ? applyUVT(t0, pk.k) : t0;                     // sempre a partir do UV original: clicar de novo dá o mesmo resultado
+      var base = pk.k ? applyUVT(t0, pk.k) : t0;                    // sempre a partir do UV original: clicar de novo dá o mesmo resultado
+      if (pk.fit) { base = applyFitUV(base, pk.fit); log.push('The UV map and the drawing were not in the same place: moved and scaled the UV map onto the drawing (' + Math.round(pk.fitFrom * 100) + '% \u2192 ' + Math.round(pk.fitTo * 100) + '% of the item on the drawing).'); }
+      (ops || []).forEach(function (o) { base = applyUVT(base, o); });
+      if (ops && ops.length) log.push('Your manual changes: ' + ops.map(function (o) { return o === 1 ? 'flip \u2195' : o === 2 ? 'flip \u2194' : 'rotate 90\u00b0'; }).join(', ') + '.');
+      mesh.t = base;
       if (pk.k) log.push('The UV map did not match the picture: ' + UVT_NAME[pk.k] + ' (' + Math.round(pk.from * 100) + '% → ' + Math.round(pk.to * 100) + '% of the item on the drawing).');
       var cov = coverage(mesh, tw, th), d = g.getImageData(0, 0, tw, th), px = d.data, used = 0, clear = 0, any = false;
       for (k = 0; k < cov.length; k++) if (cov[k]) { used++; if (px[k * 4 + 3] < 128) clear++; }

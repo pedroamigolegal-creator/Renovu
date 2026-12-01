@@ -845,10 +845,10 @@
       if (viewer) { Object.keys(V).forEach(function (k) { viewer.view[k] = V[k]; }); viewer.setYaw(V.yaw, true); }
     }
     // Adjust Texture: DESLIGADO = textura do jeito que veio. LIGADO = olha o modelo + a textura e coloca certo.
-    st.adjTex = false;
+    st.adjTex = false; st.uvOps = [];
     function doFix(silent) {
       if (!st.mesh || !st.img) { if (!silent) setMsg('Load a model and a texture first.', true); return null; }
-      st.fixed = UGC.fixTexture(st.img, st.mesh);
+      st.fixed = UGC.fixTexture(st.img, st.mesh, st.uvOps);
       var l = $('#ugc-fixlog'); l.hidden = false;
       l.innerHTML = '<b>Adjust Texture</b><ul>' + st.fixed.log.map(function (x) { return '<li>' + R.esc(x) + '</li>'; }).join('') + '</ul>' +
         '<div class="ugc-uv"><span>Texture with the item\u2019s UV map on top (blue lines). They should sit on the colored parts:</span></div>';
@@ -867,7 +867,14 @@
       st.adjTex = !st.adjTex;
       this.classList.toggle('on', st.adjTex); this.setAttribute('aria-checked', st.adjTex ? 'true' : 'false');
       this.querySelector('em').textContent = st.adjTex ? 'ON' : 'OFF';
+      $('#ugc-uvtools').hidden = !st.adjTex;
       if (st.mesh && st.img) applyTex();
+    });
+    $$('#ugc-uvtools [data-uvop]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var o = Number(b.getAttribute('data-uvop')); if (o) st.uvOps.push(o); else st.uvOps = [];
+        if (st.mesh && st.img && st.adjTex) doFix(true);
+      });
     });
 
     $('#ugc-kind').addEventListener('change', function () { st.kind = this.value; setView(); refresh(); });
@@ -878,7 +885,7 @@
       UGC.loadImage(URL.createObjectURL(st.embedded)).then(function (im) { st.img = im; $('#ugc-tex-info').textContent = 'Using the texture inside the .glb'; applyTex(); });
     }
     $('#ugc-model').addEventListener('change', function () {
-      var f = this.files && this.files[0]; st.mesh = null; st.embedded = null; st.fixed = null; $('#ugc-fixlog').hidden = true; adjReset();
+      var f = this.files && this.files[0]; st.mesh = null; st.embedded = null; st.fixed = null; st.uvOps = []; $('#ugc-fixlog').hidden = true; adjReset();
       if (st.imgEmb) { st.img = null; st.imgEmb = false; $('#ugc-tex-info').textContent = ''; }
       $('#ugc-model-info').textContent = '';
       if (!f) return refresh();

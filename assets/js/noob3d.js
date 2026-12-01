@@ -253,7 +253,7 @@
              canvas.getContext('experimental-webgl', { antialias: true, alpha: true, preserveDrawingBuffer: !!opts.preserve });
     if (!gl) return null;
 
-    var prog, loc = {}, buf, ibuf, texture, count = 0, acc = [], cl = {}, cgeo = null;
+    var prog, loc = {}, buf, ibuf, texture, count = 0, acc = [], cl = {}, cgeo = null, accBox = null;
 
     function sh(type, src) {
       var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
@@ -310,11 +310,19 @@
       var asp = canvas.width / canvas.height;
       var fov = view.fov * RAD;
       // altura visível do mundo (em unidades do modelo)
-      var room = (acc.length && !opts.view) ? 1.1 : 1;           // com chapéu/cabelo: abre espaço em cima
+      // O boneco fica do mesmo tamanho e no mesmo lugar. Só afasta a câmera se o item for tão grande que sairia da imagem,
+      // e só o tanto que precisa.
+      var room = 1;
+      if (acc.length && (!opts.view || opts.autoFrame) && accBox) {
+        var half0 = view.size * (opts.heightScale || 1) / 2, cyv = view.cy;
+        var needH = Math.max(accBox.maxY - cyv, cyv - accBox.minY) / 0.94 / half0;
+        var needW = accBox.r / (0.94 * asp) / half0;
+        room = Math.min(2.2, Math.max(1, needH, needW));
+      }
       var vis = view.size * (opts.heightScale || 1) * room;
       var dist = (vis / 2) / Math.tan(fov / 2);
       var rot = mul(rotX(view.pitch * RAD), rotY((yawCur + 90) * RAD)); // o rosto do modelo aponta para -x
-      var cam = mul(trans(0, 0, -dist), mul(rot, trans(0, -(view.cy + (room > 1 ? 0.28 : 0)), 0)));
+      var cam = mul(trans(0, 0, -dist), mul(rot, trans(0, -view.cy, 0)));
       var proj = persp(fov, asp, dist * 0.2, dist * 3);
 
       gl.useProgram(prog);
@@ -415,9 +423,16 @@
     api.setAccessories = function (items) {
       acc.forEach(function (a) { if (a.buf) { gl.deleteBuffer(a.buf); gl.deleteBuffer(a.ibuf); gl.deleteTexture(a.gltex); } });
       var worn = {};
-      acc = [];
+      acc = []; accBox = null;
       (items || []).forEach(function (it) {
         if (CLOTHES[it.kind]) { if (it.tex) worn[it.kind] = it.tex; return; }
+        if (it.v) {                                            // tamanho do item (para saber se cabe na imagem)
+          accBox = accBox || { minY: 9, maxY: -9, r: 0 };
+          for (var q = 0; q < it.v.length; q += 8) {
+            var x = it.v[q], y = it.v[q + 1], z = it.v[q + 2], rr = Math.sqrt(x * x + z * z);
+            if (y < accBox.minY) accBox.minY = y; if (y > accBox.maxY) accBox.maxY = y; if (rr > accBox.r) accBox.r = rr;
+          }
+        }
         acc.push({ v: it.v, i: it.i, tex: it.tex, rep: it.rep, part: (it.kind === 'neck' || it.kind === 'back') ? 'torso' : 'head' });
       });
       dropCloth();
