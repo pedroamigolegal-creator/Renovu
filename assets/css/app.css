@@ -1024,8 +1024,8 @@ body.dark .pf-dates span { color: #e8e8e8; }
 
 /* botão liga/desliga "Adjust Texture" */
 .ugc-adjtex { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; height: 34px; padding: 0 12px 0 8px; background: #fff; border: 1px solid #bdbebe; color: #333; font: 600 14px 'Source Sans Pro', Arial, sans-serif; cursor: pointer; border-radius: 2px; }
-.ugc-adjtex i { width: 30px; height: 16px; border-radius: 8px; background: #bdbebe; position: relative; transition: background .15s; }
-.ugc-adjtex i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: left .15s; }
+.ugc-adjtex i { width: 30px; height: 16px; border-radius: 8px; background: #bdbebe; position: relative; }
+.ugc-adjtex i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
 .ugc-adjtex em { font-style: normal; font-size: 12px; color: #777; min-width: 24px; }
 .ugc-adjtex.on { border-color: #0a86e0; background: #eaf5ff; }
 .ugc-adjtex.on i { background: #0b99ff; }
@@ -1189,7 +1189,6 @@ body.dark .sr-sub { color: #aaa; } body.dark .sr-tabs, body.dark .sr-row, body.d
 .btn-soft2, .fq-btn { background: #fff; border: 1px solid #b8b8b8; color: #393b3d; border-radius: 3px; }
 .btn-soft2:hover, .fq-btn:hover { background: #e1e1e1; border-color: #b8b8b8; }
 .btn-soft2:active, .fq-btn:active { background: #d3d3d3; }
-.btn-blue, .btn-green, .btn-green-flat, .btn-soft2, .fq-btn, .btn-see { transition: background-color .12s; }
 button:focus-visible, a.btn-green:focus-visible { outline: 2px solid #00a2ff; outline-offset: 1px; }
 
 /* ===== Itens com sombra no chão ===== */
@@ -1198,3 +1197,28 @@ button:focus-visible, a.btn-green:focus-visible { outline: 2px solid #00a2ff; ou
 body.dark .cg-thumb, body.dark .av-it { background-color: #232527; }
 .it-view { background-image: radial-gradient(ellipse 34% 4.5% at 50% 70%, rgba(0,0,0,.20), rgba(0,0,0,0) 72%); }
 body.dark .cg-thumb, body.dark .iv-thumb, body.dark .it-view { background-image: radial-gradient(ellipse 34% 4.5% at 50% 86%, rgba(0,0,0,.45), rgba(0,0,0,0) 72%); }
+
+/* ===== Guia de estilo de botões 2016/2017 (azul #00A2FF, verde #02B757, controle branco) =====
+   fonte 400, line-height 100%, hover com sombra leve; xs 14px/4px, md 18px/9px, lg 21px/15px (raio 3px; lg 5px) */
+.btn-green, .btn-green-flat, .btn-blue, .btn-see, .btn-soft2, .fq-btn, .btn-lite, .it-btn, .cfg-save, .cfg-cancel {
+  font-family: 'Source Sans Pro', Arial, sans-serif; font-weight: 400; line-height: 100%; border-radius: 3px; text-align: center; cursor: pointer;
+  transition: box-shadow 200ms ease-in-out;
+}
+.btn-green, .btn-green-flat { background: #02b757; border: 1px solid #02b757; color: #fff; }
+.btn-green:hover, .btn-green:focus, .btn-green-flat:hover, .btn-green-flat:focus { background: #3fc679; border-color: #3fc679; color: #fff; box-shadow: 0 1px 3px rgba(150,150,150,.74); }
+.btn-green:active, .btn-green-flat:active { background: #02b757; border-color: #02b757; box-shadow: none; }
+.btn-blue, .btn-see, .pbar .btn-see { background: #00a2ff; border: 1px solid #00a2ff; color: #fff; }
+.btn-blue:hover, .btn-blue:focus, .btn-see:hover, .btn-see:focus, .pbar .btn-see:hover { background: #32b5ff; border-color: #32b5ff; color: #fff; box-shadow: 0 1px 3px rgba(150,150,150,.74); }
+.btn-soft2, .fq-btn, .btn-lite { background: #fff; border: 1px solid #b8b8b8; color: #757575; }
+.btn-soft2:hover, .btn-soft2:focus, .fq-btn:hover, .fq-btn:focus, .btn-lite:hover { background: #fff; border-color: #b8b8b8; color: #757575; box-shadow: 0 1px 3px rgba(150,150,150,.74); }
+.fq-btn.blue { background: #00a2ff; border-color: #00a2ff; color: #fff; }
+.fq-btn.blue:hover { background: #32b5ff; border-color: #32b5ff; color: #fff; }
+.btn-green-flat { font-size: 18px; padding: 0 18px; }
+.btn-see { font-size: 14px; }
+body.dark .btn-soft2, body.dark .fq-btn, body.dark .btn-lite { background: #393b3d; color: #d0d0d0; border-color: #5a5d60; }
+body.dark .fq-btn.blue { background: #00a2ff; color: #fff; border-color: #00a2ff; }
+/* lista da busca: linhas de 44px; ao passar o mouse, barra azul à esquerda */
+.sd-row { height: 44px; line-height: 44px; }
+.sd-row.sel, .sd-row:hover { box-shadow: inset 4px 0 0 0 #00a2ff; }
+/* 2017 não tinha animações de interface */
+.pf-pop, .cr-menu, .search-dd { transition: none; }
