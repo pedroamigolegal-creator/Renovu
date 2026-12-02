@@ -20,6 +20,10 @@
     return String(username).trim().toLowerCase() + '@' + (cfg.EMAIL_DOMAIN || 'renovu.app');
   };
   // selo azul de verificado: só a conta oficial "Renovu"
+  // Builders Club (grátis): guardado em settings.bc = 'bc' | 'tbc' | 'obc'
+  R.BC_NAMES = { bc: 'Builders Club', tbc: 'Turbo Builders Club', obc: 'Outrageous Builders Club' };
+  R.bcOf = function (p) { var st = p && p.settings && typeof p.settings === 'object' ? p.settings : {}; return R.BC_NAMES[st.bc] ? st.bc : null; };
+  R.bcBadge = function (p) { var t = R.bcOf(p); return t ? '<img class="bcbadge" src="/assets/img/' + t + '.png" alt="' + R.BC_NAMES[t] + '" title="' + R.BC_NAMES[t] + '">' : ''; };
   R.isVerified = function (name) { return String(name || '').toLowerCase() === 'renovu'; };
   R.vb = function (name) { return R.isVerified(name) ? '<img class="vbadge" src="/assets/img/verified.png" width="16" height="16" alt="Verified" title="Verified account">' : ''; };
   R.esc = function (s) {
@@ -518,6 +522,7 @@
   pages.home = function (me) {
     $$('[data-me-name]').forEach(function (n) { n.textContent = me.username; if (R.isVerified(me.username) && !n.nextElementSibling) n.insertAdjacentHTML('afterend', R.vb(me.username)); });
     R.dressImg($('.hello .avatar-circle img'), R.wornIds(me), 'head');
+    if (R.bcOf(me)) $('.hello .title').insertAdjacentHTML('afterbegin', R.bcBadge(me));
     R.friendsOf(me.id).then(function (list) {
       $('#friend-count').textContent = list.length;
       $('#friends').innerHTML = list.length
@@ -1164,7 +1169,7 @@
       document.title = p.username + ' - Renovu';
       $('#p-avatar').src = '/assets/noob/noob-head.png';
       R.dressImg($('#p-avatar'), R.wornIds(p), 'head');           // foto de perfil com o que está vestindo
-      $('#p-name').innerHTML = R.esc(p.username) + R.vb(p.username);
+      $('#p-name').innerHTML = R.esc(p.username) + R.vb(p.username) + R.bcBadge(p);
       $('#p-inv').href = '/inventory?u=' + p.user_number;
       $('#p-handle').textContent = '@' + p.username;
       $('#p-about').textContent = p.description || '';
@@ -1372,22 +1377,22 @@
     function colorOf(k) { return bc[k] || R.BC_DEFAULT[k]; }
     function drawBody() {
       var box = $('#av-items'), cur = bcPart === 'all' ? null : colorOf(bcPart);
-      function fig(k) { return '<button type="button" class="bc-p bc-' + k + (bcPart === k ? ' on' : '') + '" data-part="' + k + '" style="background:' + colorOf(k) + '" title="' + k + '"></button>'; }
-      box.innerHTML = '<div class="bc">' +
-        '<div class="bc-left"><div class="bc-fig">' + fig('head') + '<div class="bc-row">' + fig('armR') + fig('torso') + fig('armL') + '</div><div class="bc-row">' + fig('legR') + fig('legL') + '</div></div>' +
-        '<div class="bc-parts">' + PARTS.map(function (x) { return '<button type="button" class="bc-tab' + (bcPart === x[0] ? ' on' : '') + '" data-part="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
-        '<div class="bc-right"><h3>Skin Tone' + (bcPart === 'all' ? '' : ' &middot; ' + PARTS.filter(function (x) { return x[0] === bcPart; })[0][1]) + '</h3>' +
-        '<div class="bc-grid">' + SKIN.map(function (c) { return '<button type="button" class="bc-sw' + (cur === c ? ' on' : '') + '" data-c="' + c + '" style="background:' + c + '" title="' + c + '"></button>'; }).join('') + '</div>' +
-        '<button type="button" class="btn-lite bc-reset">Reset to default</button></div></div>';
-      $$('.bc-p, .bc-tab', box).forEach(function (b) { b.addEventListener('click', function () { bcPart = b.getAttribute('data-part'); drawBody(); }); });
-      $$('.bc-sw', box).forEach(function (b) {
+      function fig(k) { return '<button type="button" class="bdy-p bdy-' + k + (bcPart === k ? ' on' : '') + '" data-part="' + k + '" style="background:' + colorOf(k) + '" title="' + k + '"></button>'; }
+      box.innerHTML = '<div class="bdy">' +
+        '<div class="bdy-left"><div class="bdy-fig">' + fig('head') + '<div class="bdy-row">' + fig('armR') + fig('torso') + fig('armL') + '</div><div class="bdy-row">' + fig('legR') + fig('legL') + '</div></div>' +
+        '<div class="bdy-parts">' + PARTS.map(function (x) { return '<button type="button" class="bdy-tab' + (bcPart === x[0] ? ' on' : '') + '" data-part="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
+        '<div class="bdy-right"><h3>Skin Tone' + (bcPart === 'all' ? '' : ' &middot; ' + PARTS.filter(function (x) { return x[0] === bcPart; })[0][1]) + '</h3>' +
+        '<div class="bdy-grid">' + SKIN.map(function (c) { return '<button type="button" class="bdy-sw' + (cur === c ? ' on' : '') + '" data-c="' + c + '" style="background:' + c + '" title="' + c + '"></button>'; }).join('') + '</div>' +
+        '<button type="button" class="btn-lite bdy-reset">Reset to default</button></div></div>';
+      $$('.bdy-p, .bdy-tab', box).forEach(function (b) { b.addEventListener('click', function () { bcPart = b.getAttribute('data-part'); drawBody(); }); });
+      $$('.bdy-sw', box).forEach(function (b) {
         b.addEventListener('click', function () {
           var c = b.getAttribute('data-c');
           (bcPart === 'all' ? BC_ALL : [bcPart]).forEach(function (k) { bc[k] = c; });
           bodyChanged();
         });
       });
-      $('.bc-reset', box).addEventListener('click', function () { bc = {}; bodyChanged(); });
+      $('.bdy-reset', box).addEventListener('click', function () { bc = {}; bodyChanged(); });
     }
     var BC_ALL = ['head', 'torso', 'armR', 'armL', 'legR', 'legL'];
     function bodyChanged() { save(); drawBody(); still(); if (ctl.isOn()) ctl.refresh(); }
@@ -1617,8 +1622,30 @@
     $('#gr-make').addEventListener('click', function () { notice('#gr-msg', 'You need 100 R$ and Builders Club to create a group.'); });
   };
   pages.forums = function () {};
-  pages.upgrade = function () {
-    $$('.bc-buy').forEach(function (b) { b.addEventListener('click', function () { notice('#bc-msg', 'Memberships are not open yet.'); }); });
+  pages.upgrade = function (me) {
+    var cur = R.bcOf(me);
+    function paint() {
+      $$('.bc-card').forEach(function (card) {
+        var t = card.getAttribute('data-tier'), b = $('.bc-buy', card), on = cur === t;
+        card.classList.toggle('on', on);
+        b.textContent = on ? 'Cancel membership' : 'Get it free';
+        b.className = (on ? 'btn-soft2' : 'btn-green') + ' lg bc-buy';
+      });
+    }
+    paint();
+    $$('.bc-card').forEach(function (card) {
+      $('.bc-buy', card).addEventListener('click', function () {
+        var t = card.getAttribute('data-tier'), next = cur === t ? null : t;
+        var st = Object.assign({}, me.settings && typeof me.settings === 'object' ? me.settings : {});
+        if (next) st.bc = next; else delete st.bc;
+        client.from('profiles').update({ settings: st }).eq('id', me.id).then(function (r) {
+          var m = $('#bc-msg'); m.hidden = false;
+          if (r.error) { m.className = 'ugc-msg err'; m.textContent = r.error.message; return; }
+          me.settings = st; if (R.me) R.me.settings = st; cur = next; paint();
+          m.className = 'ugc-msg'; m.textContent = next ? 'You are now a member of ' + R.BC_NAMES[next] + '. Your badge shows on your home and profile.' : 'Membership cancelled.';
+        });
+      });
+    });
   };
   pages.donate = function () {
     $$('.rb-buy').forEach(function (b) { b.addEventListener('click', function () { notice('#rb-msg', 'Donations are not open yet.'); }); });

@@ -968,7 +968,7 @@ body.dark .ugc-form label, body.dark .ugc-lbl, body.dark .cfg-field label, body.
 .bc-grid { display: flex; gap: 16px; flex-wrap: wrap; }
 .bc-card { flex: 1 1 240px; max-width: 300px; background: #fff; border: 1px solid #d2d2d2; text-align: center; padding-bottom: 18px; }
 .bc-head { color: #fff; font-size: 26px; font-weight: 300; padding: 12px 0; margin-bottom: 14px; }
-.bc1 { background: #0a8fe0; } .bc2 { background: #8c43c9; } .bc3 { background: #e0722a; }
+.bc1 { background: #00a2ff; } .bc2 { background: #f5a800; } .bc3 { background: #393b3d; }
 .bc-price { font-size: 16px; color: #555; } .bc-price b { font-size: 34px; font-weight: 300; color: #343434; }
 .bc-card ul { list-style: none; margin: 14px 0 18px; padding: 0 18px; text-align: left; font-size: 15px; color: #444; }
 .bc-card li { padding: 6px 0; border-bottom: 1px solid #eee; }
@@ -1230,29 +1230,29 @@ body.dark .pf-wear { background: var(--d-panel); }
 body.dark .pf-wearing { background: #2a4d68; }
 
 /* ===== Avatar > Body: tom de pele e cor de cada parte ===== */
-.bc { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
-.bc-left { width: 190px; }
-.bc-fig { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 14px; }
-.bc-row { display: flex; gap: 4px; justify-content: center; }
-.bc-p { border: 2px solid #b8b8b8; cursor: pointer; padding: 0; border-radius: 2px; }
-.bc-p.on { border-color: #00a2ff; box-shadow: 0 0 0 2px #00a2ff; }
-.bc-head { width: 44px; height: 44px; }
-.bc-torso { width: 70px; height: 70px; }
-.bc-armR, .bc-armL { width: 30px; height: 70px; }
-.bc-legR, .bc-legL { width: 33px; height: 70px; }
-.bc-parts { display: flex; flex-wrap: wrap; gap: 4px; }
-.bc-tab { background: #fff; border: 1px solid #b8b8b8; color: #757575; font-size: 13px; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-family: inherit; }
-.bc-tab.on { background: #00a2ff; border-color: #00a2ff; color: #fff; }
-.bc-right { flex: 1 1 260px; min-width: 0; }
-.bc-right h3 { margin: 0 0 10px; font-size: 18px; font-weight: 400; }
-.bc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 10px; margin-bottom: 16px; max-width: 520px; }
-.bc-sw { width: 100%; aspect-ratio: 1 / 1; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #b8b8b8; cursor: pointer; padding: 0; }
-.bc-sw:hover { box-shadow: 0 0 0 2px #00a2ff; }
-.bc-sw.on { box-shadow: 0 0 0 3px #00a2ff; }
-.bc .btn-lite { height: 30px; padding: 0 12px; font-size: 14px; }
-body.dark .bc-right h3 { color: var(--d-text); }
-body.dark .bc-tab { background: #393b3d; color: #d0d0d0; border-color: #5a5d60; }
-body.dark .bc-tab.on { background: #00a2ff; color: #fff; border-color: #00a2ff; }
+.bdy { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+.bdy-left { width: 190px; }
+.bdy-fig { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 14px; }
+.bdy-row { display: flex; gap: 4px; justify-content: center; }
+.bdy-p { border: 2px solid #b8b8b8; cursor: pointer; padding: 0; border-radius: 2px; }
+.bdy-p.on { border-color: #00a2ff; box-shadow: 0 0 0 2px #00a2ff; }
+.bdy-head { width: 44px; height: 44px; }
+.bdy-torso { width: 70px; height: 70px; }
+.bdy-armR, .bdy-armL { width: 30px; height: 70px; }
+.bdy-legR, .bdy-legL { width: 33px; height: 70px; }
+.bdy-parts { display: flex; flex-wrap: wrap; gap: 4px; }
+.bdy-tab { background: #fff; border: 1px solid #b8b8b8; color: #757575; font-size: 13px; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-family: inherit; }
+.bdy-tab.on { background: #00a2ff; border-color: #00a2ff; color: #fff; }
+.bdy-right { flex: 1 1 260px; min-width: 0; }
+.bdy-right h3 { margin: 0 0 10px; font-size: 18px; font-weight: 400; }
+.bdy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 10px; margin-bottom: 16px; max-width: 520px; }
+.bdy-sw { width: 100%; aspect-ratio: 1 / 1; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #b8b8b8; cursor: pointer; padding: 0; }
+.bdy-sw:hover { box-shadow: 0 0 0 2px #00a2ff; }
+.bdy-sw.on { box-shadow: 0 0 0 3px #00a2ff; }
+.bdy .btn-lite { height: 30px; padding: 0 12px; font-size: 14px; }
+body.dark .bdy-right h3 { color: var(--d-text); }
+body.dark .bdy-tab { background: #393b3d; color: #d0d0d0; border-color: #5a5d60; }
+body.dark .bdy-tab.on { background: #00a2ff; color: #fff; border-color: #00a2ff; }
 
 .cr-refresh { padding: 8px 0; font-size: 14px; color: #666; }
 .cr-refresh .btn-lite { height: 30px; padding: 0 12px; font-size: 14px; }
@@ -1261,3 +1261,15 @@ body.dark .bc-tab.on { background: #00a2ff; color: #fff; border-color: #00a2ff; 
 .vbadge { display: inline-block; width: 16px; height: 16px; margin-left: 5px; vertical-align: -2px; }
 h1 .vbadge { width: 26px; height: 26px; margin-left: 8px; vertical-align: -3px; }
 .hello .title .vbadge { width: 30px; height: 30px; }
+
+/* Builders Club: selo antes do "Hello," na home e ao lado do nome no perfil */
+.bcbadge { display: inline-block; height: 26px; width: auto; margin-right: 10px; vertical-align: -5px; }
+h1 .bcbadge, .hello .title .bcbadge { height: 34px; }
+#p-name .bcbadge { margin: 0 0 0 8px; height: 28px; }
+.bdy-head img { height: 30px; width: auto; vertical-align: middle; margin-right: 10px; background: #fff; border-radius: 3px; padding: 3px 6px; }
+.bc-card.on { border-color: #00a2ff; box-shadow: 0 0 0 1px #00a2ff; }
+/* cartões do Builders Club: ícone grande sobre fundo branco, faixa colorida embaixo */
+.bc-head { background: #fff !important; color: #343434; padding: 14px 0 10px; margin-bottom: 14px; border-bottom: 4px solid #00a2ff; }
+.bc-head.bc2 { border-bottom-color: #f5a800; } .bc-head.bc3 { border-bottom-color: #393b3d; }
+.bc-head img { display: block; height: 46px; width: auto; margin: 0 auto 6px; background: none; padding: 0; border-radius: 0; }
+body.dark .bc-head { background: #2b2d2f !important; color: #e8e8e8; }
