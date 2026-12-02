@@ -345,7 +345,7 @@
     function refresh() {
       if (!getAcc || !viewer) return;
       var v = viewer;
-      v.ready.then(function () { return getAcc(); }).then(function (list) { if (viewer === v) v.setAccessories(list || []); }, function () {});
+      v.ready.then(function () { return getAcc(); }).then(function (list) { if (viewer === v) { v.setAccessories(list || []); v.setBodyColors(list && list.bc); } }, function () {});
     }
 
     btn.addEventListener('click', function () { on ? stop() : start(); });
@@ -376,8 +376,10 @@
   var accCache = {};
   // lê os itens vestidos (modelo + textura) para o 3D
   R.loadWorn = function (ids) {
+    var bc = ids && ids.bc || null;                         // cores do corpo viajam junto com a lista
     ids = (ids || []).slice(0, 8);
-    if (!ids.length || !window.UGC) return Promise.resolve([]);
+    function withBC(list) { list.bc = bc; return list; }
+    if (!ids.length || !window.UGC) return Promise.resolve(withBC([]));
     return client.from('ugc_items').select('id,kind,mesh,texture').in('id', ids).then(function (r) {
       return Promise.all((r.data || []).map(function (row) {
         if (accCache[row.id]) return accCache[row.id];
@@ -386,11 +388,26 @@
           return (accCache[row.id] = { v: u.v, i: u.i, rep: u.rep, tex: img, kind: row.kind });
         });
       }));
-    }, function () { return []; });
+    }, function () { return []; }).then(withBC);
   };
-  R.wornIds = function (p) {
+  var BC_KEYS = ['head', 'torso', 'armL', 'armR', 'legL', 'legR'];
+  R.BC_DEFAULT = { head: '#f5cd30', torso: '#0d69ac', armL: '#f5cd30', armR: '#f5cd30', legL: '#a4bd47', legR: '#a4bd47' };
+  R.cleanBC = function (bc) {
+    if (!bc || typeof bc !== 'object') return null;
+    var o = {}, any = false;
+    BC_KEYS.forEach(function (k) { if (/^#[0-9a-f]{6}$/i.test(String(bc[k] || ''))) { o[k] = String(bc[k]).toLowerCase(); any = true; } });
+    return any ? o : null;
+  };
+  R.wornIds = function (p) {                                // ids vestidos (+ .bc = cores do corpo)
     var st = p && p.settings && typeof p.settings === 'object' ? p.settings : {};
-    return Array.isArray(st.worn) ? st.worn : [];
+    var a = Array.isArray(st.worn) ? st.worn.slice() : [];
+    a.bc = R.cleanBC(st.bodyColors);
+    return a;
+  };
+  // texto para data-worn: "1,2|head=f5cd30;torso=0d69ac"
+  R.wornAttr = function (p) {
+    var a = R.wornIds(p);
+    return a.join(',') + (a.bc ? '|' + BC_KEYS.filter(function (k) { return a.bc[k]; }).map(function (k) { return k + '=' + a.bc[k].slice(1); }).join(';') : '');
   };
 
   /* ------------- imagens do boneco VESTIDO (foto de perfil / Currently Wearing) ------------- */
@@ -407,37 +424,23 @@
     if (window.Noob3D && window.UGC) return Promise.resolve();
     return needP || (needP = Promise.all([window.Noob3D ? 0 : loadScript('/assets/js/noob3d.js'), window.UGC ? 0 : loadScript('/assets/js/ugc.js')]));
   };
-  // 8 poses para a grade do perfil (rotação em graus: [x,y,z]; arms/legs: armP/armN/legP/legN)
-  R.POSES = [
-    { yaw: -26, pose: {} },
-    { yaw: -26, pose: { armN: [160, 0, 0] } },
-    { yaw: -26, pose: { armP: [-90, 0, 0], armN: [90, 0, 0] } },
-    { yaw: -26, pose: { armP: [-160, 0, 0], armN: [160, 0, 0] } },
-    { yaw: -26, pose: { legP: [0, 0, 30], legN: [0, 0, -30], armP: [0, 0, -30], armN: [0, 0, 30] } },
-    { yaw: -26, pose: { armP: [0, 0, -80] } },
-    { yaw: -95, pose: {} },
-    { yaw: 150, pose: {} }
-  ];
-  R.avatarShot = function (ids, what) {                      // what: 'full' | 'head' | 'pose:N'  ->  Promise<dataURL|null>
-    ids = (ids || []).slice(0, 8);
-    var isPose = /^pose:/.test(what);
-    if (!ids.length && !isPose) return Promise.resolve(null);
-    var key = what + ':' + ids.slice().sort(function (a, b) { return a - b; }).join(',');
+  R.avatarShot = function (ids, what) {                      // what: 'full' | 'head'  ->  Promise<dataURL|null>
+    var bc = ids && ids.bc || null;
+    ids = (ids || []).slice(0, 8); ids.bc = bc;
+    if (!ids.length && !bc) return Promise.resolve(null);
+    var key = what + ':' + ids.slice().sort(function (a, b) { return a - b; }).join(',') + (bc ? JSON.stringify(bc) : '');
     if (shotCache[key]) return shotCache[key];
     return (shotCache[key] = R.needScripts().then(function () { return R.loadWorn(ids); }).then(function (list) {
-      if (!window.Noob3D || (!list.length && !isPose)) return null;
+      if (!window.Noob3D || (!list.length && !bc)) return null;
       var c = document.createElement('canvas'), o = { preserve: true }, hasAcc = list.some(function (x) { return !R.isCloth(x.kind); });
-      c.width = c.height = what === 'head' ? 360 : isPose ? 300 : 600;
+      c.width = c.height = what === 'head' ? 360 : 600;
       if (what === 'head') {
         var H = Noob3D.HEAD; o.view = { yaw: H.yaw, pitch: H.pitch, cy: H.cy + (hasAcc ? 0.2 : 0), size: H.size * (hasAcc ? 1.2 : 1), fov: H.fov };
-      } else if (isPose) {
-        var P = R.POSES[Number(what.slice(5))];
-        o.pose = P.pose; o.autoFrame = true; o.view = { yaw: P.yaw, pitch: 8, cy: 0.35, size: 7.2, fov: 40 };
       }
       var job = function () {                                  // um desenho por vez (o navegador limita os contextos WebGL)
         var v = Noob3D.create(c, o); if (!v) return null;
         return v.ready.then(function () {
-          v.setAccessories(list); v.draw();
+          v.setAccessories(list); v.setBodyColors(bc); v.draw();
           var url = c.toDataURL('image/png'); v.destroy(); return url;
         }, function () { try { v.destroy(); } catch (e) {} return null; });
       };
@@ -449,7 +452,7 @@
     if (!img) return;
     if (!img.hasAttribute('data-static')) img.setAttribute('data-static', img.getAttribute('src'));
     var stamp = img._dressStamp = (img._dressStamp || 0) + 1;
-    if (!ids || !ids.length) { img.src = img.getAttribute('data-static'); return; }
+    if (!ids || (!ids.length && !ids.bc)) { img.src = img.getAttribute('data-static'); return; }
     R.avatarShot(ids, what).then(function (url) { if (url && stamp === img._dressStamp) img.src = url; });
   };
   function timeAgo(d) {
@@ -462,8 +465,9 @@
   }
   R.dressAll = function (root) {                              // <img data-worn="1,2"> -> boneco vestido
     $$('img[data-worn]', root).forEach(function (im) {
-      var ids = (im.getAttribute('data-worn') || '').split(',').filter(Boolean).map(Number);
-      if (ids.length) R.dressImg(im, ids, 'head');
+      var raw = (im.getAttribute('data-worn') || '').split('|'), ids = raw[0].split(',').filter(Boolean).map(Number);
+      if (raw[1]) { var o = {}; raw[1].split(';').forEach(function (kv) { var q = kv.split('='); if (q[1]) o[q[0]] = '#' + q[1]; }); ids.bc = R.cleanBC(o); }
+      if (ids.length || ids.bc) R.dressImg(im, ids, 'head');
     });
   };
   R.isOnline = function (iso) { return !!iso && (Date.now() - new Date(iso).getTime()) < 5 * 60000; };
@@ -500,7 +504,7 @@
     client.from('profiles').select('*').ilike('username', '%' + term + '%').order('username', { ascending: true }).limit(30).then(function (r) {
       var list = r.data || [];
       box.innerHTML = list.length ? list.map(function (f) {
-        return '<a class="sr-row" href="' + R.userUrl(f.user_number) + '"><span class="sr-av"><img src="/assets/noob/noob-head.png" alt="" data-worn="' + R.wornIds(f).join(',') + '"></span>' +
+        return '<a class="sr-row" href="' + R.userUrl(f.user_number) + '"><span class="sr-av"><img src="/assets/noob/noob-head.png" alt="" data-worn="' + R.wornAttr(f) + '"></span>' +
           '<span class="sr-info"><b>' + R.esc(f.username) + '</b><small>' + (R.isOnline(f.last_online) ? 'Online' : 'Offline') + '</small></span></a>';
       }).join('') : '<div class="fq-empty">No players found for &quot;' + R.esc(q) + '&quot;.</div>';
       R.dressAll(box);
@@ -601,7 +605,7 @@
       try {
         if (R.isCloth(it.kind)) {                         // roupa: manequim vestido
           UGC.loadImage(it.texture).then(function (img) {
-            viewer = Noob3D.create(canvas, { view: Noob3D.CLOTH_VIEW, pose: Noob3D.CLOTH_POSE, mannequin: true });
+            viewer = Noob3D.create(canvas, { view: Noob3D.CLOTH_VIEWS[it.kind] || Noob3D.CLOTH_VIEW, pose: Noob3D.CLOTH_POSE, mannequin: true });
             if (!viewer) throw new Error('nogl');
             viewer.ready.then(function () { var o = {}; o[it.kind] = img; viewer.setClothing(o); }, fallback);
             var dr = false, lx = 0;
@@ -614,7 +618,7 @@
         } else {
           var u = UGC.unpack(it.mesh);
           (it.texture ? UGC.loadImage(it.texture) : Promise.resolve(null)).catch(function () { return null; }).then(function (img) {
-            viewer = UGC.createItemView(canvas, u, img, { drag: true });
+            viewer = UGC.createItemView(canvas, u, img, { drag: true, kind: it.kind });
             if (!viewer) throw new Error('nogl');
           }).catch(fallback);
         }
@@ -864,11 +868,11 @@
           var box = $('#cfg-view'); box.innerHTML = '<canvas id="cfg-canvas"></canvas>'; var c = $('#cfg-canvas');
           UGC.loadImage(item.texture).catch(function () { return null; }).then(function (im) {
             if (cloth) {
-              viewer = Noob3D.create(c, { view: Noob3D.CLOTH_VIEW, pose: Noob3D.CLOTH_POSE, mannequin: true });
+              viewer = Noob3D.create(c, { view: Noob3D.CLOTH_VIEWS[item.kind] || Noob3D.CLOTH_VIEW, pose: Noob3D.CLOTH_POSE, mannequin: true });
               if (!viewer) throw new Error('nogl');
               var v = viewer; v.ready.then(function () { var o = {}; o[item.kind] = im; v.setClothing(o); });
             } else {
-              viewer = UGC.createItemView(c, UGC.unpack(item.mesh), im, { drag: false });
+              viewer = UGC.createItemView(c, UGC.unpack(item.mesh), im, { drag: false, kind: item.kind });
               if (!viewer) throw new Error('nogl');
             }
             drag(c);
@@ -1062,7 +1066,7 @@
           var fx = texFor();
           var f = UGC.fit(st.mesh, st.kind, parts, fx, adjArg());     // automático + o que você ajustou
           var texUrl = UGC.textureToDataURL(fx.canvas);
-          var th = UGC.thumb(f, fx.canvas, 256);
+          var th = UGC.thumb(f, fx.canvas, 256, st.kind);
           if (!th) throw new Error('Could not draw the item thumbnail (WebGL is needed).');
           setMsg('Uploading…');
           client.rpc('create_ugc', {
@@ -1135,9 +1139,16 @@
       $('#p-about').textContent = p.description || '';
       $('#p-wear-img').src = '/assets/noob/noob-full.png';
       R.dressImg($('#p-wear-img'), R.wornIds(p), 'full');         // "Currently Wearing" com os itens
-      (function () {
-        var tiles = $$('#p-poses img'), wn = R.wornIds(p);
-        R.POSES.forEach(function (_, i) { R.avatarShot(wn, 'pose:' + i).then(function (u) { if (u && tiles[i]) { tiles[i].src = u; tiles[i].parentNode.classList.add('ok'); } }); });
+      (function () {                                          // painel "usando agora": só aparece se a pessoa estiver usando algo
+        var wn = R.wornIds(p);
+        if (!wn.length) return;
+        client.from('ugc_items').select('id,name,thumb').in('id', wn.slice(0, 8)).then(function (r) {
+          var rows = r.data || []; if (!rows.length) return;
+          $('#p-wgrid').innerHTML = rows.map(function (x) {
+            return '<a class="pf-w" href="' + R.itemUrl(x.id) + '" title="' + R.esc(x.name) + '"><img src="' + R.esc(x.thumb) + '" alt="' + R.esc(x.name) + '"></a>';
+          }).join('');
+          $('#p-wear').classList.add('has-items');
+        });
       })();
       R.mountViewer($('#p-viewer'), $('#p-3d'), function () { return R.loadWorn(R.wornIds(p)); });
       $('#p-badge').hidden = !(mine || R.isOnline(p.last_online));
@@ -1307,15 +1318,51 @@
   };
 
   pages.avatar = function (me) {
-    var worn = R.wornIds(me).slice(), inv = [], tab = 'Recent';
-    var ctl = R.mountViewer($('#av-preview'), $('#av-3d'), function () { return R.loadWorn(worn); });
-    function still() { R.dressImg($('#av-img'), worn, 'full'); }
+    var worn = R.wornIds(me).slice(), bc = R.wornIds(me).bc ? Object.assign({}, R.wornIds(me).bc) : {}, inv = [], tab = 'Recent', bcPart = 'all';
+    var ctl = R.mountViewer($('#av-preview'), $('#av-3d'), function () { return R.loadWorn(spec()); });
+    function spec() { var a = worn.slice(); a.bc = R.cleanBC(bc); return a; }
+    function still() { R.dressImg($('#av-img'), spec(), 'full'); }
+    function save() {
+      var next = Object.assign({}, me.settings && typeof me.settings === 'object' ? me.settings : {}, { worn: worn, bodyColors: R.cleanBC(bc) });
+      me.settings = next; if (R.me) R.me.settings = next;
+      client.from('profiles').update({ settings: next }).eq('id', me.id).then(function () {});
+    }
     function bust() { still(); }
     still();
     $('#av-refetch').addEventListener('click', bust);
     $('#av-redraw').addEventListener('click', bust);
 
+    // Aba Body: tom de pele (paleta) e, se quiser, cor de cada parte
+    var SKIN = ['#ffcc99', '#eab892', '#d7c59a', '#cc8e69', '#ae7a59', '#7c5c46', '#694028', '#4d2e1e',
+      '#f8f8f8', '#cdcdcd', '#a3a2a5', '#635f62', '#1b2a35', '#f5cd30', '#ffff00', '#ffaf00',
+      '#da8541', '#ff0000', '#a34b4b', '#ff66cc', '#ff00bf', '#aa00aa', '#8c5b9f', '#6225d1',
+      '#0000ff', '#2154b9', '#0d69ac', '#04afec', '#00ffff', '#12eed4', '#a4bd47', '#00ff00', '#3a7d15', '#c1be42'];
+    var PARTS = [['all', 'All'], ['head', 'Head'], ['torso', 'Torso'], ['armR', 'Right Arm'], ['armL', 'Left Arm'], ['legR', 'Right Leg'], ['legL', 'Left Leg']];
+    function colorOf(k) { return bc[k] || R.BC_DEFAULT[k]; }
+    function drawBody() {
+      var box = $('#av-items'), cur = bcPart === 'all' ? null : colorOf(bcPart);
+      function fig(k) { return '<button type="button" class="bc-p bc-' + k + (bcPart === k ? ' on' : '') + '" data-part="' + k + '" style="background:' + colorOf(k) + '" title="' + k + '"></button>'; }
+      box.innerHTML = '<div class="bc">' +
+        '<div class="bc-left"><div class="bc-fig">' + fig('head') + '<div class="bc-row">' + fig('armR') + fig('torso') + fig('armL') + '</div><div class="bc-row">' + fig('legR') + fig('legL') + '</div></div>' +
+        '<div class="bc-parts">' + PARTS.map(function (x) { return '<button type="button" class="bc-tab' + (bcPart === x[0] ? ' on' : '') + '" data-part="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
+        '<div class="bc-right"><h3>Skin Tone' + (bcPart === 'all' ? '' : ' &middot; ' + PARTS.filter(function (x) { return x[0] === bcPart; })[0][1]) + '</h3>' +
+        '<div class="bc-grid">' + SKIN.map(function (c) { return '<button type="button" class="bc-sw' + (cur === c ? ' on' : '') + '" data-c="' + c + '" style="background:' + c + '" title="' + c + '"></button>'; }).join('') + '</div>' +
+        '<button type="button" class="btn-lite bc-reset">Reset to default</button></div></div>';
+      $$('.bc-p, .bc-tab', box).forEach(function (b) { b.addEventListener('click', function () { bcPart = b.getAttribute('data-part'); drawBody(); }); });
+      $$('.bc-sw', box).forEach(function (b) {
+        b.addEventListener('click', function () {
+          var c = b.getAttribute('data-c');
+          (bcPart === 'all' ? BC_ALL : [bcPart]).forEach(function (k) { bc[k] = c; });
+          bodyChanged();
+        });
+      });
+      $('.bc-reset', box).addEventListener('click', function () { bc = {}; bodyChanged(); });
+    }
+    var BC_ALL = ['head', 'torso', 'armR', 'armL', 'legR', 'legL'];
+    function bodyChanged() { save(); drawBody(); still(); if (ctl.isOn()) ctl.refresh(); }
+
     function draw() {
+      if (tab === 'Body') return drawBody();
       var box = $('#av-items'), list = inv.filter(function (x) { return tab === 'Recent' || (tab === 'Clothing' ? R.isCloth(x.kind) : tab === 'Accessories' && !R.isCloth(x.kind)); });
       if (!list.length) { box.innerHTML = '<p>You don\'t have any items yet.</p>'; return; }
       box.innerHTML = '<div class="av-grid">' + list.map(function (x) {
@@ -1335,9 +1382,7 @@
         var sameKind = inv.filter(function (x) { return x.kind === it.kind; }).map(function (x) { return x.id; });
         worn = worn.filter(function (w) { return sameKind.indexOf(w) < 0; }); worn.push(id);
       }
-      var next = Object.assign({}, me.settings && typeof me.settings === 'object' ? me.settings : {}, { worn: worn });
-      me.settings = next; if (R.me) R.me.settings = next;
-      client.from('profiles').update({ settings: next }).eq('id', me.id).then(function () {});
+      save();
       draw(); still();
       if (ctl.isOn()) ctl.refresh(); else ctl.start();      // mostra o item no 3D
     }
@@ -1351,7 +1396,7 @@
         $$('.av-tabs button').forEach(function (x) { x.classList.remove('active'); });
         b.classList.add('active');
         tab = b.textContent.trim();
-        $('#av-crumb').textContent = tab + ' > All';
+        $('#av-crumb').textContent = tab === 'Body' ? 'Body > Skin Tone' : tab + ' > All';
         draw();
       });
     });
@@ -1386,7 +1431,7 @@
     panes('#fr-tabs');
     var friends = [], incoming = [], outgoing = [], first = true;
     var HEAD = '/assets/noob/noob-head.png';
-    function av(f) { return '<a class="fq-av" href="' + R.userUrl(f.user_number) + '"><img src="' + HEAD + '" alt="" data-worn="' + R.wornIds(f).join(',') + '"></a>'; }
+    function av(f) { return '<a class="fq-av" href="' + R.userUrl(f.user_number) + '"><img src="' + HEAD + '" alt="" data-worn="' + R.wornAttr(f) + '"></a>'; }
     function card(f, bar, sub) {
       return '<div class="fq-card"><div class="fq-top">' + av(f) + '<div class="fq-info"><a class="fq-name" href="' + R.userUrl(f.user_number) + '">' + R.esc(f.username) + '</a>' + (sub || '') + '</div></div>' +
         (bar ? '<div class="fq-bar">' + bar + '</div>' : '') + '</div>';

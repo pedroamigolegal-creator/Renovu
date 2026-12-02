@@ -14,6 +14,8 @@
   // Foto de rosto (cabeça + ombros), usada nos círculos de perfil/amigos
   var HEAD = { yaw: 20, pitch: 4, cy: 1.93, size: 2.45, fov: 28 };
 
+  // nome das cores do corpo -> parte do modelo (a pessoa vê o braço/perna "direito" do lado esquerdo da tela)
+  var PART_OF = { head: 'head', torso: 'torso', armR: 'armN', armL: 'armP', legR: 'legN', legL: 'legP' };
   var modelPromise = null;
 
   /* ------------------------------ modelo ------------------------------ */
@@ -176,7 +178,7 @@
   var VS = 'attribute vec3 aP;attribute vec3 aN;attribute vec2 aT;' +
     'uniform mat4 uMVP;uniform mat4 uR;varying vec3 vN;varying vec2 vT;' +
     'void main(){vN=(uR*vec4(aN,0.0)).xyz;vT=aT;gl_Position=uMVP*vec4(aP,1.0);}';
-  var FS = 'precision mediump float;varying vec3 vN;varying vec2 vT;uniform sampler2D uTex;uniform float uMan;uniform float uCloth;' +
+  var FS = 'precision mediump float;varying vec3 vN;varying vec2 vT;uniform sampler2D uTex;uniform float uMan;uniform float uCloth;uniform float uTintOn;uniform vec3 uTint;' +
     'void main(){vec3 n=normalize(vN);' +
     'vec3 L1=normalize(vec3(-0.45,0.70,0.62));vec3 L2=normalize(vec3(0.75,0.05,0.40));' +
     'float key=max(dot(n,L1),0.0);float fill=max(dot(n,L2),0.0);' +
@@ -189,6 +191,7 @@
     'if(c.a<0.5)discard;vec3 col=c.rgb;' +
     'if(uMan>1.5){float l=dot(col,vec3(0.299,0.587,0.114));col=vec3(mix(0.05,1.0,smoothstep(0.12,0.55,l)));}' +
     'else if(uMan>0.5){col=vec3(0.95);}' +
+    'else if(uTintOn>0.5){if(uTintOn>1.5){float l=dot(col,vec3(0.299,0.587,0.114));col=mix(uTint,col,1.0-smoothstep(0.22,0.42,l));}else col=uTint;}' +
     'gl_FragColor=vec4(col*k+vec3(sp)*step(uMan,0.5),1.0);}';
 
   /* ------------------------------ roupas ------------------------------ */
@@ -244,6 +247,12 @@
   // visão de corpo inteiro (manequim) para miniaturas e página do item
   var CLOTH_VIEW = { yaw: 0, pitch: 2, cy: -0.02, size: 5.4, fov: 24 };
   var CLOTH_POSE = { armP: [13, 0, 0], armN: [-13, 0, 0] };
+  // enquadramento por tipo: camisa/camiseta mostram o tronco, calça mostra a parte de baixo, tudo de frente
+  var CLOTH_VIEWS = {
+    shirt: { yaw: 0, pitch: 2, cy: 0.85, size: 4.5, fov: 24 },
+    tshirt: { yaw: 0, pitch: 2, cy: 0.85, size: 4.5, fov: 24 },
+    pants: { yaw: 0, pitch: 2, cy: -0.95, size: 4.1, fov: 24 }
+  };
 
 /* ------------------------------ viewer ------------------------------ */
   // opts: { view:{yaw,pitch,cy,size,fov}, preserve:bool, heightScale:number }
@@ -256,7 +265,7 @@
              canvas.getContext('experimental-webgl', { antialias: true, alpha: true, preserveDrawingBuffer: !!opts.preserve });
     if (!gl) return null;
 
-    var prog, loc = {}, buf, ibuf, texture, count = 0, acc = [], cl = {}, cgeo = null, accBox = null;
+    var prog, loc = {}, buf, ibuf, texture, count = 0, acc = [], cl = {}, cgeo = null, accBox = null, tints = null;
 
     function sh(type, src) {
       var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
@@ -276,7 +285,7 @@
         if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
         gl.useProgram(prog);
         ['aP', 'aN', 'aT'].forEach(function (a) { loc[a] = gl.getAttribLocation(prog, a); });
-        ['uMVP', 'uR', 'uTex', 'uMan', 'uCloth'].forEach(function (u) { loc[u] = gl.getUniformLocation(prog, u); });
+        ['uMVP', 'uR', 'uTex', 'uMan', 'uCloth', 'uTintOn', 'uTint'].forEach(function (u) { loc[u] = gl.getUniformLocation(prog, u); });
 
         buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, m.data, gl.STATIC_DRAW);
         ibuf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.indices, gl.STATIC_DRAW);
@@ -351,9 +360,11 @@
         var pt = model.parts[name];
         setMats(name);
         gl.uniform1f(loc.uMan, opts.mannequin ? (name === 'head' ? 2 : 1) : 0);
+        var tc = tints && tints[name];
+        if (tc) { gl.uniform3f(loc.uTint, tc[0], tc[1], tc[2]); gl.uniform1f(loc.uTintOn, name === 'head' ? 2 : 1); } else gl.uniform1f(loc.uTintOn, 0);
         gl.drawElements(gl.TRIANGLES, pt.count, gl.UNSIGNED_SHORT, pt.start * 2);
       });
-      gl.uniform1f(loc.uMan, 0);
+      gl.uniform1f(loc.uMan, 0); gl.uniform1f(loc.uTintOn, 0);
 
       // itens vestidos (UGC): acompanham a cabeça ou o tronco
       acc.forEach(function (a) {
@@ -415,6 +426,19 @@
     api.getYaw = function () { return yawTarget; };
     api.draw = draw;
     api.setPose = function (p) { pose = p || null; draw(); };
+    // cores do corpo: { head, torso, armL, armR, legL, legR } em #rrggbb (o que faltar fica com a cor original)
+    api.setBodyColors = function (bc) {
+      tints = null;
+      if (bc && typeof bc === 'object') {
+        var any = false, t = {};
+        Object.keys(PART_OF).forEach(function (k) {
+          var m = /^#?([0-9a-f]{6})$/i.exec(String(bc[k] || ''));
+          if (m) { var n = parseInt(m[1], 16); t[PART_OF[k]] = [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; any = true; }
+        });
+        if (any) tints = t;
+      }
+      draw();
+    };
     // items: [{ v, i, tex, kind, rep }]  (chapéu/cabelo/...)  ou  [{ kind:'shirt'|'pants'|'tshirt', tex }]  (roupa)
     var CLOTHES = { shirt: 1, pants: 1, tshirt: 1 };
     function dropCloth() { Object.keys(cl).forEach(function (k) { if (cl[k].gltex) gl.deleteTexture(cl[k].gltex); }); cl = {}; }
@@ -451,7 +475,7 @@
   }
 
   window.Noob3D = {
-    create: create, POSE: POSE, HEAD: HEAD, CLOTH_VIEW: CLOTH_VIEW, CLOTH_POSE: CLOTH_POSE, preload: loadModel,
+    create: create, POSE: POSE, HEAD: HEAD, CLOTH_VIEW: CLOTH_VIEW, CLOTH_VIEWS: CLOTH_VIEWS, CLOTH_POSE: CLOTH_POSE, preload: loadModel,
     util: { mul: mul, rotX: rotX, rotY: rotY, trans: trans, persp: persp, VS: VS, FS: FS, makeTex: makeTex, isPOT: isPOT, RAD: RAD }
   };
 })();

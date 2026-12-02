@@ -1147,13 +1147,6 @@ body.dark .chat-f { color: #e6e6e6; border-color: #2f3133; }
 body.dark .chat-f:hover { background: #2b3441; }
 @media (max-width: 520px) { .chat-dock { right: 6px; } .chat-panel { width: calc(100vw - 12px); max-width: 300px; } .chat-tab { width: 70px; } }
 
-/* grade de poses no perfil */
-.pf-poses { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; background: #2d6a9f; padding: 8px; }
-.pose-tile { background: #4a86b9; border: 2px solid #8fb7d9; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-.pose-tile img { width: 100%; height: 100%; object-fit: contain; display: none; }
-.pose-tile.ok img { display: block; }
-@media (max-width: 520px) { .pf-poses { gap: 5px; padding: 5px; } }
-
 /* ===== Carregando: imagem animada de 3 quadradinhos (como o original: um GIF, sem script) ===== */
 .rbx-load { display: flex; justify-content: center; align-items: center; padding: 28px 0; width: 100%; }
 .rbx-spin { display: block; width: 56px; height: 16px; }
@@ -1222,3 +1215,41 @@ body.dark .fq-btn.blue { background: #00a2ff; color: #fff; border-color: #00a2ff
 .sd-row.sel, .sd-row:hover { box-shadow: inset 4px 0 0 0 #00a2ff; }
 /* 2017 não tinha animações de interface */
 .pf-pop, .cr-menu, .search-dd { transition: none; }
+
+/* ===== Perfil: "Currently Wearing" = visualizador + painel azul com o que está em uso (só aparece quando há itens) ===== */
+.pf-wear { display: flex; background: #fff; }
+.pf-wear .viewer { flex: 1 1 100%; min-width: 0; }
+.pf-wearing { display: none; flex: 1 1 50%; min-width: 0; background: #3c789f; padding: 20px; }
+.pf-wear.has-items .viewer { flex-basis: 50%; }
+.pf-wear.has-items .pf-wearing { display: block; }
+.pf-wgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.pf-w { display: block; background: #fff; aspect-ratio: 1 / 1; border-radius: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.pf-w img { display: block; width: 100%; height: 100%; object-fit: contain; }
+@media (max-width: 700px) { .pf-wear.has-items { flex-direction: column; } .pf-wear.has-items .viewer, .pf-wearing { flex-basis: auto; } .pf-wearing { padding: 10px; } .pf-wgrid { gap: 6px; } }
+body.dark .pf-wear { background: var(--d-panel); }
+body.dark .pf-wearing { background: #2a4d68; }
+
+/* ===== Avatar > Body: tom de pele e cor de cada parte ===== */
+.bc { display: flex; gap: 28px; align-items: flex-start; flex-wrap: wrap; }
+.bc-left { width: 190px; }
+.bc-fig { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 14px; }
+.bc-row { display: flex; gap: 4px; justify-content: center; }
+.bc-p { border: 2px solid #b8b8b8; cursor: pointer; padding: 0; border-radius: 2px; }
+.bc-p.on { border-color: #00a2ff; box-shadow: 0 0 0 2px #00a2ff; }
+.bc-head { width: 44px; height: 44px; }
+.bc-torso { width: 70px; height: 70px; }
+.bc-armR, .bc-armL { width: 30px; height: 70px; }
+.bc-legR, .bc-legL { width: 33px; height: 70px; }
+.bc-parts { display: flex; flex-wrap: wrap; gap: 4px; }
+.bc-tab { background: #fff; border: 1px solid #b8b8b8; color: #757575; font-size: 13px; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-family: inherit; }
+.bc-tab.on { background: #00a2ff; border-color: #00a2ff; color: #fff; }
+.bc-right { flex: 1 1 260px; min-width: 0; }
+.bc-right h3 { margin: 0 0 10px; font-size: 18px; font-weight: 400; }
+.bc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 10px; margin-bottom: 16px; max-width: 520px; }
+.bc-sw { width: 100%; aspect-ratio: 1 / 1; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #b8b8b8; cursor: pointer; padding: 0; }
+.bc-sw:hover { box-shadow: 0 0 0 2px #00a2ff; }
+.bc-sw.on { box-shadow: 0 0 0 3px #00a2ff; }
+.bc .btn-lite { height: 30px; padding: 0 12px; font-size: 14px; }
+body.dark .bc-right h3 { color: var(--d-text); }
+body.dark .bc-tab { background: #393b3d; color: #d0d0d0; border-color: #5a5d60; }
+body.dark .bc-tab.on { background: #00a2ff; color: #fff; border-color: #00a2ff; }

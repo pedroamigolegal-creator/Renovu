@@ -13,6 +13,12 @@
   var KINDS = { hat: 'Hat', hair: 'Hair', face: 'Face accessory', neck: 'Neck accessory', back: 'Back accessory', shirt: 'Shirt', tshirt: 'T-Shirt', pants: 'Pants' };
   // ângulo da miniatura do catálogo (3/4, levemente de cima)
   var THUMB = { yaw: -32, pitch: 14, fov: 26 };
+  // Ângulo da miniatura por tipo (como o catálogo do Roblox): chapéu/cabelo em 3/4 vindo de cima,
+  // rosto quase de frente, acessório de costas visto por trás, e o item sempre centralizado e preenchendo o quadro.
+  var KIND_VIEW = {
+    hat: { yaw: -32, pitch: 14 }, hair: { yaw: -28, pitch: 12 }, face: { yaw: -18, pitch: 8 },
+    neck: { yaw: -26, pitch: 14 }, back: { yaw: 152, pitch: 12 }
+  };
 
   /* ----------------------------- utilidades --------------------------- */
   function pot(n) { var p = 4; while (p < n && p < LIMITS.texMax) p *= 2; return p; }
@@ -665,7 +671,7 @@
   function clothThumb(kind, src, size) {
     size = size || 256;
     var c = document.createElement('canvas'); c.width = size; c.height = size;
-    var v = Noob3D.create(c, { view: Noob3D.CLOTH_VIEW, pose: Noob3D.CLOTH_POSE, mannequin: true, preserve: true });
+    var v = Noob3D.create(c, { view: Noob3D.CLOTH_VIEWS[kind] || Noob3D.CLOTH_VIEW, pose: Noob3D.CLOTH_POSE, mannequin: true, preserve: true });
     if (!v) return Promise.resolve(null);
     return v.ready.then(function () {
       var o = {}; o[kind] = src; v.setClothing(o); v.draw();
@@ -709,8 +715,27 @@
     for (i = 0; i < item.v.length; i += 8) for (k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], item.v[i + k]); mx[k] = Math.max(mx[k], item.v[i + k]); }
     var ctr = [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2];
     var rad = Math.sqrt(Math.pow(mx[0] - mn[0], 2) + Math.pow(mx[1] - mn[1], 2) + Math.pow(mx[2] - mn[2], 2)) / 2 || 1;
-    var yaw = opts.yaw === undefined ? THUMB.yaw : opts.yaw, pitch = opts.pitch === undefined ? THUMB.pitch : opts.pitch;
+    var KV = KIND_VIEW[opts.kind || item.kind] || THUMB;
+    var yaw = opts.yaw === undefined ? KV.yaw : opts.yaw, pitch = opts.pitch === undefined ? KV.pitch : opts.pitch;
     var fov = (opts.fov || THUMB.fov) * RAD, dead = false;
+
+    // rot é column-major (WebGL): linha 0 = [m0,m4,m8], linha 1 = [m1,m5,m9], linha 2 = [m2,m6,m10]
+    function frame(rot, asp) {
+      var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, q, X, Y, Z, v = item.v;
+      for (q = 0; q < v.length; q += 8) {
+        var px = v[q] - ctr[0], py = v[q + 1] - ctr[1], pz = v[q + 2] - ctr[2];
+        X = rot[0] * px + rot[4] * py + rot[8] * pz; Y = rot[1] * px + rot[5] * py + rot[9] * pz;
+        if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
+      }
+      var ox = (x0 + x1) / 2, oy = (y0 + y1) / 2, t = Math.tan(fov / 2), need = 0, M = 1.17;
+      for (q = 0; q < v.length; q += 8) {
+        var qx = v[q] - ctr[0], qy = v[q + 1] - ctr[1], qz = v[q + 2] - ctr[2];
+        X = rot[0] * qx + rot[4] * qy + rot[8] * qz; Y = rot[1] * qx + rot[5] * qy + rot[9] * qz; Z = rot[2] * qx + rot[6] * qy + rot[10] * qz;
+        var d = Math.max(Math.abs(X - ox) / (t * asp), Math.abs(Y - oy) / t) * M + Z;
+        if (d > need) need = d;
+      }
+      return { ox: ox, oy: oy, dist: Math.max(need, rad * 0.5) };
+    }
 
     function draw() {
       if (dead) return;
@@ -721,9 +746,11 @@
       }
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      var dist = rad / Math.sin(fov / 2) * 1.04;
       var rot = U.mul(U.rotX(pitch * RAD), U.rotY((yaw + 90) * RAD));
-      var cam = U.mul(U.trans(0, 0, -dist), U.mul(rot, U.trans(-ctr[0], -ctr[1], -ctr[2])));
+      // enquadramento justo: gira os pontos do item, acha a caixa na tela, centraliza e afasta só o necessário
+      var fr = frame(rot, canvas.width / canvas.height);
+      var dist = fr.dist;
+      var cam = U.mul(U.trans(-fr.ox, -fr.oy, -dist), U.mul(rot, U.trans(-ctr[0], -ctr[1], -ctr[2])));
       var proj = U.persp(fov, canvas.width / canvas.height, dist * 0.1, dist * 4);
       gl.useProgram(prog);
       gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
@@ -753,10 +780,10 @@
   }
 
   // miniatura PNG/WebP com fundo transparente, no mesmo ângulo do catálogo
-  function thumb(item, tex, size) {
+  function thumb(item, tex, size, kind) {
     size = size || 256;
     var c = document.createElement('canvas'); c.width = size; c.height = size;
-    var v = createItemView(c, item, tex, { preserve: true });
+    var v = createItemView(c, item, tex, { preserve: true, kind: kind });
     if (!v) return null;
     v.draw();
     var url = c.toDataURL('image/webp', 0.9);
