@@ -19,6 +19,9 @@
   R.emailFor = function (username) {
     return String(username).trim().toLowerCase() + '@' + (cfg.EMAIL_DOMAIN || 'renovu.app');
   };
+  // selo azul de verificado: só a conta oficial "Renovu"
+  R.isVerified = function (name) { return String(name || '').toLowerCase() === 'renovu'; };
+  R.vb = function (name) { return R.isVerified(name) ? '<img class="vbadge" src="/assets/img/verified.png" width="16" height="16" alt="Verified" title="Verified account">' : ''; };
   R.esc = function (s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -370,7 +373,7 @@
     var u = R.itemUrl(it.id);
     return '<div class="cg-item"><a class="cg-thumb" href="' + u + '"><img src="' + R.esc(it.thumb) + '" alt="" loading="lazy"></a>' +
       '<a class="cg-name" href="' + u + '">' + R.esc(it.name) + '</a>' +
-      (by ? '<div class="cg-by">Uploaded by: <b>' + R.esc(it.creator_name) + '</b></div>' : '') +
+      (by ? '<div class="cg-by">Uploaded by: <b>' + R.esc(it.creator_name) + '</b>' + R.vb(it.creator_name) + '</div>' : '') +
       '<div class="cg-price">' + R.priceHtml(it.price) + '</div></div>';
   };
   var accCache = {};
@@ -513,7 +516,7 @@
 
 
   pages.home = function (me) {
-    $$('[data-me-name]').forEach(function (n) { n.textContent = me.username; });
+    $$('[data-me-name]').forEach(function (n) { n.textContent = me.username; if (R.isVerified(me.username) && !n.nextElementSibling) n.insertAdjacentHTML('afterend', R.vb(me.username)); });
     R.dressImg($('.hello .avatar-circle img'), R.wornIds(me), 'head');
     R.friendsOf(me.id).then(function (list) {
       $('#friend-count').textContent = list.length;
@@ -588,7 +591,7 @@
       $('#it-loading').hidden = true; $('#it-main').hidden = false;
       $('#it-name').textContent = it.name;
       $('#it-sub').textContent = R.isCloth(it.kind) ? (UGC.KINDS[it.kind] || 'Clothing') + ' / Clothing' : (UGC.KINDS[it.kind] || 'Accessory') + ' / UGC Item';
-      $('#it-creator').textContent = it.creator_name;
+      $('#it-creator').textContent = it.creator_name; $('#it-creator').insertAdjacentHTML('afterend', R.vb(it.creator_name));
       $('#it-creator').href = '/users?id=' + 0;
       client.from('profiles').select('user_number').eq('id', it.creator_id).maybeSingle().then(function (c) {
         if (c.data) $('#it-creator').href = R.userUrl(c.data.user_number);
@@ -670,7 +673,7 @@
   };
 
   pages.develop = function (me) {
-    $$('[data-me-name]').forEach(function (n) { n.textContent = me.username; });
+    $$('[data-me-name]').forEach(function (n) { n.textContent = me.username; if (R.isVerified(me.username) && !n.nextElementSibling) n.insertAdjacentHTML('afterend', R.vb(me.username)); });
     var isRenovu = /^renovu$/i.test(me.username || '');   // só a conta Renovu vê (e o banco também só aceita ela)
     if (isRenovu && window.UGC) $('#dev-ugc-link').hidden = false;
     var started = {}, creator = null, ugc = null, cfg = null, layout = $('.dev-layout');
@@ -1161,7 +1164,7 @@
       document.title = p.username + ' - Renovu';
       $('#p-avatar').src = '/assets/noob/noob-head.png';
       R.dressImg($('#p-avatar'), R.wornIds(p), 'head');           // foto de perfil com o que está vestindo
-      $('#p-name').textContent = p.username;
+      $('#p-name').innerHTML = R.esc(p.username) + R.vb(p.username);
       $('#p-inv').href = '/inventory?u=' + p.user_number;
       $('#p-handle').textContent = '@' + p.username;
       $('#p-about').textContent = p.description || '';
@@ -1566,7 +1569,7 @@
       $('#inv-grid').style.display = ''; $('#inv-grid').innerHTML = cur.map(function (it) {
         var u = R.itemUrl(it.id);
         return '<div class="iv-item"><a class="iv-thumb" href="' + u + '"><img src="' + R.esc(it.thumb) + '" alt="" loading="lazy"></a>' +
-          '<a class="iv-name" href="' + u + '">' + R.esc(it.name) + '</a><div class="iv-by">By <b>' + R.esc(it.creator_name) + '</b></div></div>';
+          '<a class="iv-name" href="' + u + '">' + R.esc(it.name) + '</a><div class="iv-by">By <b>' + R.esc(it.creator_name) + '</b>' + R.vb(it.creator_name) + '</div></div>';
       }).join('');
       $('#inv-empty').hidden = rows.length > 0;
       $('#inv-pager').hidden = pages < 2;

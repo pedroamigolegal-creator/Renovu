@@ -192,7 +192,8 @@
     'if(uMan>1.5){float l=dot(col,vec3(0.299,0.587,0.114));col=vec3(mix(0.05,1.0,smoothstep(0.12,0.55,l)));}' +
     'else if(uMan>0.5){col=vec3(0.95);}' +
     'else if(uTintOn>0.5){if(uTintOn>1.5){float l=dot(col,vec3(0.299,0.587,0.114));col=mix(uTint,col,1.0-smoothstep(0.22,0.42,l));}else col=uTint;}' +
-    'gl_FragColor=vec4(col*k+vec3(sp)*step(uMan,0.5),1.0);}';
+    'float kk=uMan>0.5?clamp(k*1.12+0.05,0.0,1.0):k;' +                          // manequim bem claro, como nas miniaturas de roupa do Roblox
+    'gl_FragColor=vec4(col*kk+vec3(sp)*step(uMan,0.5),1.0);}';
 
   /* ------------------------------ roupas ------------------------------ */
   // Molde clássico 585x559 (camisa/calça). Cada região: [x, y, largura, altura] em pixels.
@@ -245,14 +246,10 @@
     return c;
   }
   // visão de corpo inteiro (manequim) para miniaturas e página do item
-  var CLOTH_VIEW = { yaw: 0, pitch: 2, cy: -0.02, size: 5.4, fov: 24 };
-  var CLOTH_POSE = { armP: [13, 0, 0], armN: [-13, 0, 0] };
-  // enquadramento por tipo: camisa/camiseta mostram o tronco, calça mostra a parte de baixo, tudo de frente
-  var CLOTH_VIEWS = {
-    shirt: { yaw: 0, pitch: 2, cy: 0.85, size: 4.5, fov: 24 },
-    tshirt: { yaw: 0, pitch: 2, cy: 0.85, size: 4.5, fov: 24 },
-    pants: { yaw: 0, pitch: 2, cy: -0.95, size: 4.1, fov: 24 }
-  };
+  var CLOTH_VIEW = { yaw: -28, pitch: 8, cy: 0.0, size: 7.4, fov: 24 };   // corpo inteiro, 3/4 de cima, como a miniatura de roupa do Roblox
+  var CLOTH_POSE = { armP: [7, 0, 0], armN: [-7, 0, 0] };
+  // roupas: todas com o mesmo enquadramento (corpo inteiro)
+  var CLOTH_VIEWS = { shirt: CLOTH_VIEW, tshirt: CLOTH_VIEW, pants: CLOTH_VIEW };
 
 /* ------------------------------ viewer ------------------------------ */
   // opts: { view:{yaw,pitch,cy,size,fov}, preserve:bool, heightScale:number }
