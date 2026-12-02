@@ -19,6 +19,18 @@
   R.emailFor = function (username) {
     return String(username).trim().toLowerCase() + '@' + (cfg.EMAIL_DOMAIN || 'renovu.app');
   };
+  // aviso curto no canto da tela
+  R.toast = function (text) {
+    var t = document.createElement('div'); t.className = 'r-toast'; t.textContent = text; document.body.appendChild(t);
+    setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 7000);
+  };
+  // atualiza os números de Robux/Tix da barra de cima
+  R.setBalances = function (robux, tix) {
+    var a = $('#pop-robux'), b = $('#pop-tix');
+    if (a) { a.textContent = Number(robux).toLocaleString() + ' Robux'; if (a.parentNode.querySelector('.cnt')) a.parentNode.querySelector('.cnt').textContent = Number(robux).toLocaleString(); }
+    if (b) { b.textContent = Number(tix).toLocaleString() + ' Tix'; if (b.parentNode.querySelector('.cnt')) b.parentNode.querySelector('.cnt').textContent = Number(tix).toLocaleString(); }
+    if (R.me) { R.me.robux = robux; R.me.tix = tix; }
+  };
   // selo azul de verificado: só a conta oficial "Renovu"
   // Builders Club (grátis): guardado em settings.bc = 'bc' | 'tbc' | 'obc'
   R.BC_NAMES = { bc: 'Builders Club', tbc: 'Turbo Builders Club', obc: 'Outrageous Builders Club' };
@@ -201,7 +213,9 @@
     client.auth.getSession().then(function (res) {
       var session = res && res.data && res.data.session;
       if (!session) { location.replace('/'); return; }
-      return client.from('profiles').select('*').eq('id', session.user.id).maybeSingle().then(function (p) {
+      // pagamento diário do Builders Club (se for membro e ainda não recebeu hoje); erro/ausência não atrapalha
+      var claim = Promise.resolve().then(function () { return client.rpc('claim_stipend'); }).then(function (r) { R.stipend = r && r.data || null; }, function () {});
+      return claim.then(function () { return client.from('profiles').select('*').eq('id', session.user.id).maybeSingle(); }).then(function (p) {
         if (p.error || !p.data) {
           // conta sem perfil (ex.: schema.sql não foi rodado)
           fatal(p.error ? 'Could not load your profile: ' + p.error.message
@@ -214,6 +228,7 @@
         buildShell(p.data);
         try { buildChrome(p.data); } catch (e) {}
         document.body.classList.add('ready');
+        if (R.stipend && R.stipend.robux > 0) R.toast('Builders Club: you received ' + R.stipend.robux + ' R$ and ' + R.stipend.tix.toLocaleString() + ' Tix today.');
         onReady(p.data);
       });
     }).catch(function (e) { fatal('Something went wrong: ' + (e && e.message || e)); });
@@ -1643,6 +1658,14 @@
           if (r.error) { m.className = 'ugc-msg err'; m.textContent = r.error.message; return; }
           me.settings = st; if (R.me) R.me.settings = st; cur = next; paint();
           m.className = 'ugc-msg'; m.textContent = next ? 'You are now a member of ' + R.BC_NAMES[next] + '. Your badge shows on your home and profile.' : 'Membership cancelled.';
+          if (!next) return;
+          client.rpc('claim_stipend').then(function (c) {                 // já recebe o de hoje, se ainda não recebeu
+            var g = c && c.data;
+            if (g && g.robux > 0) {
+              m.textContent += ' Today\'s stipend: +' + g.robux + ' R$ and +' + g.tix.toLocaleString() + ' Tix.';
+              client.from('profiles').select('robux,tix').eq('id', me.id).maybeSingle().then(function (q) { if (q.data) R.setBalances(q.data.robux, q.data.tix); });
+            }
+          }, function () {});
         });
       });
     });
