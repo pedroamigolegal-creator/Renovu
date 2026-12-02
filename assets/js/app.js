@@ -694,7 +694,7 @@
 
   pages.develop = function (me) {
     $$('[data-me-name]').forEach(function (n) { n.textContent = me.username; if (R.isVerified(me.username) && !n.nextElementSibling) n.insertAdjacentHTML('afterend', R.vb(me.username)); });
-    var isRenovu = /^renovu$/i.test(me.username || '');   // só a conta Renovu vê (e o banco também só aceita ela)
+    var isRenovu = /^renovu$/i.test(me.username || '');   // UGC 3D: só a conta Renovu (o banco também só aceita ela). Roupas: todos.
     if (isRenovu && window.UGC) $('#dev-ugc-link').hidden = false;
     var started = {}, creator = null, ugc = null, cfg = null, layout = $('.dev-layout');
     var PANES = ['dev-list', 'dev-empty', 'ugc-pane', 'cr-pane', 'cfg'];
@@ -785,7 +785,7 @@
         a.classList.add('active');
         var kind = a.getAttribute('data-cloth'), isUgc = a.id === 'dev-ugc-link', isGames = a.textContent === 'Games';
         $('#dev-title').textContent = isUgc ? 'Create UGC' : a.textContent;
-        if (kind && isRenovu && window.UGC) { show('cr-pane'); if (!creator) creator = initCreator(); creator.open(kind); return; }
+        if (kind && window.UGC) { show('cr-pane'); if (!creator) creator = initCreator(); creator.open(kind); return; }
         if (isUgc) { show('ugc-pane'); if (!ugc) ugc = initUGC(me, itemList); else ugc.list(); return; }
         show(isGames ? 'dev-list' : 'dev-empty');
       });
