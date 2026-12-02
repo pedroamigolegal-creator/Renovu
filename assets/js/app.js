@@ -693,6 +693,32 @@
     }
     document.addEventListener('click', function () { $$('.cr-menu').forEach(function (m) { m.hidden = true; }); });
 
+    // redesenha a miniatura de cada item com o enquadramento atual (ângulo por tipo) e grava
+    function refreshThumbs(box, rows) {
+      var btn = $('.cr-refresh .btn-lite', box), out = $('.cr-refresh-msg', box), busy = false;
+      btn.addEventListener('click', function () {
+        if (busy || !window.UGC || !window.Noob3D) return; busy = true; btn.disabled = true;
+        var n = 0, bad = 0;
+        (function next(i) {
+          if (i >= rows.length) { busy = false; btn.disabled = false; out.textContent = bad ? 'Done, but ' + bad + ' failed (is supabase/thumbs.sql applied?).' : 'Done. ' + n + ' updated.'; return; }
+          var it = rows[i]; out.textContent = 'Updating ' + (i + 1) + ' of ' + rows.length + '…';
+          client.from('ugc_items').select('kind,mesh,texture').eq('id', it.id).maybeSingle().then(function (r) {
+            if (r.error || !r.data) throw new Error('read');
+            var d = r.data;
+            return UGC.loadImage(d.texture).then(function (im) {
+              return R.isCloth(d.kind) ? UGC.clothThumb(d.kind, im, 256) : UGC.thumb(UGC.unpack(d.mesh), im, 256, d.kind);
+            });
+          }).then(function (th) {
+            if (!th) throw new Error('draw');
+            return client.rpc('set_ugc_thumb', { p_id: it.id, p_thumb: th }).then(function (res) {
+              if (res.error) throw new Error('save');
+              n++; var img = $('.cr-item[data-id="' + it.id + '"] .cr-th img', box); if (img) img.src = th;
+            });
+          }).catch(function () { bad++; }).then(function () { next(i + 1); });
+        })(0);
+      });
+    }
+
     /* lista "My items": miniatura, nome, data e engrenagem (Configure / Delete) */
     function itemList(box, kinds) {
       box.innerHTML = '<div class="cr-empty">' + R.spin() + '</div>';
@@ -709,6 +735,8 @@
             '<div class="cr-gear"><button type="button" class="gear-btn" aria-label="Options" aria-haspopup="true">&#9881; &#9662;</button>' +
             '<div class="cr-menu" hidden><a href="#" data-act="cfg">Configure</a><a href="#" data-act="del">Delete</a></div></div></div>';
         }).join('');
+        box.insertAdjacentHTML('afterbegin', '<div class="cr-refresh"><button type="button" class="btn-lite">Refresh thumbnails</button> <span class="cr-refresh-msg"></span></div>');
+        refreshThumbs(box, rows);
         gearMenus(box);
         $$('.cr-menu a', box).forEach(function (a) {
           a.addEventListener('click', function (e) {
