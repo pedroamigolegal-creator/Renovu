@@ -112,3 +112,6 @@ $$;
 grant execute on function public.set_sale_options(bigint, text, integer, integer) to authenticated;
 grant execute on function public.buy_item(bigint) to authenticated;
 grant execute on function public.item_owners(bigint) to authenticated;
+
+-- faz a API enxergar as colunas/funções novas na hora
+notify pgrst, 'reload schema';

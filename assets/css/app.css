@@ -1398,3 +1398,15 @@ body.dark .it-lim-info, body.dark .it-serial { color: #c9cbcd; }
 .ugc-sale label[for], .ugc-sale > label:not(.ugc-opt) { margin-top: 10px; }
 .ugc-sale input[type="number"] { width: 180px; max-width: 100%; }
 body.dark .ugc-sale { border-top-color: #393b3d; }
+
+/* selo Limited também na lista de criação, no Inventory e no Avatar */
+.cr-th, .iv-thumb, .av-it { position: relative; }
+.iv-thumb img.cg-lim, .av-it img.cg-lim, .cr-th img.cg-lim { position: absolute; left: 0; bottom: 2px; width: 52%; height: auto !important; max-width: none !important; object-fit: fill !important; pointer-events: none; }
+.iv-thumb img.cg-lim.u, .av-it img.cg-lim.u, .cr-th img.cg-lim.u { width: 66%; }
+.av-it img.cg-lim { bottom: 24px; }
+.cr-lim { font-size: 12px; color: #555; margin-top: 2px; } .cr-lim .red { color: #c8102e; }
+.iv-serial { font-size: 11px; color: #777; margin: 1px 0 0; }
+.sql-note { margin: 0 0 10px; padding: 8px 12px; background: #fff4e5; border: 1px solid #f0b66b; color: #6b4200; font-size: 12px; line-height: 1.5; }
+.sql-note code { background: rgba(0,0,0,.07); padding: 1px 4px; }
+body.dark .cr-lim, body.dark .iv-serial { color: #b8bbbe; } body.dark .cr-lim .red { color: #ff6b7d; }
+body.dark .sql-note { background: #3a2c14; border-color: #7a5a22; color: #f1d49c; }

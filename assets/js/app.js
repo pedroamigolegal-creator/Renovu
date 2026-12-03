@@ -421,6 +421,10 @@
     if (s.ended) return '<span class="offsale">Off Sale</span>';
     return R.priceHtml(it.price);
   };
+  R.sqlNote = function (where) {
+    var u = R.me && R.me.username; if (!/^renovu$/i.test(u || '') || !where || where.querySelector('.sql-note')) return;
+    where.insertAdjacentHTML('afterbegin', '<div class="sql-note"><b>Limited is not active yet.</b> The new columns were not found. Run <code>supabase/limited.sql</code> in Supabase, then run <code>notify pgrst, \'reload schema\';</code> and reload this page.</div>');
+  };
   R.limImg = function (it, cls) {
     var l = it.limited;
     return l === 'limited' ? '<img class="' + cls + '" src="/assets/img/limited.png" alt="Limited">' : l === 'unique' ? '<img class="' + cls + ' u" src="/assets/img/limited-u.png" alt="Limited U">' : '';
@@ -635,7 +639,9 @@
       if (st.max !== '' && isFinite(st.max)) qb = qb.lte('price', Number(st.max));
       return qb.order(order[0], { ascending: order[1] }).range((st.p - 1) * PER, st.p * PER - 1);
     }
-    query(true).then(function (r0) { return r0.error ? query(false) : r0; }).then(function (r) {
+    var fell = false;
+    query(true).then(function (r0) { if (r0.error) { fell = true; if (window.console) console.warn('Limited columns:', r0.error.message); return query(false); } return r0; }).then(function (r) {
+      if (fell) R.sqlNote($('.cg-main'));
       if (r.error) return empty('The catalog is not set up yet. Run supabase/ugc.sql in Supabase.');
       var rows = r.data || [], total = r.count == null ? rows.length : r.count;
       if (!rows.length) return empty();
@@ -818,22 +824,32 @@
     }
 
     /* lista "My items": miniatura, nome, data e engrenagem (Configure / Delete) */
+    function limLine(it) {
+      var sv = R.saleInfo(it), a = [];
+      if (it.limited === 'limited') a.push('<b>Limited</b>');
+      if (it.limited === 'unique') a.push('<b>Limited Unique</b> &middot; ' + Number(it.sold || 0) + ' of ' + Number(it.stock || 0).toLocaleString() + ' sold');
+      if (sv.endsIn !== null) a.push('<span class="red">Off sale in ' + R.durText(sv.endsIn) + '</span>'); else if (sv.ended) a.push('Sale ended');
+      return a.length ? '<div class="cr-lim">' + a.join(' &middot; ') + '</div>' : '';
+    }
     function itemList(box, kinds) {
       box.innerHTML = '<div class="cr-empty">' + R.spin() + '</div>';
-      return client.from('ugc_items').select('id,name,kind,thumb,created_at,price').eq('creator_id', me.id).in('kind', kinds).order('created_at', { ascending: false }).then(function (r) {
+      function q(cols) { return client.from('ugc_items').select(cols).eq('creator_id', me.id).in('kind', kinds).order('created_at', { ascending: false }); }
+      var fell = false;
+      return q('id,name,kind,thumb,created_at,price,limited,stock,sale_ends,sold').then(function (r0) { if (r0.error) { fell = true; if (window.console) console.warn('Limited columns:', r0.error.message); return q('id,name,kind,thumb,created_at,price'); } return r0; }).then(function (r) {
         if (r.error) { box.innerHTML = '<div class="cr-empty">Could not load your items. Run supabase/creator.sql in Supabase.</div>'; return; }
         var rows = r.data || [];
         if (!rows.length) { box.innerHTML = '<div class="cr-empty">Nothing created yet.</div>'; return; }
         box.innerHTML = rows.map(function (it) {
           return '<div class="cr-item" data-id="' + it.id + '">' +
-            '<a class="cr-th" href="' + R.itemUrl(it.id) + '"><img src="' + R.esc(it.thumb) + '" alt=""></a>' +
+            '<a class="cr-th" href="' + R.itemUrl(it.id) + '"><img src="' + R.esc(it.thumb) + '" alt="">' + R.limImg(it, 'cg-lim') + '</a>' +
             '<div class="cr-info"><a href="' + R.itemUrl(it.id) + '">' + R.esc(it.name) + '</a>' +
             '<div class="cr-date">Created: ' + R.fmtDate(it.created_at) + '</div>' +
-            '<div class="cr-price">' + R.priceHtml(it.price) + '</div></div>' +
+            '<div class="cr-price">' + R.itemPrice(it) + '</div>' + limLine(it) + '</div>' +
             '<div class="cr-gear"><button type="button" class="gear-btn" aria-label="Options" aria-haspopup="true">&#9881; &#9662;</button>' +
             '<div class="cr-menu" hidden><a href="#" data-act="cfg">Configure</a><a href="#" data-act="del">Delete</a></div></div></div>';
         }).join('');
         box.insertAdjacentHTML('afterbegin', '<div class="cr-refresh"><button type="button" class="btn-lite">Refresh thumbnails</button> <span class="cr-refresh-msg"></span></div>');
+        if (fell) R.sqlNote(box);
         refreshThumbs(box, rows);
         gearMenus(box);
         $$('.cr-menu a', box).forEach(function (a) {
@@ -1548,7 +1564,7 @@
       box.innerHTML = '<div class="av-grid">' + list.map(function (x) {
         var on = worn.indexOf(x.id) >= 0;
         return '<button type="button" class="av-it' + (on ? ' on' : '') + '" data-id="' + x.id + '" title="' + R.esc(x.name) + '">' +
-          '<img src="' + R.esc(x.thumb) + '" alt=""><span>' + R.esc(x.name) + '</span>' + (on ? '<i>Wearing</i>' : '') + '</button>';
+          '<img src="' + R.esc(x.thumb) + '" alt="">' + R.limImg(x, 'cg-lim') + '<span>' + R.esc(x.name) + '</span>' + (on ? '<i>Wearing</i>' : '') + '</button>';
       }).join('') + '</div>';
       $$('.av-it', box).forEach(function (btn) {
         btn.addEventListener('click', function () { toggle(Number(btn.getAttribute('data-id'))); });
@@ -1566,7 +1582,9 @@
       draw(); still();
       if (ctl.isOn()) ctl.refresh(); else ctl.start();      // mostra o item no 3D
     }
-    client.from('inventory').select('item_id, acquired_at, ugc_items(id,name,kind,thumb)').eq('user_id', me.id).order('acquired_at', { ascending: false }).then(function (r) {
+    client.from('inventory').select('item_id, acquired_at, ugc_items(id,name,kind,thumb,limited)').eq('user_id', me.id).order('acquired_at', { ascending: false }).then(function (r0) {
+      return r0.error ? client.from('inventory').select('item_id, acquired_at, ugc_items(id,name,kind,thumb)').eq('user_id', me.id).order('acquired_at', { ascending: false }) : r0;
+    }).then(function (r) {
       inv = (r.data || []).map(function (x) { return x.ugc_items; }).filter(Boolean);
       draw();
     });
@@ -1717,8 +1735,9 @@
       $('#inv-count').textContent = rows.length ? 'Showing ' + (from + 1) + ' to ' + (from + cur.length) + ' of ' + rows.length : 'Showing 0 of 0';
       $('#inv-grid').style.display = ''; $('#inv-grid').innerHTML = cur.map(function (it) {
         var u = R.itemUrl(it.id);
-        return '<div class="iv-item"><a class="iv-thumb" href="' + u + '"><img src="' + R.esc(it.thumb) + '" alt="" loading="lazy"></a>' +
-          '<a class="iv-name" href="' + u + '">' + R.esc(it.name) + '</a><div class="iv-by">By <b>' + R.esc(it.creator_name) + '</b>' + R.vb(it.creator_name) + '</div></div>';
+        return '<div class="iv-item"><a class="iv-thumb" href="' + u + '"><img src="' + R.esc(it.thumb) + '" alt="" loading="lazy">' + R.limImg(it, 'cg-lim') + '</a>' +
+          '<a class="iv-name" href="' + u + '">' + R.esc(it.name) + '</a><div class="iv-by">By <b>' + R.esc(it.creator_name) + '</b>' + R.vb(it.creator_name) + '</div>' +
+          (it.serial ? '<div class="iv-serial">Serial #' + it.serial + (it.stock ? ' of ' + Number(it.stock).toLocaleString() : '') + '</div>' : '') + '</div>';
       }).join('');
       $('#inv-empty').hidden = rows.length > 0;
       $('#inv-pager').hidden = pages < 2;
@@ -1732,8 +1751,10 @@
     $('#inv-next').addEventListener('click', function () { page++; paint(); window.scrollTo(0, 0); });
     function load() {
       title();
-      client.from('inventory').select('item_id,ugc_items(id,name,kind,thumb,price,creator_name)').eq('user_id', owner.id).then(function (r) {
-        all = (r.data || []).map(function (x) { return x.ugc_items; }).filter(Boolean).sort(function (a, b) { return b.id - a.id; });
+      client.from('inventory').select('item_id,serial,ugc_items(id,name,kind,thumb,price,creator_name,limited,stock,sold,sale_ends)').eq('user_id', owner.id).then(function (r0) {
+        return r0.error ? client.from('inventory').select('item_id,ugc_items(id,name,kind,thumb,price,creator_name)').eq('user_id', owner.id) : r0;
+      }).then(function (r) {
+        all = (r.data || []).map(function (x) { if (x.ugc_items) x.ugc_items.serial = x.serial; return x.ugc_items; }).filter(Boolean).sort(function (a, b) { return b.id - a.id; });
         // abre na primeira subcategoria que tem itens (padrão: Accessories > Hats)
         outer: for (var c = 0; c < CATS.length; c++) for (var s2 = 0; s2 < CATS[c].subs.length; s2++) {
           var k = CATS[c].subs[s2][0]; if (k !== '-' && all.some(function (it) { return it.kind === k; })) { cat = c; sub = s2; break outer; }
