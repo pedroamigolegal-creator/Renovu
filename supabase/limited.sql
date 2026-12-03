@@ -110,6 +110,10 @@ as $$
   limit 100;
 $$;
 
+-- a tabela só libera colunas públicas para leitura (o script fica escondido): libera as novas
+grant select (limited, stock, sale_ends) on public.ugc_items to authenticated;
+grant select (serial) on public.inventory to authenticated;
+
 grant execute on function public.set_sale_options(bigint, text, integer, integer) to authenticated;
 grant execute on function public.buy_item(bigint) to authenticated;
 grant execute on function public.item_owners(bigint) to authenticated;
