@@ -62,6 +62,7 @@ end;
 $$;
 
 -- ---------- comprar: respeita data de fim, estoque e dá o número da cópia ----------
+drop function if exists public.buy_item(bigint);
 create or replace function public.buy_item(p_item bigint)
 returns integer
 language plpgsql
