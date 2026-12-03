@@ -12,12 +12,12 @@
   var LIMITS = { tris: 4000, modelBytes: 4 * 1024 * 1024, texBytes: 2 * 1024 * 1024, texMax: 1024, verts: 65000 };
   var KINDS = { hat: 'Hat', hair: 'Hair', face: 'Face accessory', neck: 'Neck accessory', back: 'Back accessory', shirt: 'Shirt', tshirt: 'T-Shirt', pants: 'Pants' };
   // ângulo da miniatura do catálogo (3/4, levemente de cima)
-  var THUMB = { yaw: -32, pitch: 14, fov: 26 };
-  // Ângulo da miniatura por tipo (como o catálogo do Roblox): chapéu/cabelo em 3/4 vindo de cima,
-  // rosto quase de frente, acessório de costas visto por trás, e o item sempre centralizado e preenchendo o quadro.
+  var THUMB = { yaw: -26.3, pitch: 23.9, fov: 34 };
+  // Câmera da miniatura = a do gerador de miniaturas do Roblox: olha o item de cima (23,9°) e girada 26,3° (a mesma de frente, ou
+  // +180° quando o item está virado para trás), sempre com "zoom até caber" (o item preenche o quadro, centralizado). Sem chão, sem sombra.
   var KIND_VIEW = {
-    hat: { yaw: -32, pitch: 14 }, hair: { yaw: -28, pitch: 12 }, face: { yaw: -18, pitch: 8 },
-    neck: { yaw: -26, pitch: 14 }, back: { yaw: 152, pitch: 12 }
+    hat: { yaw: -26.3, pitch: 23.9 }, hair: { yaw: -26.3, pitch: 21 }, face: { yaw: -22, pitch: 16 },
+    neck: { yaw: -26.3, pitch: 23.9 }, back: { yaw: 153.7, pitch: 20 }
   };
 
   /* ----------------------------- utilidades --------------------------- */
@@ -727,7 +727,7 @@
         X = rot[0] * px + rot[4] * py + rot[8] * pz; Y = rot[1] * px + rot[5] * py + rot[9] * pz;
         if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
       }
-      var ox = (x0 + x1) / 2, oy = (y0 + y1) / 2, t = Math.tan(fov / 2), need = 0, M = 1.17;
+      var ox = (x0 + x1) / 2, oy = (y0 + y1) / 2, t = Math.tan(fov / 2), need = 0, M = 1.1;
       for (q = 0; q < v.length; q += 8) {
         var qx = v[q] - ctr[0], qy = v[q + 1] - ctr[1], qz = v[q + 2] - ctr[2];
         X = rot[0] * qx + rot[4] * qy + rot[8] * qz; Y = rot[1] * qx + rot[5] * qy + rot[9] * qz; Z = rot[2] * qx + rot[6] * qy + rot[10] * qz;

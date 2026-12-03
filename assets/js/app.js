@@ -389,10 +389,11 @@
     return '<span class="rs">R$</span> ' + (Number(n) === 0 ? 'Free' : Number(n).toLocaleString());
   };
   R.tileHtml = function (it, by) {
-    var u = R.itemUrl(it.id);
+    var u = R.itemUrl(it.id), fresh = it.created_at && (Date.now() - new Date(it.created_at).getTime()) < 3 * 864e5;
     return '<div class="cg-item"><a class="cg-thumb" href="' + u + '"><img src="' + R.esc(it.thumb) + '" alt="" loading="lazy"></a>' +
-      '<a class="cg-name" href="' + u + '">' + R.esc(it.name) + '</a>' +
-      (by ? '<div class="cg-by">Uploaded by: <b>' + R.esc(it.creator_name) + '</b>' + R.vb(it.creator_name) + '</div>' : '') +
+      (fresh ? '<span class="cg-new" aria-hidden="true"><i>NEW</i></span>' : '') +
+      '<a class="cg-name" href="' + u + '" title="' + R.esc(it.name) + '">' + R.esc(it.name) + '</a>' +
+      (by ? '<div class="cg-by">By <b>' + R.esc(it.creator_name) + '</b>' + R.vb(it.creator_name) + '</div>' : '') +
       '<div class="cg-price">' + R.priceHtml(it.price) + '</div></div>';
   };
   var accCache = {};
@@ -555,7 +556,14 @@
     $('#cat-q').value = st.q;
     if ($('#cg-cat option[value="' + st.c + '"]')) $('#cg-cat').value = st.c;
     $('#cg-sort').value = st.s; $('#cg-min').value = st.min; $('#cg-max').value = st.max;
-    $$('.cg-box a').forEach(function (a) { a.classList.toggle('sel', a.getAttribute('data-c') === st.c); });
+    var TITLES = { '': 'All Items', clothing: 'Clothing', accessories: 'Accessories', hat: 'Hats', hair: 'Hair', face: 'Face Accessories', neck: 'Neck Accessories', back: 'Back Accessories', shirt: 'Shirts', tshirt: 'T-Shirts', pants: 'Pants', none: 'Items' };
+    $('#cg-title').textContent = (TITLES[st.c] || 'Items') + ' on Renovu';
+    $$('#cg-tree a').forEach(function (a) { a.classList.toggle('sel', a.getAttribute('data-c') === st.c); });
+    $$('#cg-tree .grp').forEach(function (g) {
+      var has = $$('ul a', g).some(function (a) { return a.getAttribute('data-c') === st.c; });
+      g.classList.toggle('open', has);
+      $('.pm', g).addEventListener('click', function () { g.classList.toggle('open'); });
+    });
     function url(over) {
       var o = Object.assign({}, st, over), u = [];
       ['q', 'c', 's', 'min', 'max'].forEach(function (k) { if (o[k] && !(k === 's' && o[k] === 'new')) u.push(k + '=' + encodeURIComponent(o[k])); });
@@ -571,6 +579,7 @@
     var qb = client.from('ugc_items').select('id,name,price,kind,thumb,creator_name,sold,created_at,updated_at', { count: 'exact' }).not('price', 'is', null);   // Off Sale não aparece
     if (st.q) qb = qb.ilike('name', '%' + st.q.replace(/[%_,()]/g, '') + '%');
     if (st.c === 'clothing') qb = qb.in('kind', CLOTHES);
+    else if (st.c === 'accessories') qb = qb.in('kind', ['hat', 'hair', 'face', 'neck', 'back']);
     else if (st.c) qb = qb.eq('kind', st.c);
     if (st.min !== '' && isFinite(st.min)) qb = qb.gte('price', Number(st.min));
     if (st.max !== '' && isFinite(st.max)) qb = qb.lte('price', Number(st.max));
