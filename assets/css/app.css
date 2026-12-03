@@ -1346,11 +1346,6 @@ body.dark .av-it span { color: #b8bbbe; }
 body.dark .av-it.on, body.dark .av-it.on:hover { box-shadow: 0 0 0 2px #02b757; }
 
 /* ===== Menu lateral fixo no computador (2017/2018): 160px, branco, ícones menores, botão Upgrade Now e Events ===== */
-.s-events { margin-top: 18px; }
-.s-events h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: #393b3d; }
-.s-events .s-ev { display: block; background: #f2f2f2; border: 1px solid #e3e3e3; padding: 8px; text-align: center; }
-.s-events .s-ev img { display: block; width: 100%; height: auto; max-height: 56px; object-fit: contain; }
-body.dark .s-events h4 { color: #e6e6e6; } body.dark .s-events .s-ev { background: #2b2d2f; border-color: #393b3d; }
 @media (min-width: 1100px) {
   body { position: relative; }
   body.side-pin { padding-left: 160px; }

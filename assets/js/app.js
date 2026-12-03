@@ -163,7 +163,6 @@
         link('/forums', 'forums', 'Forums') +
         link('/donate', 'donate', 'Donate') +
         '<a class="btn-blue" href="/upgrade">Upgrade Now</a>' +
-        '<div class="s-events"><h4>Events</h4><a href="/home" class="s-ev"><img src="/renovu-logo.png" alt="Renovu"></a></div>' +
       '</aside>';
 
     var mount = $('#shell');
