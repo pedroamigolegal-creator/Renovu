@@ -1185,6 +1185,7 @@
       });
     });
 
+    $$('input[name="ugc-lim"]').forEach(function (r) { r.addEventListener('change', function () { $('#ugc-stock-row').hidden = $('input[name="ugc-lim"]:checked').value !== 'unique'; }); });
     $('#ugc-kind').addEventListener('change', function () { st.kind = this.value; $('#ugc-kind-hint').hidden = true; setView(); refresh(); });
     // a plataforma olha a forma do modelo e sugere o tipo certo (o ângulo da foto e o encaixe dependem dele)
     function hintKind(mesh) {
@@ -1230,6 +1231,9 @@
       e.preventDefault();
       if (busy || !parts) return;
       var c = criteria(); if (c.some(function (x) { return !x.ok; })) return setMsg('Fix the items marked with ✗ first.', true);
+      var limV = $('input[name="ugc-lim"]:checked').value, stockV = limV === 'unique' ? Number($('#ugc-stock').value) : null, dRaw = $('#ugc-days').value.trim(), daysV = dRaw === '' ? null : Number(dRaw);
+      if (limV === 'unique' && !(stockV >= 1 && stockV <= 1000000 && Math.floor(stockV) === stockV)) return setMsg('Copies: whole number from 1 to 1,000,000.', true);
+      if (daysV !== null && !(daysV >= 1 && daysV <= 3650 && Math.floor(daysV) === daysV)) return setMsg('Off sale after: whole number of days from 1 to 3650.', true);
       busy = true; renderCriteria(); setMsg('Fixing the texture and fitting the item to the character…');
       setTimeout(function () {
         try {
@@ -1248,7 +1252,13 @@
             if (r.error) { setMsg(r.error.message, true); return renderCriteria(); }
             var m = $('#ugc-msg'); m.hidden = false; m.className = 'ugc-msg';
             m.innerHTML = 'Uploaded! It is already in your inventory. <a href="' + R.itemUrl(r.data) + '">View item</a>';
-            $('#ugc-form').reset(); st.mesh = null; st.embedded = null; st.img = null; st.imgEmb = false; st.fixed = null; adjReset();
+            if (limV !== 'none' || daysV !== null) {                                    // Limited / Limited Unique / dias para sair de venda
+              client.rpc('set_sale_options', { p_id: r.data, p_limited: limV, p_stock: stockV, p_days: daysV }).then(function (o) {
+                if (o.error) { m.className = 'ugc-msg bad'; m.innerHTML = 'Uploaded, but the Limited settings were not saved: ' + R.esc(o.error.message) + ' (run supabase/limited.sql, then use the gear &rarr; Configure). <a href="' + R.itemUrl(r.data) + '">View item</a>'; }
+                else m.innerHTML += ' &ndash; ' + (limV === 'unique' ? 'Limited Unique x' + stockV : limV === 'limited' ? 'Limited' : 'Normal') + (daysV ? ', off sale in ' + daysV + ' days' : '') + '. Set a price in Configure to put it on sale.';
+              });
+            }
+            $('#ugc-form').reset(); $('#ugc-stock-row').hidden = true; st.mesh = null; st.embedded = null; st.img = null; st.imgEmb = false; st.fixed = null; adjReset();
             $('#ugc-model-info').textContent = ''; $('#ugc-tex-info').textContent = ''; $('#ugc-fixlog').hidden = true; st.kind = 'hat'; setView(); refresh(); list();
           });
         } catch (x) { busy = false; setMsg(x.message || 'Upload failed.', true); renderCriteria(); }

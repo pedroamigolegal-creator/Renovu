@@ -1391,3 +1391,10 @@ body > .rbx-footer { margin-top: 30px; flex: none; }
 small.it-serial { display: block; margin: 0; font-weight: 400; color: #777; }
 body.dark .cg-ends { color: #9a9da0; } body.dark .cg-ends.red, body.dark .it-lim-info .red { color: #ff6b7d; }
 body.dark .it-lim-info, body.dark .it-serial { color: #c9cbcd; }
+
+.ugc-sale { border-top: 1px solid #e3e3e3; padding-top: 10px; margin-top: 4px; }
+.ugc-sale .ugc-lbl small { font-weight: 400; color: #777; margin-left: 6px; }
+.ugc-form .ugc-opt { font-weight: 400; display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+.ugc-sale label[for], .ugc-sale > label:not(.ugc-opt) { margin-top: 10px; }
+.ugc-sale input[type="number"] { width: 180px; max-width: 100%; }
+body.dark .ugc-sale { border-top-color: #393b3d; }
