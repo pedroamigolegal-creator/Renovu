@@ -421,9 +421,10 @@
     if (s.ended) return '<span class="offsale">Off Sale</span>';
     return R.priceHtml(it.price);
   };
-  R.sqlNote = function (where) {
+  R.sqlNote = function (where, msg) {
     var u = R.me && R.me.username; if (!/^renovu$/i.test(u || '') || !where || where.querySelector('.sql-note')) return;
-    where.insertAdjacentHTML('afterbegin', '<div class="sql-note"><b>Limited is not active yet.</b> The new columns were not found. Run <code>supabase/limited.sql</code> in Supabase, then run <code>notify pgrst, \'reload schema\';</code> and reload this page.</div>');
+    where.insertAdjacentHTML('afterbegin', '<div class="sql-note"><b>Limited is not active yet.</b> The new columns were not found. Run <code>supabase/limited.sql</code> in Supabase, then run <code>notify pgrst, \'reload schema\';</code> and reload this page.' + (msg ? '<br>Database says: <code class="sql-err"></code>' : '') + '</div>');
+    var ce = where.querySelector('.sql-err'); if (ce) ce.textContent = msg;
   };
   R.limImg = function (it, cls) {
     var l = it.limited;
@@ -639,9 +640,9 @@
       if (st.max !== '' && isFinite(st.max)) qb = qb.lte('price', Number(st.max));
       return qb.order(order[0], { ascending: order[1] }).range((st.p - 1) * PER, st.p * PER - 1);
     }
-    var fell = false;
-    query(true).then(function (r0) { if (r0.error) { fell = true; if (window.console) console.warn('Limited columns:', r0.error.message); return query(false); } return r0; }).then(function (r) {
-      if (fell) R.sqlNote($('.cg-main'));
+    var fell = false, fmsg = '';
+    query(true).then(function (r0) { if (r0.error) { fell = true; fmsg = r0.error.message; if (window.console) console.warn('Limited columns:', r0.error.message); return query(false); } return r0; }).then(function (r) {
+      if (fell) R.sqlNote($('.cg-main'), fmsg);
       if (r.error) return empty('The catalog is not set up yet. Run supabase/ugc.sql in Supabase.');
       var rows = r.data || [], total = r.count == null ? rows.length : r.count;
       if (!rows.length) return empty();
@@ -834,8 +835,8 @@
     function itemList(box, kinds) {
       box.innerHTML = '<div class="cr-empty">' + R.spin() + '</div>';
       function q(cols) { return client.from('ugc_items').select(cols).eq('creator_id', me.id).in('kind', kinds).order('created_at', { ascending: false }); }
-      var fell = false;
-      return q('id,name,kind,thumb,created_at,price,limited,stock,sale_ends,sold').then(function (r0) { if (r0.error) { fell = true; if (window.console) console.warn('Limited columns:', r0.error.message); return q('id,name,kind,thumb,created_at,price'); } return r0; }).then(function (r) {
+      var fell = false, fmsg = '';
+      return q('id,name,kind,thumb,created_at,price,limited,stock,sale_ends,sold').then(function (r0) { if (r0.error) { fell = true; fmsg = r0.error.message; if (window.console) console.warn('Limited columns:', r0.error.message); return q('id,name,kind,thumb,created_at,price'); } return r0; }).then(function (r) {
         if (r.error) { box.innerHTML = '<div class="cr-empty">Could not load your items. Run supabase/creator.sql in Supabase.</div>'; return; }
         var rows = r.data || [];
         if (!rows.length) { box.innerHTML = '<div class="cr-empty">Nothing created yet.</div>'; return; }
@@ -849,7 +850,7 @@
             '<div class="cr-menu" hidden><a href="#" data-act="cfg">Configure</a><a href="#" data-act="del">Delete</a></div></div></div>';
         }).join('');
         box.insertAdjacentHTML('afterbegin', '<div class="cr-refresh"><button type="button" class="btn-lite">Refresh thumbnails</button> <span class="cr-refresh-msg"></span></div>');
-        if (fell) R.sqlNote(box);
+        if (fell) R.sqlNote(box, fmsg);
         refreshThumbs(box, rows);
         gearMenus(box);
         $$('.cr-menu a', box).forEach(function (a) {
