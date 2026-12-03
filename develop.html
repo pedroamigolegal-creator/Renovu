@@ -119,6 +119,20 @@
           <div><b>Marketplace Fee:</b> <span class="rs">R$</span><span id="cfg-fee">-</span><br><small>(30% - Minimum 1)</small></div>
           <div><b>You Earn</b> <span class="rs">R$</span><span id="cfg-earn">-</span></div>
         </div>
+        <div id="cfg-sale-box" hidden>
+          <div id="cfg-lim-box" hidden>
+            <h3 class="cfg-h">Limited</h3>
+            <p class="cfg-p" id="cfg-lim-note">Can only be changed before the first sale.</p>
+            <label class="cfg-chk"><input type="radio" name="cfg-lim" value="none"> Normal item</label>
+            <label class="cfg-chk"><input type="radio" name="cfg-lim" value="limited"> Limited &ndash; becomes a collectible when it goes off sale</label>
+            <label class="cfg-chk"><input type="radio" name="cfg-lim" value="unique"> Limited Unique &ndash; limited copies, each with a serial number</label>
+            <div class="cfg-money" id="cfg-stock-row" hidden><div><b>Copies:</b> <input type="number" id="cfg-stock" min="1" max="1000000" step="1" inputmode="numeric"></div></div>
+          </div>
+          <h3 class="cfg-h">Off sale in days</h3>
+          <p class="cfg-p">The item leaves the catalog by itself after this many days. Leave empty to keep the current setting.</p>
+          <div class="cfg-money"><div><b>Off sale after:</b> <input type="number" id="cfg-days" min="0" max="3650" step="1" inputmode="numeric"> days</div></div>
+          <p class="cfg-p" id="cfg-days-note"></p>
+        </div>
         <h3 class="cfg-h">Turn comments on/off</h3>
         <p class="cfg-p">Choose whether or not this item is open for comments.</p>
         <label class="cfg-chk"><input type="checkbox" id="cfg-comments"> Allow Comments</label>

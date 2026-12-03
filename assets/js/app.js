@@ -403,13 +403,38 @@
     if (n === null || n === undefined) return '<span class="offsale">Off Sale</span>';
     return '<span class="rs">R$</span> ' + (Number(n) === 0 ? 'Free' : Number(n).toLocaleString());
   };
+  // estado de venda: Limited / Limited Unique, estoque e data de fim
+  R.saleInfo = function (it) {
+    var now = Date.now(), ends = it.sale_ends ? new Date(it.sale_ends).getTime() : 0, lim = it.limited || 'none', sold = Number(it.sold || 0);
+    var ended = !!ends && ends <= now, soldOut = lim === 'unique' && it.stock != null && sold >= it.stock;
+    return { lim: lim, ended: ended, soldOut: soldOut, off: it.price == null || ended || soldOut,
+      left: lim === 'unique' && it.stock != null ? Math.max(0, it.stock - sold) : null, endsIn: ends && !ended ? ends - now : null, endsAt: ends || null };
+  };
+  R.durText = function (ms) {
+    var m = Math.max(1, Math.ceil(ms / 60000)); if (m < 60) return m + (m === 1 ? ' minute' : ' minutes');
+    var h = Math.ceil(ms / 3600000); if (h < 48) return h + (h === 1 ? ' hour' : ' hours');
+    return Math.ceil(ms / 864e5) + ' days';
+  };
+  R.itemPrice = function (it) {
+    var s = R.saleInfo(it);
+    if (s.soldOut) return '<span class="offsale">Sold Out</span>';
+    if (s.ended) return '<span class="offsale">Off Sale</span>';
+    return R.priceHtml(it.price);
+  };
+  R.limImg = function (it, cls) {
+    var l = it.limited;
+    return l === 'limited' ? '<img class="' + cls + '" src="/assets/img/limited.png" alt="Limited">' : l === 'unique' ? '<img class="' + cls + ' u" src="/assets/img/limited-u.png" alt="Limited U">' : '';
+  };
   R.tileHtml = function (it, by) {
-    var u = R.itemUrl(it.id), fresh = it.created_at && (Date.now() - new Date(it.created_at).getTime()) < 3 * 864e5;
-    return '<div class="cg-item"><a class="cg-thumb" href="' + u + '"><img src="' + R.esc(it.thumb) + '" alt="" loading="lazy"></a>' +
+    var u = R.itemUrl(it.id), fresh = it.created_at && (Date.now() - new Date(it.created_at).getTime()) < 7 * 864e5, sv = R.saleInfo(it);
+    return '<div class="cg-item"><a class="cg-thumb" href="' + u + '"><img class="cg-img" src="' + R.esc(it.thumb) + '" alt="" loading="lazy">' + R.limImg(it, 'cg-lim') + '</a>' +
       (fresh ? '<span class="cg-new" aria-hidden="true"><i>NEW</i></span>' : '') +
+      (sv.endsIn !== null ? '<span class="cg-clock" title="Off sale in ' + R.durText(sv.endsIn) + '"></span>' : '') +
       '<a class="cg-name" href="' + u + '" title="' + R.esc(it.name) + '">' + R.esc(it.name) + '</a>' +
       (by ? '<div class="cg-by">By <b>' + R.esc(it.creator_name) + '</b>' + R.vb(it.creator_name) + '</div>' : '') +
-      '<div class="cg-price">' + R.priceHtml(it.price) + '</div></div>';
+      '<div class="cg-price">' + R.itemPrice(it) + '</div>' +
+      (sv.left !== null && !sv.off ? '<div class="cg-ends">Remaining: ' + sv.left.toLocaleString() + '</div>' : '') +
+      (sv.endsIn !== null && !sv.soldOut ? '<div class="cg-ends red">Off sale in ' + R.durText(sv.endsIn) + '</div>' : '') + '</div>';
   };
   var accCache = {};
   // lê os itens vestidos (modelo + textura) para o 3D
@@ -571,7 +596,7 @@
     $('#cat-q').value = st.q;
     if ($('#cg-cat option[value="' + st.c + '"]')) $('#cg-cat').value = st.c;
     $('#cg-sort').value = st.s; $('#cg-min').value = st.min; $('#cg-max').value = st.max;
-    var TITLES = { '': 'All Items', clothing: 'Clothing', accessories: 'Accessories', hat: 'Hats', hair: 'Hair', face: 'Face Accessories', neck: 'Neck Accessories', back: 'Back Accessories', shirt: 'Shirts', tshirt: 'T-Shirts', pants: 'Pants', none: 'Items' };
+    var TITLES = { '': 'All Items', collectibles: 'Collectibles', limited: 'Limited Items', unique: 'Limited Unique Items', clothing: 'Clothing', accessories: 'Accessories', hat: 'Hats', hair: 'Hair', face: 'Face Accessories', neck: 'Neck Accessories', back: 'Back Accessories', shirt: 'Shirts', tshirt: 'T-Shirts', pants: 'Pants', none: 'Items' };
     $('#cg-title').textContent = (TITLES[st.c] || 'Items') + ' on Renovu';
     $$('#cg-tree a').forEach(function (a) { a.classList.toggle('sel', a.getAttribute('data-c') === st.c); });
     $$('#cg-tree .grp').forEach(function (g) {
@@ -591,15 +616,26 @@
 
     function empty(msg, n) { $('#cg-grid').innerHTML = ''; $('#cg-count').textContent = '0 Results'; $('#cg-empty').textContent = msg || 'No items found.'; $('#cg-empty').hidden = false; }
     if (st.c === 'none') return empty();
-    var qb = client.from('ugc_items').select('id,name,price,kind,thumb,creator_name,sold,created_at,updated_at', { count: 'exact' }).not('price', 'is', null);   // Off Sale não aparece
-    if (st.q) qb = qb.ilike('name', '%' + st.q.replace(/[%_,()]/g, '') + '%');
-    if (st.c === 'clothing') qb = qb.in('kind', CLOTHES);
-    else if (st.c === 'accessories') qb = qb.in('kind', ['hat', 'hair', 'face', 'neck', 'back']);
-    else if (st.c) qb = qb.eq('kind', st.c);
-    if (st.min !== '' && isFinite(st.min)) qb = qb.gte('price', Number(st.min));
-    if (st.max !== '' && isFinite(st.max)) qb = qb.lte('price', Number(st.max));
+    var coll = ['collectibles', 'limited', 'unique'].indexOf(st.c) >= 0;
     var order = { new: ['created_at', false], plow: ['price', true], phigh: ['price', false], upd: ['updated_at', false], sold: ['sold', false] }[st.s] || ['created_at', false];
-    qb.order(order[0], { ascending: order[1] }).range((st.p - 1) * PER, st.p * PER - 1).then(function (r) {
+    function query(withLimited) {
+      var cols = 'id,name,price,kind,thumb,creator_name,sold,created_at,updated_at' + (withLimited ? ',limited,stock,sale_ends' : '');
+      var qb = client.from('ugc_items').select(cols, { count: 'exact' });
+      if (coll && withLimited) qb = st.c === 'collectibles' ? qb.neq('limited', 'none') : qb.eq('limited', st.c);      // Colecionáveis aparecem mesmo fora de venda
+      else {
+        qb = qb.not('price', 'is', null);                                                                              // Off Sale não aparece
+        if (withLimited) qb = qb.or('sale_ends.is.null,sale_ends.gt.' + new Date().toISOString());                      // passou do prazo: some
+        if (coll) qb = qb.eq('id', -1);                                                                                 // sem o SQL novo não há colecionáveis
+      }
+      if (st.q) qb = qb.ilike('name', '%' + st.q.replace(/[%_,()]/g, '') + '%');
+      if (st.c === 'clothing') qb = qb.in('kind', CLOTHES);
+      else if (st.c === 'accessories') qb = qb.in('kind', ['hat', 'hair', 'face', 'neck', 'back']);
+      else if (st.c && !coll) qb = qb.eq('kind', st.c);
+      if (st.min !== '' && isFinite(st.min)) qb = qb.gte('price', Number(st.min));
+      if (st.max !== '' && isFinite(st.max)) qb = qb.lte('price', Number(st.max));
+      return qb.order(order[0], { ascending: order[1] }).range((st.p - 1) * PER, st.p * PER - 1);
+    }
+    query(true).then(function (r0) { return r0.error ? query(false) : r0; }).then(function (r) {
       if (r.error) return empty('The catalog is not set up yet. Run supabase/ugc.sql in Supabase.');
       var rows = r.data || [], total = r.count == null ? rows.length : r.count;
       if (!rows.length) return empty();
@@ -627,7 +663,7 @@
       var back = $('#nf-back'); if (back) back.addEventListener('click', function (e) { if (history.length > 1) { e.preventDefault(); history.back(); } });
     }
     if (!id) return notFound();
-    client.from('ugc_items').select('id,name,description,kind,price,thumb,mesh,texture,creator_id,creator_name,sold,created_at,updated_at,comments_on').eq('id', id).maybeSingle().then(function (r) {
+    client.from('ugc_items').select('id,name,description,kind,price,thumb,mesh,texture,creator_id,creator_name,sold,created_at,updated_at,comments_on,limited,stock,sale_ends').eq('id', id).maybeSingle().then(function (r0) { return r0.error ? client.from('ugc_items').select('id,name,description,kind,price,thumb,mesh,texture,creator_id,creator_name,sold,created_at,updated_at,comments_on').eq('id', id).maybeSingle() : r0; }).then(function (r) {
       if (r.error || !r.data) return notFound();
       var it = r.data, viewer = null;
       try { if (m === null) history.replaceState(null, '', '/catalog/' + it.id); } catch (e) {}
@@ -642,13 +678,22 @@
       });
       $('#it-created').textContent = R.fmtDate(it.created_at); $('#it-updated').textContent = R.fmtDate(it.updated_at);
       $('#it-desc').textContent = it.description || '';
-      $('#it-price').innerHTML = R.priceHtml(it.price);
+      $('#it-price').innerHTML = R.itemPrice(it);
+      var sv = R.saleInfo(it), li = [];
+      if (it.limited === 'limited') li.push('<b>Limited</b> &ndash; once it goes off sale, it will not come back.');
+      if (it.limited === 'unique') li.push('<b>Limited Unique</b> &ndash; every copy has its own serial number.');
+      if (sv.left !== null) li.push(sv.soldOut ? 'Sold Out' : 'Remaining: <b>' + sv.left.toLocaleString() + '</b> of ' + Number(it.stock).toLocaleString());
+      if (sv.endsIn !== null) li.push('<span class="red">Off sale in <b>' + R.durText(sv.endsIn) + '</b></span>');
+      else if (sv.ended) li.push('Went off sale on ' + R.fmtDate(new Date(sv.endsAt).toISOString()));
+      $('#it-lim-info').innerHTML = li.join('<br>');
+      function addLim() { var v = $('#it-view'); if (v && !$('.it-lim', v)) v.insertAdjacentHTML('beforeend', R.limImg(it, 'it-lim')); }
+      addLim();
       function sold() { $('#it-sold').textContent = '( ' + Number(it.sold || 0).toLocaleString() + ' Sold)'; }
       sold();
 
       // 3D (arraste para girar); se o navegador não tiver WebGL, usa a miniatura
       var canvas = $('#it-canvas');
-      function fallback() { $('#it-view').innerHTML = '<img src="' + R.esc(it.thumb) + '" alt="">'; }
+      function fallback() { $('#it-view').innerHTML = '<img src="' + R.esc(it.thumb) + '" alt="">'; addLim(); }
       try {
         if (R.isCloth(it.kind)) {                         // roupa: manequim vestido
           UGC.loadImage(it.texture).then(function (img) {
@@ -673,16 +718,20 @@
 
       // comprar
       var act = $('#it-action'), err = $('#it-err');
-      function owned() { act.innerHTML = '<div class="it-own">You own this item.</div>'; }
-      client.from('inventory').select('item_id').eq('user_id', me.id).eq('item_id', it.id).maybeSingle().then(function (o) {
-        if (o.data) return owned();
+      function owned(serial) { act.innerHTML = '<div class="it-own">You own this item.' + (serial ? ' <span class="it-serial">Serial #' + serial + (it.stock ? ' of ' + Number(it.stock).toLocaleString() : '') + '</span>' : '') + '</div>'; }
+      client.from('inventory').select('item_id,serial').eq('user_id', me.id).eq('item_id', it.id).maybeSingle().then(function (o0) {
+        return o0.error ? client.from('inventory').select('item_id').eq('user_id', me.id).eq('item_id', it.id).maybeSingle() : o0;
+      }).then(function (o) {
+        if (o.data) return owned(o.data.serial);
+        if (sv.soldOut) { act.innerHTML = '<div class="it-own off">This item is sold out.</div>'; return; }
+        if (sv.ended) { act.innerHTML = '<div class="it-own off">This item is no longer on sale.</div>'; return; }
         if (it.price === null || it.price === undefined) { act.innerHTML = '<div class="it-own off">This item is off sale.</div>'; return; }
         act.innerHTML = '<button type="button" class="it-btn" id="it-buy-btn">' + (Number(it.price) === 0 ? 'Get' : 'Buy with R$') + '</button>';
         $('#it-buy-btn').addEventListener('click', function () {
           var b = $('#it-buy-btn'); b.disabled = true; err.hidden = true;
           client.rpc('buy_item', { p_item: it.id }).then(function (res) {
             if (res.error) { err.textContent = res.error.message; err.hidden = false; b.disabled = false; return; }
-            it.sold = (it.sold || 0) + 1; sold(); owned();
+            it.sold = (it.sold || 0) + 1; sold(); owned(it.limited === 'unique' ? it.sold : null);
             var left = Number(res.data); if (isFinite(left)) {
               R.me.robux = left;
               var c = $('#pop-robux'); if (c) { c.textContent = left.toLocaleString() + ' Robux'; var n = c.parentNode.querySelector('.cnt'); if (n) n.textContent = left.toLocaleString(); }
@@ -701,12 +750,14 @@
           client.rpc('item_owners', { p_item: it.id }).then(function (o) {
             var list = o.data || [];
             pane.innerHTML = list.length ? '<div class="it-owners">' + list.map(function (u) {
-              return '<a class="friend" href="' + R.userUrl(u.user_number) + '"><span class="avatar-circle mid"><img src="/assets/noob/noob-body.png" alt=""></span><span>' + R.esc(u.username) + '</span></a>';
+              return '<a class="friend" href="' + R.userUrl(u.user_number) + '"><span class="avatar-circle mid"><img src="/assets/noob/noob-body.png" alt=""></span><span>' + R.esc(u.username) + '</span>' + (u.serial ? '<small class="it-serial">#' + u.serial + '</small>' : '') + '</a>';
             }).join('') + '</div>' : '<div class="it-empty">No owners yet.</div>';
           });
           return;
         }
-        client.from('ugc_items').select('id,name,price,thumb,creator_name').not('price', 'is', null).neq('id', it.id).order('created_at', { ascending: false }).limit(8).then(function (o) {
+        client.from('ugc_items').select('id,name,price,thumb,creator_name,created_at,limited,stock,sold,sale_ends').not('price', 'is', null).neq('id', it.id).order('created_at', { ascending: false }).limit(8).then(function (o0) {
+          return o0.error ? client.from('ugc_items').select('id,name,price,thumb,creator_name,created_at').not('price', 'is', null).neq('id', it.id).order('created_at', { ascending: false }).limit(8) : o0;
+        }).then(function (o) {
           var list = o.data || [];
           pane.innerHTML = list.length ? '<div class="cg-grid cg-rec">' + list.map(function (x) { return R.tileHtml(x, true); }).join('') + '</div>' : '<div class="it-empty">No other items yet.</div>';
         });
@@ -901,6 +952,22 @@
         var fee = p === 0 ? 0 : Math.max(1, Math.floor(p * 0.3));
         $('#cfg-fee').textContent = ' ' + fee.toLocaleString(); $('#cfg-earn').textContent = ' ' + (p - fee).toLocaleString();
       }
+      // Limited / Limited Unique (só a conta Renovu, só antes da 1ª venda) e "sai de venda em X dias"
+      var hasLim = false;
+      function limOpen() {
+        var isR = /^renovu$/i.test(me.username || ''), sv = R.saleInfo(item);
+        hasLim = item.limited !== undefined;                                   // o SQL novo já foi rodado?
+        $('#cfg-sale-box').hidden = !hasLim;
+        $('#cfg-lim-box').hidden = !isR;
+        var cur = item.limited || 'none', locked = Number(item.sold || 0) > 0;
+        $$('input[name="cfg-lim"]').forEach(function (r) { r.checked = r.value === cur; r.disabled = locked; });
+        $('#cfg-stock').value = item.stock || ''; $('#cfg-stock').disabled = locked;
+        $('#cfg-stock-row').hidden = cur !== 'unique';
+        $('#cfg-lim-note').textContent = locked ? 'This item already has sales, so its collectible type is locked.' : 'Can only be changed before the first sale.';
+        $('#cfg-days').value = '';
+        $('#cfg-days-note').textContent = sv.endsIn !== null ? 'Currently ends in ' + R.durText(sv.endsIn) + '. Type a new number to change it, or 0 to remove the end date.'
+          : sv.ended ? 'The sale ended on ' + R.fmtDate(new Date(sv.endsAt).toISOString()) + '. Type a number to open it again.' : 'No end date set.';
+      }
       function close() {
         if (viewer) { try { viewer.destroy(); } catch (e) {} viewer = null; }
         item = null; show(from);
@@ -916,7 +983,9 @@
       function open(id, fromPane) {
         from = fromPane; msg('');
         show('cfg');
-        client.from('ugc_items').select('id,name,description,kind,price,thumb,mesh,texture,comments_on,genres').eq('id', id).eq('creator_id', me.id).maybeSingle().then(function (r) {
+        client.from('ugc_items').select('id,name,description,kind,price,thumb,mesh,texture,comments_on,genres,limited,stock,sale_ends,sold').eq('id', id).eq('creator_id', me.id).maybeSingle().then(function (r0) {
+          return r0.error ? client.from('ugc_items').select('id,name,description,kind,price,thumb,mesh,texture,comments_on,genres').eq('id', id).eq('creator_id', me.id).maybeSingle() : r0;
+        }).then(function (r) {
           if (r.error || !r.data) { show(from); return window.alert('Item not found.'); }
           item = r.data;
           var label = UGC.KINDS[item.kind] || 'Item', cloth = R.isCloth(item.kind);
@@ -926,6 +995,7 @@
           var sell = item.price !== null && item.price !== undefined;
           $('#cfg-sell').checked = sell; $('#cfg-price').value = sell ? item.price : ''; money();
           $('#cfg-comments').checked = !!item.comments_on;
+          limOpen();
           var g = item.genres && item.genres.length ? item.genres : ['all'];
           $('#cfg-genres').innerHTML = GENRES.map(function (n) {
             var v = n.toLowerCase();
@@ -962,21 +1032,38 @@
       $('#cfg-cancel').addEventListener('click', close);
       $('#cfg-sell').addEventListener('change', function () { if (this.checked && !$('#cfg-price').value) $('#cfg-price').value = ''; money(); if (this.checked) $('#cfg-price').focus(); });
       $('#cfg-price').addEventListener('input', money);
+      $$('input[name="cfg-lim"]').forEach(function (r) { r.addEventListener('change', function () { $('#cfg-stock-row').hidden = $('input[name="cfg-lim"]:checked').value !== 'unique'; }); });
       $('#cfg-save').addEventListener('click', function () {
         if (!item) return;
         var name = $('#cfg-name').value, np = UGC.nameProblem(name);
         if (np) return msg('Name: ' + np + '.', true);
         var sell = $('#cfg-sell').checked, raw = $('#cfg-price').value, price = sell && raw !== '' ? Number(raw) : null;
         if (price !== null) { var pp = UGC.priceProblem(raw); if (pp) return msg('Price: ' + pp + '.', true); }
+        var limV = null, stockV = null, daysV = null;
+        if (hasLim) {
+          if (!$('#cfg-lim-box').hidden && !$('input[name="cfg-lim"]').disabled) {
+            limV = $('input[name="cfg-lim"]:checked').value; stockV = limV === 'unique' ? Number($('#cfg-stock').value) : null;
+            if (limV === 'unique' && !(stockV >= 1 && stockV <= 1000000 && Math.floor(stockV) === stockV)) return msg('Copies: whole number from 1 to 1,000,000.', true);
+          }
+          var dr = $('#cfg-days').value.trim();
+          if (dr !== '') { daysV = Number(dr); if (!(daysV >= 0 && daysV <= 3650 && Math.floor(daysV) === daysV)) return msg('Off sale after: whole number of days from 1 to 3650 (0 removes the date).', true); }
+        }
         var b = $('#cfg-save'); b.disabled = true; msg('Saving…');
         client.rpc('update_ugc', {
           p_id: item.id, p_name: name.trim(), p_description: $('#cfg-desc').value.trim(), p_price: price,
           p_comments: $('#cfg-comments').checked, p_genres: genres(), p_script: scriptLoaded ? $('#cfg-script').value : null
         }).then(function (r) {
+          if (r.error) return r;
+          if (!hasLim || (limV === null && daysV === null)) return r;
+          return client.rpc('set_sale_options', { p_id: item.id, p_limited: limV, p_stock: stockV, p_days: daysV });
+        }).then(function (r) {
           b.disabled = false;
           if (r.error) return msg(r.error.message, true);
           msg(price === null ? 'Saved. No price set, so this item is Off Sale.' : 'Saved.');
           item.price = price;
+          if (limV !== null) { item.limited = limV; item.stock = stockV; }
+          if (daysV !== null) { item.sale_ends = daysV === 0 ? null : new Date(Date.now() + daysV * 864e5).toISOString(); }
+          limOpen();
         });
       });
       return { open: open };

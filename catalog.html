@@ -20,7 +20,7 @@
       <select name="c" id="cg-cat" aria-label="Category">
         <option value="">All Items</option><option value="hat">Hats</option><option value="hair">Hair</option>
         <option value="face">Face</option><option value="neck">Neck</option><option value="back">Back</option>
-        <option value="clothing">Clothing</option><option value="shirt">Shirts</option><option value="tshirt">T-Shirts</option><option value="pants">Pants</option>
+        <option value="collectibles">Collectibles</option><option value="clothing">Clothing</option><option value="shirt">Shirts</option><option value="tshirt">T-Shirts</option><option value="pants">Pants</option>
       </select>
       <button type="submit" aria-label="Search"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="#393b3d" stroke-width="2"/><path d="M12.2 12.2 18 18" stroke="#393b3d" stroke-width="2.2" stroke-linecap="round"/></svg></button>
     </form>
@@ -30,6 +30,8 @@
       <h3 class="cg-cat-h">Category</h3>
       <ul class="cg-tree" id="cg-tree">
         <li><a href="/catalog" data-c="" class="top">View All Items</a></li>
+        <li class="grp"><a href="/catalog?c=collectibles" data-c="collectibles" class="top">Collectibles</a><button type="button" class="pm" aria-label="Show Collectibles"></button>
+          <ul><li><a href="/catalog?c=collectibles" data-c="collectibles">All Collectibles</a></li><li><a href="/catalog?c=limited" data-c="limited">Limited</a></li><li><a href="/catalog?c=unique" data-c="unique">Limited Unique</a></li></ul></li>
         <li class="grp"><a href="/catalog?c=clothing" data-c="clothing" class="top">Clothing</a><button type="button" class="pm" aria-label="Show Clothing"></button>
           <ul><li><a href="/catalog?c=clothing" data-c="clothing">All Clothing</a></li><li><a href="/catalog?c=shirt" data-c="shirt">Shirts</a></li><li><a href="/catalog?c=tshirt" data-c="tshirt">T-Shirts</a></li><li><a href="/catalog?c=pants" data-c="pants">Pants</a></li></ul></li>
         <li class="grp"><a href="/catalog?c=accessories" data-c="accessories" class="top">Accessories</a><button type="button" class="pm" aria-label="Show Accessories"></button>
