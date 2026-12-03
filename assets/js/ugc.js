@@ -555,6 +555,27 @@
     return (mesh._or = { key: key, kind: kind, p: rotated(mesh.p, R), n: rotated(mesh.n, R), S: S, R: R, notes: notes });
   }
 
+
+  /* --------- reconhece o tipo do item pela forma do modelo (só sugere quando tem certeza) --------- */
+  // Anel oco e fino = pescoço; placa fina e larga e baixa = rosto; placa fina e larga e alta = costas. Formato "gordinho" (chapéu/cabelo): sem palpite.
+  function guessKind(mesh) {
+    try {
+      var S = sampleSurface(mesh, 3000), n = S.length / 3, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], i, k;
+      for (i = 0; i < n; i++) for (k = 0; k < 3; k++) { var v = S[i * 3 + k]; if (v < lo[k]) lo[k] = v; if (v > hi[k]) hi[k] = v; }
+      var ext = [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]], ord = [0, 1, 2].sort(function (a, b) { return ext[b] - ext[a]; });
+      var A = ext[ord[0]], B = ext[ord[1]], C = ext[ord[2]];
+      if (!(A > 1e-9)) return null;
+      var flat = C / A, asp = B / A;
+      if (flat > 0.32) return null;
+      var ax = ord[0], bx = ord[1], cx = ord[2], mu = (lo[ax] + hi[ax]) / 2, mv = (lo[bx] + hi[bx]) / 2, inner = 0;
+      for (i = 0; i < n; i++) { var du = (S[i * 3 + ax] - mu) / (A / 2), dv = (S[i * 3 + bx] - mv) / ((B || A) / 2); if (du * du + dv * dv < 0.3) inner++; }
+      if (asp > 0.8 && inner / n < 0.04) return 'neck';
+      if (asp <= 0.52) return 'face';
+      if (asp > 0.52 && flat < 0.2 && inner / n > 0.04) return 'back';
+      return null;
+    } catch (e) { return null; }
+  }
+
   /* ------------------- ajuste automático no personagem ---------------- */
   // Saída: dados prontos no espaço do noob (x = profundidade com o rosto em -x, y = altura, z = lado).
   // Tamanho: pela largura da copa (mediana das fatias, ignora aba e enfeites). Posição: centro da copa
@@ -727,7 +748,7 @@
         X = rot[0] * px + rot[4] * py + rot[8] * pz; Y = rot[1] * px + rot[5] * py + rot[9] * pz;
         if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y;
       }
-      var ox = (x0 + x1) / 2, oy = (y0 + y1) / 2, t = Math.tan(fov / 2), need = 0, M = 1.1;
+      var ox = (x0 + x1) / 2, oy = (y0 + y1) / 2, t = Math.tan(fov / 2), need = 0, M = 1.5;
       for (q = 0; q < v.length; q += 8) {
         var qx = v[q] - ctr[0], qy = v[q + 1] - ctr[1], qz = v[q + 2] - ctr[2];
         X = rot[0] * qx + rot[4] * qy + rot[8] * qz; Y = rot[1] * qx + rot[5] * qy + rot[9] * qz; Z = rot[2] * qx + rot[6] * qy + rot[10] * qz;
@@ -814,7 +835,7 @@
     LIMITS: LIMITS, KINDS: KINDS, THUMB: THUMB,
     loadModelFile: loadModelFile, loadImage: loadImage, readFile: readFile,
     fixTexture: fixTexture, rawTexture: rawTexture, uvPreview: uvPreview, textureToDataURL: textureToDataURL,
-    fit: fit, orient: orient, ADJ0: ADJ0, adjusted: adjusted, pack: pack, unpack: unpack, CLOTH: CLOTH, normalizeCloth: normalizeCloth, clothThumb: clothThumb, parsePrice: parsePrice,
+    fit: fit, orient: orient, guessKind: guessKind, ADJ0: ADJ0, adjusted: adjusted, pack: pack, unpack: unpack, CLOTH: CLOTH, normalizeCloth: normalizeCloth, clothThumb: clothThumb, parsePrice: parsePrice,
     createItemView: createItemView, thumb: thumb,
     nameProblem: nameProblem, priceProblem: priceProblem,
     parseOBJ: parseOBJ

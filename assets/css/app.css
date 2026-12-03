@@ -1344,3 +1344,39 @@ body.dark .av-items { background: transparent; }
 body.dark .av-it { background: #232527; box-shadow: 0 1px 3px rgba(0,0,0,.6); }
 body.dark .av-it span { color: #b8bbbe; }
 body.dark .av-it.on, body.dark .av-it.on:hover { box-shadow: 0 0 0 2px #02b757; }
+
+/* ===== Menu lateral fixo no computador (2017/2018): 160px, branco, ícones menores, botão Upgrade Now e Events ===== */
+.s-events { margin-top: 18px; }
+.s-events h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: #393b3d; }
+.s-events .s-ev { display: block; background: #f2f2f2; border: 1px solid #e3e3e3; padding: 8px; text-align: center; }
+.s-events .s-ev img { display: block; width: 100%; height: auto; max-height: 56px; object-fit: contain; }
+body.dark .s-events h4 { color: #e6e6e6; } body.dark .s-events .s-ev { background: #2b2d2f; border-color: #393b3d; }
+@media (min-width: 1100px) {
+  body { position: relative; }
+  body.side-pin { padding-left: 160px; }
+  body.side-pin .topbar, body.side-pin .site-banner { margin-left: -160px; }
+  body.side-pin .sidebar-backdrop { display: none; }
+  body.side-pin .sidebar { display: block; position: absolute; left: 0; bottom: 0; width: 160px; padding: 10px 12px 16px; box-shadow: none; border-right: 1px solid #d6d6d6; z-index: 20; box-sizing: border-box; }
+  body.side-pin .sidebar .s-name { font-size: 15px; font-weight: 600; padding: 2px 0 8px; margin-bottom: 6px; }
+  body.side-pin .sidebar a.s-link { height: 34px; font-size: 14px; gap: 9px; }
+  body.side-pin .sidebar a.s-link svg { width: 22px; height: 22px; stroke-width: 1.7; }
+  body.side-pin .sidebar .btn-blue { height: 32px; line-height: 32px; font-size: 14px; margin-top: 12px; }
+}
+body.dark .sidebar { border-right-color: #393b3d; }
+/* o rodapé pinta o resto da tela de branco (sem faixa cinza embaixo nas páginas curtas) */
+/* rodapé sempre no fim da tela (sem faixa de fundo embaixo nas páginas curtas) */
+body { display: flex; flex-direction: column; }
+body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
+body > .rbx-footer { margin-top: 30px; flex: none; }
+/* Home 2018: avatar menor, títulos de seção mais discretos */
+.avatar-circle.big { width: 132px; height: 132px; }
+.hello .title { font-size: 30px; }
+.section-head h2 { font-size: 20px; font-weight: 400; }
+
+/* celular: Avatar Editor sem rolagem lateral */
+@media (max-width: 760px) {
+  .av-layout { align-items: stretch; }
+  .av-right, .av-left { width: 100%; min-width: 0; }
+  .av-tabs { overflow-x: auto; }
+  .av-tabs button { flex: 1 0 auto; padding: 0 10px; font-size: 13px; }
+}

@@ -163,6 +163,7 @@
         link('/forums', 'forums', 'Forums') +
         link('/donate', 'donate', 'Donate') +
         '<a class="btn-blue" href="/upgrade">Upgrade Now</a>' +
+        '<div class="s-events"><h4>Events</h4><a href="/home" class="s-ev"><img src="/renovu-logo.png" alt="Renovu"></a></div>' +
       '</aside>';
 
     var mount = $('#shell');
@@ -173,7 +174,22 @@
     }
 
     var body = document.body;
-    $('#btn-menu').addEventListener('click', function () { body.classList.toggle('menu-open'); });
+    // computador largo: menu lateral fixo e aberto (como em 2017/2018); o botão ☰ recolhe e lembra a escolha. Telas pequenas: menu por cima.
+    var wide = window.matchMedia ? window.matchMedia('(min-width: 1100px)') : { matches: false };
+    function pinned() { var v = null; try { v = localStorage.getItem('renovu_side'); } catch (e) {} return wide.matches && v !== '0'; }
+    function placeSide() {
+      var sb = $('#sidebar'), bn = $('#site-banner'), top = 42;
+      if (bn) { var r = bn.getBoundingClientRect(); top = Math.round(r.bottom + (window.pageYOffset || 0)); }
+      sb.style.top = body.classList.contains('side-pin') ? top + 'px' : '';
+    }
+    function applyPin() { body.classList.toggle('side-pin', pinned()); if (body.classList.contains('side-pin')) body.classList.remove('menu-open'); placeSide(); }
+    applyPin(); R.placeSide = placeSide;
+    if (wide.addListener) wide.addListener(applyPin);
+    window.addEventListener('resize', placeSide);
+    $('#btn-menu').addEventListener('click', function () {
+      if (wide.matches) { var on = !body.classList.contains('side-pin'); try { localStorage.setItem('renovu_side', on ? '1' : '0'); } catch (e) {} applyPin(); }
+      else body.classList.toggle('menu-open');
+    });
     $('#menu-backdrop').addEventListener('click', function () { body.classList.remove('menu-open'); });
 
     var gear = $('#btn-gear'), gmenu = $('#gear-menu');
@@ -243,8 +259,8 @@
     if (BANNER && !seen && $('#shell')) {
       var b = document.createElement('div'); b.className = 'site-banner'; b.id = 'site-banner';
       b.innerHTML = '<span>' + R.esc(BANNER) + '</span><button type="button" aria-label="Close">&times;</button>';
-      $('#shell').appendChild(b);
-      b.querySelector('button').addEventListener('click', function () { b.remove(); try { localStorage.setItem('renovu_banner', BANNER); } catch (e) {} });
+      $('#shell').appendChild(b); if (R.placeSide) R.placeSide();
+      b.querySelector('button').addEventListener('click', function () { b.remove(); try { localStorage.setItem('renovu_banner', BANNER); } catch (e) {} if (R.placeSide) R.placeSide(); });
     }
     // rodapé
     var f = document.createElement('footer'); f.className = 'rbx-footer';
@@ -702,7 +718,7 @@
   };
 
   pages.develop = function (me) {
-    $$('[data-me-name]').forEach(function (n) { n.textContent = me.username; if (R.isVerified(me.username) && !n.nextElementSibling) n.insertAdjacentHTML('afterend', R.vb(me.username)); });
+    $$('[data-me-name]').forEach(function (n) { n.textContent = me.username; });
     var isRenovu = /^renovu$/i.test(me.username || '');   // UGC 3D: só a conta Renovu (o banco também só aceita ela). Roupas: todos.
     if (isRenovu && window.UGC) $('#dev-ugc-link').hidden = false;
     var started = {}, creator = null, ugc = null, cfg = null, layout = $('.dev-layout');
@@ -1083,7 +1099,15 @@
       });
     });
 
-    $('#ugc-kind').addEventListener('change', function () { st.kind = this.value; setView(); refresh(); });
+    $('#ugc-kind').addEventListener('change', function () { st.kind = this.value; $('#ugc-kind-hint').hidden = true; setView(); refresh(); });
+    // a plataforma olha a forma do modelo e sugere o tipo certo (o ângulo da foto e o encaixe dependem dele)
+    function hintKind(mesh) {
+      var h = $('#ugc-kind-hint'); h.hidden = true;
+      var g = mesh && UGC.guessKind(mesh);
+      if (!g || g === st.kind) return;
+      h.innerHTML = 'This model looks like a <b>' + R.esc(UGC.KINDS[g] || g) + '</b>. <a href="#" id="ugc-kind-use">Use it</a>'; h.hidden = false;
+      $('#ugc-kind-use').addEventListener('click', function (e) { e.preventDefault(); $('#ugc-kind').value = g; st.kind = g; h.hidden = true; setView(); refresh(); });
+    }
     $('#ugc-name').addEventListener('input', renderCriteria);
     $('#ugc-price').addEventListener('input', renderCriteria);
 
@@ -1093,10 +1117,10 @@
     $('#ugc-model').addEventListener('change', function () {
       var f = this.files && this.files[0]; st.mesh = null; st.embedded = null; st.fixed = null; st.uvOps = []; $('#ugc-fixlog').hidden = true; adjReset();
       if (st.imgEmb) { st.img = null; st.imgEmb = false; $('#ugc-tex-info').textContent = ''; }
-      $('#ugc-model-info').textContent = '';
+      $('#ugc-model-info').textContent = ''; $('#ugc-kind-hint').hidden = true;
       if (!f) return refresh();
       UGC.loadModelFile(f).then(function (r) {
-        st.mesh = r.mesh; st.embedded = r.embedded;
+        st.mesh = r.mesh; st.embedded = r.embedded; hintKind(r.mesh);
         $('#ugc-model-info').textContent = f.name + ' – ' + (r.mesh.i.length / 3).toLocaleString() + ' triangles';
         setMsg('');
         if (r.embedded && !st.img) { st.imgEmb = true; return useEmbedded(); }
