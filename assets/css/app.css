@@ -1548,3 +1548,29 @@ body.dark .av-menu { background: var(--d-panel); } body.dark .av-mrow a { color:
 body.dark .cg-search select { background-color: #232527; color: #e6e6e6; border-left: 1px solid #4a4d50; }
 .cg-top h1 { font-weight: 600; font-size: 40px; color: #191919; }
 body.dark .cg-top h1 { color: #f2f2f2; }
+
+/* ===== Ícones e busca fiéis ao 2017/2018 ===== */
+.topbar svg { stroke-width: 1.7; }
+.topbar .hamburger svg { stroke-width: 1.9; }
+/* lupa DENTRO da caixa de busca (sem botão separado) */
+.search { position: relative; }
+.search input { border: 1px solid #bdbebe; border-radius: 2px; padding: 0 36px 0 9px; height: 28px; font-size: 15px; }
+.search button { position: absolute; right: 0; top: 0; width: 34px; height: 28px; border: 0; background: transparent; color: #393b3d; }
+.search button svg { width: 19px; height: 19px; stroke-width: 2; }
+body.dark .search input { background: #232527; color: #e6e6e6; border-color: #4a4d50; } body.dark .search button { color: #d0d0d0; }
+/* Catalog: lupa grande à direita, sem borda de botão */
+.cg-search button svg { width: 26px; height: 26px; }
+/* Menu lateral: letra e ícones maiores, como no 2018 */
+.sidebar a.s-link svg { width: 28px; height: 28px; stroke-width: 1.8; }
+.sidebar a.s-link { font-size: 16px; color: #191919; }
+.sidebar .s-name { font-size: 17px; font-weight: 400; }
+@media (min-width: 1100px) {
+  body.side-pin { padding-left: 172px; }
+  body.side-pin .topbar, body.side-pin .site-banner { margin-left: -172px; }
+  body.side-pin .sidebar { width: 172px; padding: 10px 12px 16px; }
+  body.side-pin .sidebar .s-name { font-size: 17px; font-weight: 400; padding: 2px 0 8px; }
+  body.side-pin .sidebar a.s-link { height: 34px; font-size: 16px; gap: 9px; }
+  body.side-pin .sidebar a.s-link svg { width: 27px; height: 27px; stroke-width: 1.8; }
+}
+.cg-search button svg { stroke: none; } .cg-search button svg * { stroke: #191919; }
+body.dark .cg-search button svg * { stroke: #ddd; }
