@@ -1574,3 +1574,7 @@ body.dark .search input { background: #232527; color: #e6e6e6; border-color: #4a
 }
 .cg-search button svg { stroke: none; } .cg-search button svg * { stroke: #191919; }
 body.dark .cg-search button svg * { stroke: #ddd; }
+
+/* ícones do menu lateral agora são preenchidos (vetorizados do original): sem contorno extra */
+.sidebar a.s-link svg { stroke: none; fill: currentColor; width: 26px; height: 26px; }
+body.side-pin .sidebar a.s-link svg { width: 26px; height: 26px; }
