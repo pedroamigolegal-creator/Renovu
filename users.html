@@ -36,7 +36,7 @@
     </div>
   </div>
   <div class="pf-gap"></div>
-  <div class="ptabs"><button class="active" data-tab="about" type="button">About</button><button data-tab="creations" type="button">Creations</button><a class="ptab-a" id="p-inv" href="/inventory">Inventory</a></div>
+  <div class="ptabs"><button class="active" data-tab="about" type="button">About</button><button data-tab="creations" type="button">Creations</button></div>
   <div id="tab-about">
     <h3 class="pbar">About</h3>
     <div class="pbar-wrap">
@@ -54,12 +54,19 @@
     </div>
     <h3 class="pbar pf-section" id="p-friends-title"><span>Friends (0)</span><a class="btn-see" id="p-seeall" href="#">See All</a></h3>
     <div class="pf-friends" id="p-friends"><span class="rbx-load"><img class="rbx-spin" src="/assets/img/loading.gif" width="56" height="16" alt="Loading..."></span></div>
-    <h3 class="pbar pf-section">Collections</h3>
-    <div class="pf-empty"></div>
+    <h3 class="pbar pf-section"><span>Collections</span><a class="btn-see" id="p-inv" href="/inventory">Inventory</a></h3>
+    <div class="pf-coll" id="p-coll"></div>
+    <h3 class="pbar pf-section"><span>Favorite Games</span><a class="btn-see" href="/games">Favorites</a></h3>
+    <div class="pf-fav">User has no favourited games.</div>
+    <h3 class="pbar pf-section"><span>Badges</span><a class="btn-see" href="#" id="p-badges">See All</a></h3>
+    <div class="pf-badges"></div>
+    <h3 class="pbar pf-section"><span>Statistics</span></h3>
     <div class="pf-dates">
       <div><b>Join Date</b><span id="p-join">-</span></div>
-      <div><b>Last Online</b><span id="p-last">-</span></div>
+      <div><b>Place Visits</b><span>0</span></div>
+      <div><b>Forum Posts</b><span>0</span></div>
     </div>
+    <span id="p-last" hidden></span>
   </div>
   <div id="tab-creations" hidden>
     <h3 class="pbar">Creations</h3>

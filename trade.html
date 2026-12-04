@@ -10,22 +10,18 @@
 <link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/app.css">
 </head>
-<body data-page="trade">
+<body data-page="trade" class="bg-white">
 <div id="shell"></div>
-<main class="page">
-  <h1 class="p17-title">Trade</h1>
-  <div class="dev-layout">
-    <nav class="dev-menu" id="tr-menu">
-      <a href="#" class="active" data-pane="inbound">Inbound</a>
-      <a href="#" data-pane="outbound">Outbound</a>
-      <a href="#" data-pane="completed">Completed</a>
-      <a href="#" data-pane="inactive">Inactive</a>
-    </nav>
-    <div class="dev-main">
-      <h2 id="tr-h">Inbound Trades</h2>
-      <div class="p17-note">Trades let two people swap items.</div>
-      <div class="empty-plain" id="tr-empty">You have no inbound trades.</div>
+<main class="page tr-page">
+  <div class="tr-wrap">
+    <div class="tr-left">
+      <div class="tr-head"><h1>Trades</h1>
+        <select id="tr-type" aria-label="Trade type"><option value="inbound">Inbound</option><option value="outbound">Outbound</option><option value="completed">Completed</option><option value="inactive">Inactive</option></select></div>
+      <a class="tr-how" href="#" id="tr-how">How do I trade?</a>
+      <div class="tr-how-text" id="tr-how-text" hidden>Trading lets two people swap items. Open a person's profile, go to their Inventory and pick Trade. Trading will be turned on in a future update.</div>
+      <div class="tr-list" id="tr-list"><p id="tr-empty">No trades found.</p></div>
     </div>
+    <div class="tr-right"><h1>Trade Details</h1><p class="tr-sel">Select a trade type.</p></div>
   </div>
 </main>
 

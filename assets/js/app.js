@@ -130,7 +130,8 @@
           '</form>' +
           '<div class="topbar-right">' +
             '<span class="who">' + uname + ': <small>' + R.ageLabel(me.birthday) + '</small></span>' +
-            '<a class="icon-btn" href="/messages" title="Messages" aria-label="Messages">' + svg('messages') + '<span class="badge" id="msg-badge" hidden></span></a>' +
+            '<span class="pop-wrap notif-wrap"><button type="button" class="icon-btn" id="btn-notif" title="Notifications" aria-label="Notifications" aria-haspopup="true">' + svg('messages') + '<span class="badge" id="msg-badge" hidden></span></button>' +
+              '<div class="notif" id="notif" hidden><div class="notif-h"><b>Notifications</b><span><button type="button" id="notif-read">Mark all as read</button><a href="/settings">Settings</a></span></div><div class="notif-list" id="notif-list"></div></div></span>' +
             '<span class="pop-wrap"><button type="button" class="icon-btn" id="btn-robux" aria-label="Robux" aria-haspopup="true">' + svg('robux') + '</button>' +
               '<div class="pop" id="pop-robux" role="status" hidden>' + Number(me.robux || 0).toLocaleString() + ' Robux</div><span class="cnt">' + Number(me.robux || 0).toLocaleString() + '</span></span>' +
             '<span class="pop-wrap" id="wrap-tix"' + (showTix(me) ? '' : ' hidden') + '><button type="button" class="icon-btn" id="btn-tix" aria-label="Tix" aria-haspopup="true">' + svg('tix') + '</button>' +
@@ -271,11 +272,42 @@
       var n = (r.data || []).length, a = $('.sidebar a[href="/friends"]');
       if (n && a) { var i = document.createElement('i'); i.className = 's-badge'; i.textContent = n > 99 ? '99+' : n; a.appendChild(i); }
     }, function () {});
+    // Notificações: pedidos de amizade recebidos e pedidos seus que foram aceitos
+    (function () {
+      var KEY = 'renovu_notif_read', box = $('#notif'), list = $('#notif-list'), items = null;
+      function readAt() { try { return Number(localStorage.getItem(KEY) || 0); } catch (e) { return 0; } }
+      function short(t) { var m = Math.floor((Date.now() - t) / 60000); if (m < 1) return 'now'; if (m < 60) return m + 'm'; var h = Math.floor(m / 60); if (h < 24) return h + 'h'; return Math.floor(h / 24) + 'd'; }
+      function unread() { var r = readAt(); return (items || []).filter(function (x) { return x.t > r; }).length; }
+      function badge() { var n = unread(), b = $('#msg-badge'); if (!b) return; b.hidden = !n; b.textContent = n > 9 ? '9+' : n; }
+      function paint() {
+        if (items === null) { list.innerHTML = '<div class="notif-empty">' + R.spin() + '</div>'; return; }
+        var r = readAt();
+        list.innerHTML = items.length ? items.map(function (x) {
+          return '<a class="notif-i" href="' + x.href + '"><img class="notif-av" src="/assets/noob/noob-head.png" alt=""><span class="notif-t">' + x.text + '<small>' + short(x.t) + '</small></span>' + (x.t > r ? '<i class="notif-dot"></i>' : '') + '</a>';
+        }).join('') : '<div class="notif-empty">You have no notifications.</div>';
+      }
+      client.from('friendships').select('requester,addressee,status,created_at').or('addressee.eq.' + me.id + ',requester.eq.' + me.id).order('created_at', { ascending: false }).limit(30).then(function (r) {
+        var rows = (r.data || []).filter(function (f) { return (f.addressee === me.id && f.status === 'pending') || (f.requester === me.id && f.status === 'accepted'); });
+        var ids = rows.map(function (f) { return f.requester === me.id ? f.addressee : f.requester; });
+        return (ids.length ? client.from('profiles').select('id,username,user_number').in('id', ids) : Promise.resolve({ data: [] })).then(function (pr) {
+          var by = {}; (pr.data || []).forEach(function (p) { by[p.id] = p; });
+          items = rows.map(function (f) {
+            var o = by[f.requester === me.id ? f.addressee : f.requester]; if (!o) return null;
+            return { t: new Date(f.created_at).getTime() || 0, href: f.status === 'pending' ? '/friends' : '/users/' + o.user_number, text: '<b>' + R.esc(o.username) + '</b> ' + (f.status === 'pending' ? 'sent you a friend request.' : 'accepted your friend request.') };
+          }).filter(Boolean); badge(); if (!box.hidden) paint();
+        });
+      }).then(null, function () { items = []; });
+      $('#btn-notif').addEventListener('click', function (e) { e.stopPropagation(); box.hidden = !box.hidden; if (!box.hidden) paint(); });
+      $('#notif-read').addEventListener('click', function (e) { e.stopPropagation(); try { localStorage.setItem(KEY, String(Date.now())); } catch (x) {} badge(); paint(); });
+      box.addEventListener('click', function (e) { e.stopPropagation(); });
+      document.addEventListener('click', function () { box.hidden = true; });
+    })();
     // Chat (visual: lista de amigos; conversa ainda não abre)
     var c = document.createElement('div'); c.className = 'chat-dock'; c.id = 'chat-dock';
     c.innerHTML = '<div class="chat-panel" id="chat-panel" hidden>' +
-        '<div class="chat-head"><b>Chat &amp; Party</b><button type="button" id="chat-x" aria-label="Close">&times;</button></div>' +
-        '<div class="chat-search"><input type="text" id="chat-q" placeholder="Search for friends" autocomplete="off" aria-label="Search friends"></div>' +
+        '<div class="chat-head"><button type="button" class="chat-title" id="chat-x" aria-label="Close chat">Chat</button><span class="chat-icons"><button type="button" aria-label="Friends" title="Friends"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="8.5" cy="8" r="3.2" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M2.5 19c0-3.4 2.7-5.5 6-5.5s6 2.1 6 5.5" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="16.5" cy="9" r="2.5" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M16.5 13.5c2.6 0 5 1.5 5 4.5" fill="none" stroke="#fff" stroke-width="1.5"/></svg></button><button type="button" aria-label="Chat groups" title="Chat groups"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="9" cy="8" r="3.4" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M2.5 19.5c0-3.6 2.8-5.8 6.5-5.8s6.5 2.2 6.5 5.8" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="18" cy="6" r="3" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M18 4.6v2.8M16.6 6h2.8" stroke="#fff" stroke-width="1.4"/></svg></button></span></div>' +
+        '<div class="chat-search"><input type="text" id="chat-q" placeholder="Search" autocomplete="off" aria-label="Search"></div>' +
+        '<div class="chat-newgrp"><button type="button" id="chat-new">Create Chat Group</button></div>' +
         '<div class="chat-list" id="chat-list"></div><div class="chat-note" id="chat-note" hidden>Chat is not open yet. We will let you know when it is.</div>' +
       '</div><button type="button" class="chat-tab" id="chat-tab">Chat</button>';
     body.appendChild(c);
@@ -283,7 +315,7 @@
     function paint() {
       var q = ($('#chat-q').value || '').toLowerCase(), list = (friends || []).filter(function (f) { return !q || f.username.toLowerCase().indexOf(q) >= 0; });
       $('#chat-list').innerHTML = friends === null ? '<div class="chat-empty">' + R.spin() + '</div>' : list.length
-        ? list.map(function (f) { return '<button type="button" class="chat-f"><i class="dot' + (R.isOnline(f.last_online) ? ' on' : '') + '"></i>' + R.esc(f.username) + '</button>'; }).join('')
+        ? list.map(function (f) { return '<button type="button" class="chat-f"><img class="chat-av" src="/assets/noob/noob-head.png" alt=""><span class="chat-n">' + R.esc(f.username) + '</span>' + (R.isOnline(f.last_online) ? '<i class="dot on"></i>' : '') + '</button>'; }).join('')
         : '<div class="chat-empty">' + (friends.length ? 'No friends found.' : 'You have no friends yet.') + '</div>';
     }
     function open(v) {
@@ -299,6 +331,7 @@
     $('#chat-tab').addEventListener('click', function () { open(true); });
     $('#chat-x').addEventListener('click', function () { open(false); });
     $('#chat-q').addEventListener('input', paint);
+    $('#chat-new').addEventListener('click', function () { $('#chat-note').hidden = false; });
     $('#chat-list').addEventListener('click', function (e) { if (e.target.closest('.chat-f')) { var n = $('#chat-note'); n.hidden = false; } });
   }
 
@@ -433,8 +466,7 @@
   R.tileHtml = function (it, by) {
     var u = R.itemUrl(it.id), fresh = it.created_at && (Date.now() - new Date(it.created_at).getTime()) < 7 * 864e5, sv = R.saleInfo(it);
     return '<div class="cg-item"><a class="cg-thumb" href="' + u + '"><img class="cg-img" src="' + R.esc(it.thumb) + '" alt="" loading="lazy">' + R.limImg(it, 'cg-lim') + '</a>' +
-      (fresh ? '<span class="cg-new" aria-hidden="true"><i>NEW</i></span>' : '') +
-      (sv.endsIn !== null ? '<span class="cg-clock" title="Off sale in ' + R.durText(sv.endsIn) + '"></span>' : '') +
+      ((fresh || sv.endsIn !== null) ? '<span class="cg-badges">' + (fresh ? '<span class="cg-new" aria-hidden="true">New</span>' : '') + (sv.endsIn !== null ? '<span class="cg-clock" title="Off sale in ' + R.durText(sv.endsIn) + '"></span>' : '') + '</span>' : '') +
       '<a class="cg-name" href="' + u + '" title="' + R.esc(it.name) + '">' + R.esc(it.name) + '</a>' +
       (by ? '<div class="cg-by">By <b>' + R.esc(it.creator_name) + '</b>' + R.vb(it.creator_name) + '</div>' : '') +
       '<div class="cg-price">' + R.itemPrice(it) + '</div>' +
@@ -1355,6 +1387,17 @@
       $('#p-last').textContent = lo ? timeAgo(lo) : 'Unknown';
       if (lo) $('#p-last').title = lo.toLocaleString('en-US');
       $('#p-seeall').href = '/friends';
+      $('#p-badges').addEventListener('click', function (e) { e.preventDefault(); });
+      (function () {                                           // Collections: até 6 itens (Limited primeiro)
+        function q(cols) { return client.from('inventory').select('item_id,ugc_items(' + cols + ')').eq('user_id', p.id); }
+        q('id,name,thumb,limited,stock').then(function (r0) { return r0.error ? q('id,name,thumb') : r0; }).then(function (r) {
+          var rows = (r.data || []).map(function (x) { return x.ugc_items; }).filter(Boolean);
+          rows.sort(function (a, b) { return (b.limited && b.limited !== 'none' ? 1 : 0) - (a.limited && a.limited !== 'none' ? 1 : 0) || b.id - a.id; });
+          $('#p-coll').innerHTML = rows.slice(0, 6).map(function (it) {
+            return '<a class="pf-ci" href="' + R.itemUrl(it.id) + '"><span class="pf-cth"><img src="' + R.esc(it.thumb) + '" alt="">' + R.limImg(it, 'cg-lim') + '</span><span class="pf-cn">' + R.esc(it.name) + '</span></a>';
+          }).join('');
+        }, function () {});
+      })();
       if (!mine) friendButton(p);
 
       /* menu "..." */
@@ -1515,7 +1558,7 @@
   };
 
   pages.avatar = function (me) {
-    var worn = R.wornIds(me).slice(), bc = R.wornIds(me).bc ? Object.assign({}, R.wornIds(me).bc) : {}, inv = [], tab = 'Recent', bcPart = 'all';
+    var worn = R.wornIds(me).slice(), bc = R.wornIds(me).bc ? Object.assign({}, R.wornIds(me).bc) : {}, inv = [], tab = 'Recent', subk = null, bcPart = 'all';
     var ctl = R.mountViewer($('#av-preview'), $('#av-3d'), function () { return R.loadWorn(spec()); });
     function spec() { var a = worn.slice(); a.bc = R.cleanBC(bc); return a; }
     function still() { R.dressImg($('#av-img'), spec(), 'full'); }
@@ -1560,7 +1603,7 @@
 
     function draw() {
       if (tab === 'Body') return drawBody();
-      var box = $('#av-items'), list = inv.filter(function (x) { return tab === 'Recent' || (tab === 'Clothing' ? R.isCloth(x.kind) : tab === 'Accessories' && !R.isCloth(x.kind)); });
+      var box = $('#av-items'), list = inv.filter(function (x) { return tab === 'Recent' || (tab === 'Clothing' && (!subk || x.kind === subk)); });
       if (!list.length) { box.innerHTML = '<p>You don\'t have any items yet.</p>'; return; }
       box.innerHTML = '<div class="av-grid">' + list.map(function (x) {
         var on = worn.indexOf(x.id) >= 0;
@@ -1590,15 +1633,23 @@
       draw();
     });
 
+    var KN = { hat: 'Hat', hair: 'Hair', face: 'Face', neck: 'Neck', shoulders: 'Shoulders', front: 'Front', back: 'Back', waist: 'Waist', shirt: 'Shirts', pants: 'Pants', tshirt: 'T-Shirts', gear: 'Gear' };
+    function crumb() { $('#av-crumb').textContent = tab === 'Body' ? 'Body > Skin Tone' : tab === 'Clothing' && subk ? 'Clothing > ' + KN[subk] : tab + ' > All'; }
+    var menu = $('#av-menu');
     $$('.av-tabs button').forEach(function (b) {
-      b.addEventListener('click', function () {
+      b.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var t = b.getAttribute('data-t');
+        if (t === 'Clothing' && tab === 'Clothing') { menu.hidden = !menu.hidden; return; }
         $$('.av-tabs button').forEach(function (x) { x.classList.remove('active'); });
-        b.classList.add('active');
-        tab = b.textContent.trim();
-        $('#av-crumb').textContent = tab === 'Body' ? 'Body > Skin Tone' : tab + ' > All';
-        draw();
+        b.classList.add('active'); tab = t; subk = null; menu.hidden = t !== 'Clothing';
+        crumb(); draw();
       });
     });
+    $$('.av-mrow a', menu).forEach(function (a) {
+      a.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); subk = a.getAttribute('data-k'); menu.hidden = true; crumb(); draw(); });
+    });
+    document.addEventListener('click', function () { menu.hidden = true; });
   };
 
   pages.messages = function () {
@@ -1721,6 +1772,8 @@
       { n: 'Games', subs: [['-', 'Places'], ['-', 'Badges'], ['-', 'Game Passes']] },
       { n: 'Creations', subs: [['-', 'Models'], ['-', 'Decals'], ['-', 'Audio']] }
     ];
+    /* lista da esquerda (igual a de 2018): uma lista simples; "Accessories" abre os tipos */
+    var SIDE = [['-', 'Heads', 2, 0], ['-', 'Faces', 2, 1], ['-', 'Gear', 3, 0], ['acc', 'Accessories', 0, 0], ['tshirt', 'T-Shirts', 1, 1], ['shirt', 'Shirts', 1, 0], ['pants', 'Pants', 1, 2], ['-', 'Decals', 5, 1], ['-', 'Models', 5, 0], ['-', 'Audio', 5, 2], ['-', 'Places', 4, 0], ['-', 'Badges', 4, 1], ['-', 'Game Passes', 4, 2]];
     var PER = 24, all = [], cat = 0, sub = 0, page = 1, owner = me;
     var m = location.pathname.match(/\/users\/(\d+)\/inventory/), q = new URLSearchParams(location.search).get('u'), num = m ? m[1] : q;
     function title() { $('#inv-title').textContent = (owner.id === me.id ? owner.username : owner.username) + "'s Inventory"; document.title = owner.username + "'s Inventory - Renovu"; }
@@ -1728,11 +1781,24 @@
       $('#inv-sub').innerHTML = CATS[cat].subs.map(function (x, i) { return '<option value="' + i + '">' + R.esc(x[1]) + '</option>'; }).join('');
       $('#inv-sub').value = String(sub);
     }
+    function sideDraw() {
+      $('#inv-list').innerHTML = SIDE.map(function (x, i) {
+        var on = x[2] === cat && (x[0] === 'acc' ? cat === 0 : x[3] === sub), h = '<li><a href="#" data-i="' + i + '"' + (on ? ' class="on"' : '') + '>' + R.esc(x[1]) + '</a>';
+        if (x[0] === 'acc' && cat === 0) h += '<ul>' + CATS[0].subs.map(function (y, j) { return '<li><a href="#" data-a="' + j + '"' + (j === sub ? ' class="on"' : '') + '>' + R.esc(y[1].replace(' Accessories', '')) + '</a></li>'; }).join('') + '</ul>';
+        return h + '</li>';
+      }).join('');
+    }
+    $('#inv-list').addEventListener('click', function (e) {
+      var a = e.target.closest('a'); if (!a) return; e.preventDefault();
+      if (a.hasAttribute('data-a')) { cat = 0; sub = Number(a.getAttribute('data-a')); }
+      else { var x = SIDE[Number(a.getAttribute('data-i'))]; cat = x[2]; sub = x[0] === 'acc' ? (cat === 0 && sub ? sub : 0) : x[3]; }
+      page = 1; $('#inv-cat').value = String(cat); fillSub(); paint();
+    });
     function paint() {
       var S = CATS[cat].subs[sub], rows = S[0] === '-' ? [] : all.filter(function (it) { return it.kind === S[0]; });
       var pages = Math.max(1, Math.ceil(rows.length / PER)); if (page > pages) page = pages;
       var from = (page - 1) * PER, cur = rows.slice(from, from + PER);
-      $('#inv-h').textContent = S[1].toUpperCase();
+      $('#inv-h').textContent = S[1].toUpperCase(); sideDraw();
       $('#inv-count').textContent = rows.length ? 'Showing ' + (from + 1) + ' to ' + (from + cur.length) + ' of ' + rows.length : 'Showing 0 of 0';
       $('#inv-grid').style.display = ''; $('#inv-grid').innerHTML = cur.map(function (it) {
         var u = R.itemUrl(it.id);
@@ -1773,18 +1839,16 @@
 
   /* ------------------------- Trade / Groups / etc --------------------- */
   pages.trade = function () {
-    var T = { inbound: 'Inbound Trades', outbound: 'Outbound Trades', completed: 'Completed Trades', inactive: 'Inactive Trades' };
-    $$('#tr-menu a').forEach(function (a) {
-      a.addEventListener('click', function (e) {
-        e.preventDefault(); var k = a.getAttribute('data-pane');
-        $$('#tr-menu a').forEach(function (x) { x.classList.toggle('active', x === a); });
-        $('#tr-h').textContent = T[k]; $('#tr-empty').textContent = 'You have no ' + k + ' trades.';
-      });
-    });
+    $('#tr-how').addEventListener('click', function (e) { e.preventDefault(); var t = $('#tr-how-text'); t.hidden = !t.hidden; });
+    $('#tr-type').addEventListener('change', function () { $('#tr-empty').textContent = 'No trades found.'; });
   };
   pages.groups = function () {
-    panes('#gr-menu');
-    $('#gr-form').addEventListener('submit', function (e) { e.preventDefault(); $('#gr-res').textContent = 'No groups found.'; });
+    $('#gr-form').addEventListener('submit', function (e) {
+      e.preventDefault(); var q = $('#gr-q').value.trim();
+      $('#gr-title').textContent = 'Group results for' + (q ? ' ' + q : '');
+      $('#gr-res').innerHTML = q ? '<p class="gr-none">No groups found.</p>' : '';
+    });
+    $('#gr-create-link').addEventListener('click', function (e) { e.preventDefault(); var b = $('#gr-make-box'); b.hidden = !b.hidden; });
     $('#gr-make').addEventListener('click', function () { notice('#gr-msg', 'You need 100 R$ and Builders Club to create a group.'); });
   };
   pages.forums = function () {};

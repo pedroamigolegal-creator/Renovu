@@ -10,39 +10,23 @@
 <link href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/app.css">
 </head>
-<body data-page="groups">
+<body data-page="groups" class="bg-grey">
 <div id="shell"></div>
-<main class="page">
-  <h1 class="p17-title">Groups</h1>
-  <div class="dev-layout">
-    <nav class="dev-menu" id="gr-menu">
-      <a href="#" class="active" data-pane="gr-search">Search</a>
-      <a href="#" data-pane="gr-mine">My Groups</a>
-      <a href="#" data-pane="gr-create">Create</a>
-    </nav>
-    <div class="dev-main">
-      <section class="pane" data-id="gr-search">
-        <h2>Group Search</h2>
-        <form class="p17-search" id="gr-form"><input type="text" id="gr-q" placeholder="Search groups" autocomplete="off" aria-label="Search groups"><button class="btn-green" type="submit">Search</button></form>
-        <div class="empty-plain" id="gr-res">Type a name to search the groups.</div>
-      </section>
-      <section class="pane" data-id="gr-mine" hidden>
-        <h2>My Groups</h2>
-        <div class="empty-plain">You have not joined any groups yet.</div>
-      </section>
-      <section class="pane" data-id="gr-create" hidden>
-        <h2>Create a Group</h2>
-        <div class="p17-note">Creating a group costs <b>100 R$</b>. Pick a name, write a description and choose an emblem.</div>
-        <div class="gr-form">
-          <label>Name</label><input type="text" disabled maxlength="50">
-          <label>Description</label><textarea disabled></textarea>
-          <label>Emblem</label><input type="file" disabled>
-          <button class="btn-green" type="button" id="gr-make">Purchase for 100 R$</button>
-          <div class="ugc-msg err" id="gr-msg" hidden></div>
-        </div>
-      </section>
+<main class="page gr-page">
+  <h2 class="gr-res-h" id="gr-title">Group results for</h2>
+  <form class="gr-bar" id="gr-form" role="search"><input type="text" id="gr-q" placeholder="Search All Groups" autocomplete="off" aria-label="Search All Groups"><button type="submit" aria-label="Search"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="10" cy="10" r="6.6" fill="none" stroke="#191919" stroke-width="2.2"/><path d="M15 15 21.5 21.5" stroke="#191919" stroke-width="2.6" stroke-linecap="round"/><path d="M6.8 8.2a3.6 3.6 0 0 1 3.2-2" fill="none" stroke="#191919" stroke-width="1.4" stroke-linecap="round"/></svg></button></form>
+  <a class="gr-create" href="#" id="gr-create-link">Create Group</a>
+  <div class="gr-box" id="gr-make-box" hidden>
+    <p class="p17-note">Creating a group costs <b>100 R$</b>. Pick a name, write a description and choose an emblem.</p>
+    <div class="gr-form">
+      <label>Name</label><input type="text" disabled maxlength="50">
+      <label>Description</label><textarea disabled></textarea>
+      <label>Emblem</label><input type="file" disabled>
+      <button class="btn-green" type="button" id="gr-make">Purchase for 100 R$</button>
+      <div class="ugc-msg err" id="gr-msg" hidden></div>
     </div>
   </div>
+  <div class="gr-results" id="gr-res"></div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>

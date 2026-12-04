@@ -12,17 +12,24 @@
 </head>
 <body data-page="inventory" class="bg-grey">
 <div id="shell"></div>
-<main class="page">
-  <h1 class="p17-title" id="inv-title">Inventory</h1>
-  <label class="iv-l" for="inv-cat">Category</label>
-  <select class="iv-sel" id="inv-cat"></select>
-  <label class="iv-l" for="inv-sub">Subcategory</label>
-  <select class="iv-sel" id="inv-sub"></select>
-  <h2 class="iv-h" id="inv-h">HATS</h2>
-  <div class="iv-count" id="inv-count"></div>
-  <div class="iv-grid" id="inv-grid" style="display:block"><span class="rbx-load"><img class="rbx-spin" src="/assets/img/loading.gif" width="56" height="16" alt="Loading..."></span></div>
-  <div class="empty-plain" id="inv-empty" hidden>No items found.</div>
-  <div class="iv-pager" id="inv-pager" hidden><button type="button" class="fq-btn" id="inv-prev">Previous</button><span id="inv-pg"></span><button type="button" class="fq-btn" id="inv-next">Next</button></div>
+<main class="page iv-page">
+  <h1 class="p17-title iv-title" id="inv-title">Inventory</h1>
+  <div class="iv-mob">
+    <label class="iv-l" for="inv-cat">Category</label>
+    <select class="iv-sel" id="inv-cat"></select>
+    <label class="iv-l" for="inv-sub">Subcategory</label>
+    <select class="iv-sel" id="inv-sub"></select>
+  </div>
+  <div class="iv-layout">
+    <aside class="iv-side" id="inv-side" aria-label="Inventory categories"><h3>Category</h3><ul id="inv-list"></ul></aside>
+    <section class="iv-main">
+      <h2 class="iv-h" id="inv-h">HATS</h2>
+      <div class="iv-count" id="inv-count"></div>
+      <div class="iv-grid" id="inv-grid" style="display:block"><span class="rbx-load"><img class="rbx-spin" src="/assets/img/loading.gif" width="56" height="16" alt="Loading..."></span></div>
+      <div class="empty-plain" id="inv-empty" hidden>No items found.</div>
+      <div class="iv-pager" id="inv-pager" hidden><button type="button" class="fq-btn" id="inv-prev">Previous</button><span id="inv-pg"></span><button type="button" class="fq-btn" id="inv-next">Next</button></div>
+    </section>
+  </div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
