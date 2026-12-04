@@ -1586,3 +1586,11 @@ body.side-pin .sidebar a.s-link svg { width: 26px; height: 26px; }
 .sidebar a.s-link[data-i="inventory"]:hover svg, .sidebar a.s-link[data-i="inventory"]:active svg, .sidebar a.s-link[data-i="inventory"]:focus-visible svg { color: #02b757; }
 .sidebar a.s-link[data-i="profile"]:hover svg, .sidebar a.s-link[data-i="profile"]:active svg, .sidebar a.s-link[data-i="profile"]:focus-visible svg,
 .sidebar a.s-link[data-i="avatar"]:hover svg, .sidebar a.s-link[data-i="avatar"]:active svg, .sidebar a.s-link[data-i="avatar"]:focus-visible svg { color: #f68802; }
+
+/* o texto também muda de cor (junto com o ícone) nos 4 itens; os outros não mudam */
+.sidebar a.s-link:hover { color: #191919; } body.dark .sidebar a.s-link:hover { color: var(--d-text); }
+.sidebar a.s-link[data-i="home"]:hover, .sidebar a.s-link[data-i="home"]:active, .sidebar a.s-link[data-i="home"]:focus-visible,
+.sidebar a.s-link[data-i="inventory"]:hover, .sidebar a.s-link[data-i="inventory"]:active, .sidebar a.s-link[data-i="inventory"]:focus-visible { color: #02b757; }
+.sidebar a.s-link[data-i="profile"]:hover, .sidebar a.s-link[data-i="profile"]:active, .sidebar a.s-link[data-i="profile"]:focus-visible,
+.sidebar a.s-link[data-i="avatar"]:hover, .sidebar a.s-link[data-i="avatar"]:active, .sidebar a.s-link[data-i="avatar"]:focus-visible { color: #f68802; }
+.sidebar a.s-link:hover svg { color: inherit !important; }
