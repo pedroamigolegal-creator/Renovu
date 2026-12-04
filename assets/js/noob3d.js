@@ -229,13 +229,13 @@
     var out = { pants: [], shirt: [], tshirt: [] }, g;
     function side(a, b) { var c1 = (B[a].z0 + B[a].z1) / 2, c2 = (B[b].z0 + B[b].z1) / 2; return c1 < c2 ? [a, b] : [b, a]; }   // [direita, esquerda] do personagem
     var arms = side('armP', 'armN'), legs = side('legP', 'legN');
-    g = { v: [], i: [] }; addBox(g, B.torso, 0.015, REG.torso); out.pants.push(fin(g, 'torso'));
-    [[legs[0], REG.R], [legs[1], REG.L]].forEach(function (p) { g = { v: [], i: [] }; addBox(g, B[p[0]], 0.015, p[1]); out.pants.push(fin(g, p[0])); });
-    g = { v: [], i: [] }; addBox(g, B.torso, 0.03, REG.torso); out.shirt.push(fin(g, 'torso'));
-    [[arms[0], REG.R], [arms[1], REG.L]].forEach(function (p) { g = { v: [], i: [] }; addBox(g, B[p[0]], 0.03, p[1]); out.shirt.push(fin(g, p[0])); });
-    var T = B.torso, sq = (T.z1 - T.z0) * 0.62, zc = (T.z0 + T.z1) / 2, yc = T.y1 - (T.y1 - T.y0) * 0.36, xf = T.x0 - 0.045;
+    g = { v: [], i: [] }; addBox(g, B.torso, 0.012, REG.torso); out.pants.push(fin(g, 'torso'));
+    [[legs[0], REG.R], [legs[1], REG.L]].forEach(function (p) { g = { v: [], i: [] }; addBox(g, B[p[0]], 0.012, p[1]); out.pants.push(fin(g, p[0])); });
+    g = { v: [], i: [] }; addBox(g, B.torso, 0.022, REG.torso); out.shirt.push(fin(g, 'torso'));
+    [[arms[0], REG.R], [arms[1], REG.L]].forEach(function (p) { g = { v: [], i: [] }; addBox(g, B[p[0]], 0.022, p[1]); out.shirt.push(fin(g, p[0])); });
+        var T = B.torso, hw = (T.z1 - T.z0) / 2 + 0.022, hh = (T.y1 - T.y0) / 2 + 0.022, zc = (T.z0 + T.z1) / 2, yc = (T.y0 + T.y1) / 2, xf = T.x0 - 0.032;   // a estampa cobre toda a frente do tronco (como o decal do Roblox)
     g = { v: [], i: [] };
-    quad(g, [[xf, yc + sq / 2, zc - sq / 2], [xf, yc + sq / 2, zc + sq / 2], [xf, yc - sq / 2, zc + sq / 2], [xf, yc - sq / 2, zc - sq / 2], [-1, 0, 0]], null, true);
+    quad(g, [[xf, yc + hh, zc - hw], [xf, yc + hh, zc + hw], [xf, yc - hh, zc + hw], [xf, yc - hh, zc - hw], [-1, 0, 0]], null, true);
     out.tshirt.push(fin(g, 'torso'));
     return out;
   }
