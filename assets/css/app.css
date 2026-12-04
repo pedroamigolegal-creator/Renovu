@@ -1597,9 +1597,12 @@ body.side-pin .sidebar a.s-link svg { width: 26px; height: 26px; }
 
 /* hover dos ícones R$ / Tix / Mensagens: as cores se invertem (ícone branco cheio, desenho azul) */
 .topbar #btn-notif .ic-f, .topbar #btn-robux .ic-f, .topbar #btn-tix .ic-f { transition: none; }
-.topbar .pop-wrap:hover > .icon-btn .ic-f, .topbar .icon-btn[aria-expanded="true"] .ic-f { opacity: 1; }
-.topbar .pop-wrap:hover > #btn-notif svg path:not(.ic-f), .topbar .pop-wrap:hover > #btn-robux svg path:not(.ic-f), .topbar .pop-wrap:hover > #btn-tix svg path:not(.ic-f),
-.topbar #btn-notif[aria-expanded="true"] svg path:not(.ic-f) { fill: #0074bd; }
+@media (hover: hover) {
+  .topbar .pop-wrap:hover > .icon-btn .ic-f { opacity: 1; }
+  .topbar .pop-wrap:hover > #btn-notif svg path.ic-g, .topbar .pop-wrap:hover > #btn-robux svg path.ic-g, .topbar .pop-wrap:hover > #btn-tix svg path.ic-g { fill: #0074bd; }
+}
+.topbar .icon-btn[aria-expanded="true"] .ic-f { opacity: 1; }
+.topbar #btn-notif[aria-expanded="true"] svg path.ic-g, .topbar #btn-robux[aria-expanded="true"] svg path.ic-g, .topbar #btn-tix[aria-expanded="true"] svg path.ic-g { fill: #0074bd; }
 
 /* ===== Home: medidas do memora (avatar 150, saudação 40px, botões 90x24, amigos 90px) ===== */
 .hello { gap: 26px; margin: 4px 0 0; }
@@ -1628,7 +1631,11 @@ body.dark .hello .title, body.dark .hello h1, body.dark .section-head h2, body.d
 @media (max-width: 820px) { .cg-side { width: 100%; margin-right: 0; } .cg-grid { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); } .cg-item { width: auto; } .cg-main { padding-left: 0; } }
 body.dark .cg-name { color: #e6e6e6; }
 /* menu lateral com o degradê azul claro do memora */
-.sidebar { background: linear-gradient(#e0f0fb, #cae5f7); }
+.sidebar { background: #fff; }
 body.side-pin .sidebar { border-right: 1px solid #d9d9d9; }
 body.dark .sidebar { background: var(--d-panel); }
-.sidebar .s-name { color: #191919; border-bottom: 1px solid #b9c9d4; }
+.sidebar .s-name { color: #191919; border-bottom: 1px solid #e0e0e0; }
+
+/* fundo do personagem na página Avatar (imagem dourada do Roblox 2017) */
+.av-preview { background: #c9a273 url(../img/avatar-bg.jpg) center top / cover no-repeat; }
+body.dark .av-preview { background: #c9a273 url(../img/avatar-bg.jpg) center top / cover no-repeat; }
