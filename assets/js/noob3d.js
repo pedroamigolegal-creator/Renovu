@@ -224,19 +224,56 @@
     Object.keys(regions).forEach(function (k) { quad(g, F[k], regions[k]); });
   }
   function fin(g, part) { return { part: part, v: new Float32Array(g.v), i: new Uint16Array(g.i) }; }
+  // Roupa = a própria malha do corpo, com UV novo (projeção em caixa por face), igual ao Roblox:
+  // a camisa/calça/camiseta fazem parte do personagem, sem "casca" separada.
   // camadas: calça (por baixo), camisa, camiseta estampada (por cima)
-  function buildCloth(B) {
-    var out = { pants: [], shirt: [], tshirt: [] }, g;
+  function buildCloth(model) {
+    var D = model.data, I = model.indices, B = model.bounds, out = { pants: [], shirt: [], tshirt: [] };
     function side(a, b) { var c1 = (B[a].z0 + B[a].z1) / 2, c2 = (B[b].z0 + B[b].z1) / 2; return c1 < c2 ? [a, b] : [b, a]; }   // [direita, esquerda] do personagem
     var arms = side('armP', 'armN'), legs = side('legP', 'legN');
-    g = { v: [], i: [] }; addBox(g, B.torso, 0.012, REG.torso); out.pants.push(fin(g, 'torso'));
-    [[legs[0], REG.R], [legs[1], REG.L]].forEach(function (p) { g = { v: [], i: [] }; addBox(g, B[p[0]], 0.012, p[1]); out.pants.push(fin(g, p[0])); });
-    g = { v: [], i: [] }; addBox(g, B.torso, 0.022, REG.torso); out.shirt.push(fin(g, 'torso'));
-    [[arms[0], REG.R], [arms[1], REG.L]].forEach(function (p) { g = { v: [], i: [] }; addBox(g, B[p[0]], 0.022, p[1]); out.shirt.push(fin(g, p[0])); });
-        var T = B.torso, hw = (T.z1 - T.z0) / 2 + 0.022, hh = (T.y1 - T.y0) / 2 + 0.022, zc = (T.z0 + T.z1) / 2, yc = (T.y0 + T.y1) / 2, xf = T.x0 - 0.032;   // a estampa cobre toda a frente do tronco (como o decal do Roblox)
-    g = { v: [], i: [] };
-    quad(g, [[xf, yc + hh, zc - hw], [xf, yc + hh, zc + hw], [xf, yc - hh, zc + hw], [xf, yc - hh, zc - hw], [-1, 0, 0]], null, true);
-    out.tshirt.push(fin(g, 'torso'));
+    function face(nx, ny, nz) {
+      var ax = Math.abs(nx), ay = Math.abs(ny), az = Math.abs(nz);
+      if (ax >= ay && ax >= az) return nx < 0 ? 'front' : 'back';
+      if (az >= ay) return nz < 0 ? 'right' : 'left';
+      return ny > 0 ? 'top' : 'bottom';
+    }
+    // layer: { part: regiões } ; whole: tamanho total da imagem só na frente (camiseta)
+    function make(map, whole) {
+      var v = new Float32Array(D), list = [];
+      Object.keys(map).forEach(function (part) {
+        var pt = model.parts[part], b = B[part]; if (!pt || !b) return;
+        var seen = {}, keep = [], q, k;
+        for (q = pt.start; q < pt.start + pt.count; q += 3) {
+          var ok = true;
+          for (k = 0; k < 3; k++) {
+            var vi = I[q + k] * 8, f = face(D[vi + 3], D[vi + 4], D[vi + 5]);
+            if (whole && (f !== 'front' || D[vi + 3] > -0.7)) ok = false;
+          }
+          if (!ok) continue;
+          for (k = 0; k < 3; k++) {
+            var ii = I[q + k]; keep.push(ii);
+            if (seen[ii]) continue; seen[ii] = 1;
+            var o = ii * 8, fx = (D[o] - b.x0) / (b.x1 - b.x0), fy = (D[o + 1] - b.y0) / (b.y1 - b.y0), fz = (D[o + 2] - b.z0) / (b.z1 - b.z0), u, w;
+            fx = Math.min(1, Math.max(0, fx)); fy = Math.min(1, Math.max(0, fy)); fz = Math.min(1, Math.max(0, fz));
+            var fc = whole ? 'front' : face(D[o + 3], D[o + 4], D[o + 5]);
+            if (fc === 'front') { u = fz; w = 1 - fy; } else if (fc === 'back') { u = 1 - fz; w = 1 - fy; }
+            else if (fc === 'right') { u = 1 - fx; w = 1 - fy; } else if (fc === 'left') { u = fx; w = 1 - fy; }
+            else if (fc === 'top') { u = fz; w = 1 - fx; } else { u = fz; w = fx; }
+            if (whole) { v[o + 6] = u; v[o + 7] = w; }
+            else {
+              var r = map[part][fc];
+              v[o + 6] = (r[0] + 0.4 + u * (r[2] - 0.8)) / TPL.w; v[o + 7] = (r[1] + 0.4 + w * (r[3] - 0.8)) / TPL.h;
+            }
+          }
+        }
+        if (keep.length) list.push({ part: part, i: new Uint16Array(keep) });
+      });
+      return { v: v, parts: list };
+    }
+    var m;
+    m = {}; m.torso = REG.torso; m[legs[0]] = REG.R; m[legs[1]] = REG.L; out.pants = make(m);
+    m = {}; m.torso = REG.torso; m[arms[0]] = REG.R; m[arms[1]] = REG.L; out.shirt = make(m);
+    m = {}; m.torso = true; out.tshirt = make(m, true);
     return out;
   }
   // desenha a imagem em uma tela de potência de 2 (mipmap) – o mapeamento usa UV normalizado
@@ -382,26 +419,27 @@
       // roupas (calça -> camisa -> camiseta): caixas um pouco maiores que o corpo, com transparência
       var layers = ['pants', 'shirt', 'tshirt'].filter(function (k) { return cl[k]; });
       if (layers.length) {
-        if (!cgeo) cgeo = buildCloth(model.bounds);
+        if (!cgeo) cgeo = buildCloth(model);
         gl.uniform1f(loc.uCloth, 1);
         gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthFunc(gl.LEQUAL); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1);   // mesma superfície do corpo, sem brigar na profundidade
         layers.forEach(function (k) {
-          var L = cl[k];
+          var L = cl[k], G = cgeo[k];
           if (!L.gltex) L.gltex = makeTex(gl, potCanvas(L.src, k === 'tshirt' ? 512 : 1024));
+          if (!G.buf) { G.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, G.buf); gl.bufferData(gl.ARRAY_BUFFER, G.v, gl.STATIC_DRAW); }
           gl.bindTexture(gl.TEXTURE_2D, L.gltex);
-          cgeo[k].forEach(function (g) {
-            if (!g.buf) {
-              g.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, g.buf); gl.bufferData(gl.ARRAY_BUFFER, g.v, gl.STATIC_DRAW);
-              g.ibuf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ibuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.i, gl.STATIC_DRAW);
-            }
-            gl.bindBuffer(gl.ARRAY_BUFFER, g.buf); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ibuf);
-            gl.vertexAttribPointer(loc.aP, 3, gl.FLOAT, false, 32, 0);
-            gl.vertexAttribPointer(loc.aN, 3, gl.FLOAT, false, 32, 12);
-            gl.vertexAttribPointer(loc.aT, 2, gl.FLOAT, false, 32, 24);
+          gl.bindBuffer(gl.ARRAY_BUFFER, G.buf);
+          gl.vertexAttribPointer(loc.aP, 3, gl.FLOAT, false, 32, 0);
+          gl.vertexAttribPointer(loc.aN, 3, gl.FLOAT, false, 32, 12);
+          gl.vertexAttribPointer(loc.aT, 2, gl.FLOAT, false, 32, 24);
+          G.parts.forEach(function (g) {
+            if (!g.ibuf) { g.ibuf = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ibuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, g.i, gl.STATIC_DRAW); }
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ibuf);
             setMats(g.part);
             gl.drawElements(gl.TRIANGLES, g.i.length, gl.UNSIGNED_SHORT, 0);
           });
         });
+        gl.disable(gl.POLYGON_OFFSET_FILL); gl.depthFunc(gl.LESS);
         gl.disable(gl.BLEND); gl.uniform1f(loc.uCloth, 0);
       }
     }
