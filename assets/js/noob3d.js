@@ -237,38 +237,32 @@
       if (az >= ay) return nz < 0 ? 'right' : 'left';
       return ny > 0 ? 'top' : 'bottom';
     }
-    // layer: { part: regiões } ; whole: tamanho total da imagem só na frente (camiseta)
+    // layer: { parte: regiões } ; whole: imagem inteira só na frente do tronco (camiseta).
+    // Cada triângulo usa UMA face do molde (vértices duplicados), assim as bordas arredondadas não "esticam" o molde.
     function make(map, whole) {
-      var v = new Float32Array(D), list = [];
+      var V = [], list = [];
       Object.keys(map).forEach(function (part) {
         var pt = model.parts[part], b = B[part]; if (!pt || !b) return;
-        var seen = {}, keep = [], q, k;
+        var idx = [], q, k;
         for (q = pt.start; q < pt.start + pt.count; q += 3) {
-          var ok = true;
+          var nx = 0, ny = 0, nz = 0, vi;
+          for (k = 0; k < 3; k++) { vi = I[q + k] * 8; nx += D[vi + 3]; ny += D[vi + 4]; nz += D[vi + 5]; }
+          var fc = face(nx, ny, nz);
+          if (whole && (fc !== 'front' || nx / 3 > -0.7)) continue;
           for (k = 0; k < 3; k++) {
-            var vi = I[q + k] * 8, f = face(D[vi + 3], D[vi + 4], D[vi + 5]);
-            if (whole && (f !== 'front' || D[vi + 3] > -0.7)) ok = false;
-          }
-          if (!ok) continue;
-          for (k = 0; k < 3; k++) {
-            var ii = I[q + k]; keep.push(ii);
-            if (seen[ii]) continue; seen[ii] = 1;
-            var o = ii * 8, fx = (D[o] - b.x0) / (b.x1 - b.x0), fy = (D[o + 1] - b.y0) / (b.y1 - b.y0), fz = (D[o + 2] - b.z0) / (b.z1 - b.z0), u, w;
+            var o = I[q + k] * 8, fx = (D[o] - b.x0) / (b.x1 - b.x0), fy = (D[o + 1] - b.y0) / (b.y1 - b.y0), fz = (D[o + 2] - b.z0) / (b.z1 - b.z0), u, w;
             fx = Math.min(1, Math.max(0, fx)); fy = Math.min(1, Math.max(0, fy)); fz = Math.min(1, Math.max(0, fz));
-            var fc = whole ? 'front' : face(D[o + 3], D[o + 4], D[o + 5]);
             if (fc === 'front') { u = fz; w = 1 - fy; } else if (fc === 'back') { u = 1 - fz; w = 1 - fy; }
             else if (fc === 'right') { u = 1 - fx; w = 1 - fy; } else if (fc === 'left') { u = fx; w = 1 - fy; }
             else if (fc === 'top') { u = fz; w = 1 - fx; } else { u = fz; w = fx; }
-            if (whole) { v[o + 6] = u; v[o + 7] = w; }
-            else {
-              var r = map[part][fc];
-              v[o + 6] = (r[0] + 0.4 + u * (r[2] - 0.8)) / TPL.w; v[o + 7] = (r[1] + 0.4 + w * (r[3] - 0.8)) / TPL.h;
-            }
+            if (!whole) { var r = map[part][fc]; u = (r[0] + 0.4 + u * (r[2] - 0.8)) / TPL.w; w = (r[1] + 0.4 + w * (r[3] - 0.8)) / TPL.h; }
+            idx.push(V.length / 8);
+            V.push(D[o], D[o + 1], D[o + 2], D[o + 3], D[o + 4], D[o + 5], u, w);
           }
         }
-        if (keep.length) list.push({ part: part, i: new Uint16Array(keep) });
+        if (idx.length) list.push({ part: part, i: new Uint16Array(idx) });
       });
-      return { v: v, parts: list };
+      return { v: new Float32Array(V), parts: list };
     }
     var m;
     m = {}; m.torso = REG.torso; m[legs[0]] = REG.R; m[legs[1]] = REG.L; out.pants = make(m);
