@@ -1649,7 +1649,7 @@ body.dark .av-preview { background: #c9a273 url(../img/avatar-bg.jpg) center top
   .topbar .mainnav a:nth-child(3) { margin-right: 11px; }
   .topbar .mainnav a:last-child { margin-right: 0; }
   .topbar .mainnav { margin-left: 8px; }
-  .topbar .search { margin-left: -18px; }
+  .topbar .search { margin-left: -16px; }
   .topbar .mainnav a:hover, .topbar .mainnav a:active, .topbar .mainnav a.active { background: rgba(255,255,255,.1); }
   .topbar .hamburger { margin-left: -5px; margin-right: 5px; }
   .topbar .hamburger svg { width: 23px; height: 23px; }
@@ -1664,3 +1664,22 @@ body.dark .av-preview { background: #c9a273 url(../img/avatar-bg.jpg) center top
 .chat-panel { width: 250px; }
 @media (max-width: 520px) { .chat-tab { width: 70px; padding-left: 10px; } }
 @media (max-width: 900px) { .hello { margin: 12px 0 0; } .section-head { margin: 22px 0 7px; } }
+
+/* ===== Menu lateral fixo igual ao memora (azul-claro com degradê, 177px, nome/linha, ícone→texto) ===== */
+@media (min-width: 1346px) {
+  body.side-pin .sidebar {
+    width: 176px; padding: 7px 12px 16px;
+    background: linear-gradient(#e2f1fa 0, #cbe5f7 512px, #cbe5f7 100%);
+    border-right: 1px solid #cdcdcd; box-shadow: inset -1px 0 0 #f7fbfe, 1px 0 3px rgba(0,0,0,.1);
+  }
+  body.side-pin .sidebar .s-name { padding: 2px 0 5px; margin-bottom: 12px; border-bottom-color: #b9c9d4; }
+  body.side-pin .sidebar a.s-link { gap: 5px; }
+  body.side-pin .sidebar .btn-blue { height: 33px; line-height: 33px; }
+  body.side-pin .page { max-width: 992px; margin-left: 175px; margin-right: auto; padding-left: 6px; }
+}
+body.dark.side-pin .sidebar { background: #232527; border-right-color: #393b3d; box-shadow: none; }
+.page .hello h1.title { margin-bottom: 13px; }
+#wrap-tix .cnt { margin-left: 21px; }
+.chat-dock { right: 29px; }
+@media (max-width: 520px) { .chat-dock { right: 6px; } }
+@media (min-width: 901px) { .sidebar { top: 39px; } }
