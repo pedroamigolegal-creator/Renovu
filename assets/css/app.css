@@ -127,7 +127,7 @@ body:not(.bg-grey) .empty-box { background: #e3e3e3; color: #888; }
 /* ------------------------------ Home --------------------------------- */
 .hello { display: flex; align-items: center; gap: 26px; margin: 8px 0 4px; }
 .avatar-circle {
-  border-radius: 50%; background: #87888a; overflow: hidden; display: block; flex: none; position: relative;
+  border-radius: 50%; background: #d1d1d1; overflow: hidden; display: block; flex: none; position: relative;
 }
 .avatar-circle img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .avatar-circle.big { width: 160px; height: 160px; }
@@ -604,7 +604,7 @@ body.dark .nf-btn.light:hover { background: #2f3133; }
    Catálogo (grade), página do item e UGC
    ===================================================================== */
 .rs { color: #02b757; font-weight: 700; letter-spacing: -.3px; }
-.friend .avatar-circle { background: #d4d4d4; }
+.friend .avatar-circle { background: #d1d1d1; }
 
 /* ---- catálogo ---- */
 .cg-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 2px 0 14px; }
