@@ -247,6 +247,7 @@
         buildShell(p.data);
         try { buildChrome(p.data); } catch (e) {}
         document.body.classList.add('ready');
+        initRouter();
         if (R.stipend && R.stipend.robux > 0) R.toast('Builders Club: you received ' + R.stipend.robux + ' R$ and ' + R.stipend.tix.toLocaleString() + ' Tix today.');
         onReady(p.data);
       });
@@ -368,7 +369,7 @@
     dd.addEventListener('mouseover', function (e) { var a = e.target.closest('.sd-row'); if (a) { sel = Number(a.getAttribute('data-i')); $$('.sd-row', dd).forEach(function (r, i) { r.classList.toggle('sel', i === sel); }); } });
     form.addEventListener('submit', function (e) {          // Enter = opção marcada (a primeira: Games)
       e.preventDefault(); var v = inp.value.trim(); if (!v) return;
-      location.href = SEARCH_KINDS[sel].u + encodeURIComponent(v);
+      R.go(SEARCH_KINDS[sel].u + encodeURIComponent(v));
     });
     document.addEventListener('click', function (e) { if (!form.contains(e.target)) dd.hidden = true; });
   }
@@ -650,9 +651,9 @@
       if (o.p > 1) u.push('p=' + o.p);
       return '/catalog' + (u.length ? '?' + u.join('&') : '');
     }
-    $('#cg-form').addEventListener('submit', function (e) { e.preventDefault(); location.href = url({ q: $('#cat-q').value.trim(), c: $('#cg-cat').value, p: 1 }); });
-    $('#cg-sort').addEventListener('change', function () { location.href = url({ s: $('#cg-sort').value, p: 1 }); });
-    $('#cg-price').addEventListener('submit', function (e) { e.preventDefault(); location.href = url({ min: $('#cg-min').value, max: $('#cg-max').value, p: 1 }); });
+    $('#cg-form').addEventListener('submit', function (e) { e.preventDefault(); R.go(url({ q: $('#cat-q').value.trim(), c: $('#cg-cat').value, p: 1 })); });
+    $('#cg-sort').addEventListener('change', function () { R.go(url({ s: $('#cg-sort').value, p: 1 })); });
+    $('#cg-price').addEventListener('submit', function (e) { e.preventDefault(); R.go(url({ min: $('#cg-min').value, max: $('#cg-max').value, p: 1 })); });
 
     function empty(msg, n) { $('#cg-grid').innerHTML = ''; $('#cg-count').textContent = '0 Results'; $('#cg-empty').textContent = msg || 'No items found.'; $('#cg-empty').hidden = false; }
     if (st.c === 'none') return empty();
@@ -688,8 +689,8 @@
       if (pages_ > 1) {
         $('#cg-pager').hidden = false; $('#cg-page').textContent = 'Page ' + st.p + ' of ' + pages_;
         $('#cg-prev').disabled = st.p <= 1; $('#cg-next').disabled = st.p >= pages_;
-        $('#cg-prev').addEventListener('click', function () { location.href = url({ p: st.p - 1 }); });
-        $('#cg-next').addEventListener('click', function () { location.href = url({ p: st.p + 1 }); });
+        $('#cg-prev').addEventListener('click', function () { R.go(url({ p: st.p - 1 })); });
+        $('#cg-next').addEventListener('click', function () { R.go(url({ p: st.p + 1 })); });
       }
     });
   };
@@ -1736,6 +1737,7 @@
         .then(function () { return client.from('friendships').delete().eq('requester', id).eq('addressee', me.id); });
     }
     document.addEventListener('click', function (e) {
+      if (document.body.getAttribute('data-page') !== 'friends') return;
       var b = e.target.closest && e.target.closest('button[data-id]'); if (!b) return;
       var id = b.getAttribute('data-id'), done = function () { load(); };
       if (b.classList.contains('fr-accept')) client.from('friendships').update({ status: 'accepted' }).eq('requester', id).eq('addressee', me.id).then(done);
@@ -1899,6 +1901,82 @@
     var p = new URLSearchParams(location.search).get('p') || 'This page';
     $('#soon-title').textContent = p;
   };
+
+
+  /* ---------- navegação sem recarregar a página (como o menu do Roblox: só o conteúdo troca) ---------- */
+  var navTok = 0, navCur = '', routerOn = false;
+  R.go = function (u) { if (R.nav) R.nav(u, true); else location.href = u; };
+  function navBar(on) {
+    var b = document.getElementById('nav-bar');
+    if (!b) { b = document.createElement('div'); b.id = 'nav-bar'; document.body.appendChild(b); }
+    b.className = on ? 'on' : 'done';
+    if (!on) setTimeout(function () { if (b.className === 'done') b.className = ''; }, 350);
+  }
+  function killGL(root) {
+    if (!root) return;
+    $$('canvas', root).forEach(function (c) {
+      try { var g = c.getContext('webgl') || c.getContext('experimental-webgl'); var x = g && g.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {}
+    });
+  }
+  function markNav(page) {
+    var map = { games: '/games', catalog: '/catalog', develop: '/develop', download: '/download' };
+    $$('.mainnav a').forEach(function (a) { a.classList.toggle('active', map[page] === a.getAttribute('href')); });
+  }
+  R.nav = function (url, push) {
+    var u; try { u = new URL(url, location.href); } catch (e) { location.href = url; return Promise.resolve(); }
+    if (u.origin !== location.origin) { location.href = u.href; return Promise.resolve(); }
+    var tok = ++navTok; navBar(true);
+    var full = function () { location.href = u.href; };
+    var pageP = fetch(u.pathname + u.search).then(function (r) { return r.text(); });
+    var meP = (R.me && R.me.id) ? client.from('profiles').select('*').eq('id', R.me.id).maybeSingle().then(function (r) { return r && r.data; }, function () { return null; }) : Promise.resolve(null);
+    return Promise.all([pageP, meP]).then(function (res) {
+      if (tok !== navTok) return;
+      var doc = new DOMParser().parseFromString(res[0], 'text/html');
+      var page = doc.body && doc.body.getAttribute('data-page'), nm = doc.querySelector('body > main');
+      if (!page || page === 'landing' || !nm || !doc.getElementById('shell') || !pages[page]) { full(); return; }
+      var need = /noob3d\.js|ugc\.js/.test(res[0]) ? R.needScripts() : Promise.resolve();
+      return need.then(function () {
+        if (tok !== navTok) return;
+        var old = document.querySelector('body > main'), body = document.body;
+        killGL(old);
+        var fresh = document.importNode(nm, true);
+        if (old) old.parentNode.replaceChild(fresh, old); else body.insertBefore(fresh, $('#shell').nextSibling);
+        Array.prototype.slice.call(body.classList).forEach(function (c) { if (/^bg-/.test(c)) body.classList.remove(c); });
+        Array.prototype.slice.call(doc.body.classList).forEach(function (c) { if (/^bg-/.test(c)) body.classList.add(c); });
+        body.setAttribute('data-page', page);
+        body.classList.remove('menu-open');
+        document.title = doc.title || document.title;
+        if (push !== false) { try { history.pushState({ r: 1 }, '', u.pathname + u.search + u.hash); } catch (e) {} }
+        navCur = location.pathname + location.search;
+        markNav(page);
+        if (R.placeSide) R.placeSide();
+        window.scrollTo(0, 0);
+        if (res[1]) { R.me = res[1]; R.setBalances(res[1].robux, res[1].tix); }
+        try { pages[page](R.me); } catch (e) { if (window.console) console.error(e); }
+        navBar(false);
+      });
+    }).catch(function () { if (tok === navTok) full(); });
+  };
+  function initRouter() {
+    if (routerOn || !window.fetch || !window.DOMParser || !history.pushState) return;
+    routerOn = true; navCur = location.pathname + location.search;
+    try { history.replaceState({ r: 1 }, '', location.href); } catch (e) {}
+    document.addEventListener('click', function (e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+      if ((a.target && a.target !== '_self') || a.hasAttribute('download') || a.hasAttribute('data-full')) return;
+      var h = a.getAttribute('href') || '';
+      if (!h || h.charAt(0) === '#' || /^(mailto|tel|javascript):/i.test(h)) return;
+      var u; try { u = new URL(a.href, location.href); } catch (x) { return; }
+      if (u.origin !== location.origin || u.pathname === '/' || /\.[a-z0-9]+$/i.test(u.pathname)) return;
+      if (u.pathname + u.search === navCur && u.hash) return;
+      e.preventDefault(); R.nav(u.href, true);
+    });
+    window.addEventListener('popstate', function () {
+      if (location.pathname + location.search === navCur) return;   // só mudou o #
+      R.nav(location.href, false);
+    });
+  }
 
   document.addEventListener('DOMContentLoaded', function () {
     var page = document.body.getAttribute('data-page');

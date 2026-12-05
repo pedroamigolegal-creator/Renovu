@@ -1683,3 +1683,8 @@ body.dark.side-pin .sidebar { background: #232527; border-right-color: #393b3d; 
 .chat-dock { right: 29px; }
 @media (max-width: 520px) { .chat-dock { right: 6px; } }
 @media (min-width: 901px) { .sidebar { top: 39px; } }
+
+/* barra fina de carregamento ao trocar de página (sem recarregar o site) */
+#nav-bar { position: fixed; top: 0; left: 0; height: 2px; width: 0; background: #00a2ff; z-index: 200; opacity: 0; pointer-events: none; }
+#nav-bar.on { opacity: 1; width: 75%; transition: width 6s cubic-bezier(.1,.7,.3,1); }
+#nav-bar.done { opacity: 0; width: 100%; transition: width .15s, opacity .3s .15s; }
