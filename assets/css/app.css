@@ -1688,3 +1688,39 @@ body.dark.side-pin .sidebar { background: #232527; border-right-color: #393b3d; 
 #nav-bar { position: fixed; top: 0; left: 0; height: 2px; width: 0; background: #00a2ff; z-index: 200; opacity: 0; pointer-events: none; }
 #nav-bar.on { opacity: 1; width: 75%; transition: width 6s cubic-bezier(.1,.7,.3,1); }
 #nav-bar.done { opacity: 0; width: 100%; transition: width .15s, opacity .3s .15s; }
+
+/* ===== Scanner: Perfil igual ao Memora (medidas tiradas dos prints de PC) ===== */
+.pf .pf-head { padding: 15px; gap: 12px; min-height: 192px; box-sizing: border-box; }
+.pf .pf-avatar { width: 128px; height: 128px; }
+.pf .pf-badge { right: 4px; bottom: 6px; width: 26px; height: 26px; min-width: 0; min-height: 0; box-sizing: border-box; border: 2px solid #fff; background: #00a2ff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg fill='none' stroke='%23fff' stroke-width='1.6'%3E%3Ccircle cx='10' cy='7' r='3.2'/%3E%3Cpath d='M4.2 16.2c.4-3 2.7-4.6 5.8-4.6s5.4 1.6 5.8 4.6z'/%3E%3C/g%3E%3C/svg%3E") center/16px 16px no-repeat; }
+.pf .pf-info { padding-top: 0; }
+.pf .pf-info h1 { font-size: 32px; font-weight: 400; line-height: 38px; color: #191919; margin: 9px 0 0; }
+.pf .pf-info .handle { font-size: 16px; line-height: 20px; margin-top: 10px; color: #8e8e8e; }
+.pf .stats { margin: 34px 0 0; }
+.pf .stat { width: 107px; flex: 0 0 107px; font-size: 18px; line-height: 22px; color: #b9bec2; }
+.pf .stat b { font-size: 20px; line-height: 24px; margin-top: 5px; color: #00a2ff; }
+.pf .pf-more { top: 31px; right: 17px; }
+.pf .pf-more > button { padding: 0; gap: 3px; }
+.pf .pf-more > button i { width: 6px; height: 6px; border: 2px solid #1e1e1e; box-sizing: border-box; }
+.pf .pf-gap { height: 18px; }
+.pf .ptabs button, .ptabs a.ptab-a { height: 40px; font-size: 16px; line-height: 36px; border-bottom: 4px solid transparent; box-sizing: border-box; }
+.pf .ptabs button.active { border-bottom-color: #2f86d6; }
+.pf .pbar { font-size: 21px; line-height: 25px; padding: 8px 0; }
+.pf .pbar.pf-section { margin-top: 2px; }
+.pf .pbar .btn-see { margin-right: 0; }
+.pf .about-text { padding: 14px 21px 0; min-height: 45px; box-sizing: border-box; font-size: 15px; }
+.pf .about-foot { margin: 0 22px 0 21px; padding: 0; height: 41px; font-size: 10px; align-items: center; }
+.pf .about-foot a { color: #f08a8a; font-size: 10px; }
+.pf .about-foot .link-btn { font-size: 12px; }
+.pf .viewer .btn-3d { top: 15px; right: 15px; height: 38px; font-size: 16px; border-color: #b8b8b8; }
+.pf-wearing { background: #3b7599; padding: 28px 25px; }
+.pf-wgrid { gap: 7px; grid-template-columns: repeat(4, minmax(0, 101px)); }
+.pf-w { border: 1px solid #d2d2d2; border-radius: 3px; box-shadow: none; box-sizing: border-box; }
+@media (max-width: 700px) {
+  .pf .pf-head { padding: 12px; min-height: 0; }
+  .pf .pf-avatar { width: 96px; height: 96px; }
+  .pf .pf-info h1 { font-size: 26px; line-height: 30px; }
+  .pf .stat { width: 25%; flex: 1 1 25%; font-size: 14px; }
+  .pf .stat b { font-size: 17px; }
+  .pf-wearing { padding: 12px; }
+}
