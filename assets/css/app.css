@@ -1639,3 +1639,27 @@ body.dark .sidebar { background: var(--d-panel); }
 /* fundo do personagem na página Avatar (imagem dourada do Roblox 2017) */
 .av-preview { background: #c9a273 url(../img/avatar-bg.jpg) center top / cover no-repeat; }
 body.dark .av-preview { background: #c9a273 url(../img/avatar-bg.jpg) center top / cover no-repeat; }
+
+/* ===== Ajustes finos (sobreposição com o memora): barra 39px, menu 16px, números R$/Tix, espaçamentos da Home, Chat 250px ===== */
+@media (min-width: 901px) {
+  .topbar { height: 39px; padding-right: 19px; }
+  .topbar .mainnav { height: 39px; }
+  .topbar .mainnav a { font-size: 16px; padding: 0; margin-right: 36px; }
+  .topbar .mainnav a:nth-child(2) { margin-right: 38px; }
+  .topbar .mainnav a:nth-child(3) { margin-right: 31px; }
+  .topbar .mainnav a:last-child { margin-right: 0; }
+  .topbar .mainnav { margin-left: 18px; }
+  .topbar .search { margin-left: -8px; }
+  .topbar .hamburger { margin-left: -5px; margin-right: 5px; }
+  .topbar .hamburger svg { width: 23px; height: 23px; }
+}
+.topbar .cnt { margin-left: 19px; margin-right: 10px; }
+.topbar .notif-wrap { margin-right: 2px; }
+.page .hello h1.title { font-weight: 400; color: #191919; }
+.hello { margin: 23px 0 -1px; }
+.hello .title, .hello h1 { margin-bottom: 13px; }
+.section-head { margin: 17px 0 6px; }
+.chat-tab { width: 250px; padding-left: 18px; }
+.chat-panel { width: 250px; }
+@media (max-width: 520px) { .chat-tab { width: 70px; padding-left: 10px; } }
+@media (max-width: 900px) { .hello { margin: 12px 0 0; } .section-head { margin: 22px 0 7px; } }
