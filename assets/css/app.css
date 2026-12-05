@@ -1644,12 +1644,13 @@ body.dark .av-preview { background: #c9a273 url(../img/avatar-bg.jpg) center top
 @media (min-width: 901px) {
   .topbar { height: 39px; padding-right: 19px; }
   .topbar .mainnav { height: 39px; }
-  .topbar .mainnav a { font-size: 16px; padding: 0; margin-right: 36px; }
-  .topbar .mainnav a:nth-child(2) { margin-right: 38px; }
-  .topbar .mainnav a:nth-child(3) { margin-right: 31px; }
+  .topbar .mainnav a { font-size: 16px; padding: 0 10px; margin-right: 16px; }
+  .topbar .mainnav a:nth-child(2) { margin-right: 18px; }
+  .topbar .mainnav a:nth-child(3) { margin-right: 11px; }
   .topbar .mainnav a:last-child { margin-right: 0; }
-  .topbar .mainnav { margin-left: 18px; }
-  .topbar .search { margin-left: -8px; }
+  .topbar .mainnav { margin-left: 8px; }
+  .topbar .search { margin-left: -18px; }
+  .topbar .mainnav a:hover, .topbar .mainnav a:active, .topbar .mainnav a.active { background: rgba(255,255,255,.1); }
   .topbar .hamburger { margin-left: -5px; margin-right: 5px; }
   .topbar .hamburger svg { width: 23px; height: 23px; }
 }
