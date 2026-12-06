@@ -1810,3 +1810,11 @@ body.dark .cg-sort select { background-color: #232527; color: #e6e6e6; border-co
 .av-page .av-mrow b { font-weight: 300; flex-basis: 90px; }
 .av-page .av-tabs button.has-menu.active { background: #ebebeb; }
 .av-page .av-menu { box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+
+/* ===== Scanner: Trade igual ao Memora ===== */
+.tr-wrap h1 { font-weight: 400; }
+.tr-head select { height: 39px; font-size: 18px; padding: 0 12px; }
+.tr-how { margin: 5px 0 17px; font-size: 12px; }
+.tr-list { padding: 22px 23px; }
+.tr-sel { padding: 22px 21px 0; font-size: 18px; }
+.tr-list p { font-size: 18px; }
