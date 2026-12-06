@@ -493,17 +493,17 @@
     var l = it.limited;
     return l === 'limited' ? '<img class="' + cls + '" src="/assets/img/limited.png" alt="Limited">' : l === 'unique' ? '<img class="' + cls + ' u" src="/assets/img/limited-u.png" alt="Limited U">' : '';
   };
-  R.tileHtml = function (it, by) {
+  R.tileHtml = function (it, by, noPrice) {
     var u = R.itemUrl(it.id), fresh = it.created_at && (Date.now() - new Date(it.created_at).getTime()) < 7 * 864e5, sv = R.saleInfo(it);
     return '<li class="list-item item-card"><div class="item-card-container">' +
-      '<a class="item-card-link" href="' + u + '" title="' + R.esc(it.name) + '"><div class="item-card-thumb-container"><img class="item-card-thumb cg-img" src="' + R.esc(it.thumb) + '" alt="" loading="lazy">' + R.limImg(it, 'cg-lim') +
-      ((fresh || sv.endsIn !== null) ? '<span class="cg-badges">' + (fresh ? '<span class="cg-new" aria-hidden="true">New</span>' : '') + (sv.endsIn !== null ? '<span class="cg-clock" title="Off sale in ' + R.durText(sv.endsIn) + '"></span>' : '') + '</span>' : '') + '</div></a>' +
+      '<a class="item-card-link" href="' + u + '" title="' + R.esc(it.name) + '"><div class="item-card-thumb-container"><img class="item-card-thumb cg-img" src="' + R.esc(it.thumb) + '" alt="" loading="lazy">' + R.limImg(it, 'cg-lim') + (it.serial ? '<span class="item-serial-number" title="Serial #' + it.serial + (it.stock ? ' of ' + Number(it.stock).toLocaleString() : '') + '">#' + it.serial + '</span>' : '') +
+      ((!noPrice && (fresh || sv.endsIn !== null)) ? '<span class="cg-badges">' + (fresh ? '<span class="cg-new" aria-hidden="true">New</span>' : '') + (sv.endsIn !== null ? '<span class="cg-clock" title="Off sale in ' + R.durText(sv.endsIn) + '"></span>' : '') + '</span>' : '') + '</div></a>' +
       '<div class="item-card-caption">' +
         '<a class="item-card-name-link" href="' + u + '"><div class="item-card-name" title="' + R.esc(it.name) + '">' + R.esc(it.name) + '</div></a>' +
         (by ? '<div class="item-card-creator"><span class="item-card-label">By</span> <span class="text-link">' + R.esc(it.creator_name) + '</span>' + R.vb(it.creator_name) + '</div>' : '') +
-        '<div class="item-card-price">' + R.itemPrice(it) + '</div>' +
-        (sv.left !== null && !sv.off ? '<div class="item-card-secondary-info text-secondary">Remaining: ' + sv.left.toLocaleString() + '</div>' : '') +
-        (sv.endsIn !== null && !sv.soldOut ? '<div class="item-card-secondary-info text-secondary red">Off sale in ' + R.durText(sv.endsIn) + '</div>' : '') +
+        (noPrice ? '' : '<div class="item-card-price">' + R.itemPrice(it) + '</div>') +
+        (noPrice ? '' : sv.left !== null && !sv.off ? '<div class="item-card-secondary-info text-secondary">Remaining: ' + sv.left.toLocaleString() + '</div>' : '') +
+        (!noPrice && sv.endsIn !== null && !sv.soldOut ? '<div class="item-card-secondary-info text-secondary red">Off sale in ' + R.durText(sv.endsIn) + '</div>' : '') +
       '</div></div></li>';
   };
   var accCache = {};
@@ -1439,9 +1439,9 @@
         q('id,name,thumb,limited,stock').then(function (r0) { return r0.error ? q('id,name,thumb') : r0; }).then(function (r) {
           var rows = (r.data || []).map(function (x) { return x.ugc_items; }).filter(Boolean);
           rows.sort(function (a, b) { return (b.limited && b.limited !== 'none' ? 1 : 0) - (a.limited && a.limited !== 'none' ? 1 : 0) || b.id - a.id; });
-          $('#p-coll').innerHTML = rows.slice(0, 6).map(function (it) {
-            return '<a class="pf-ci" href="' + R.itemUrl(it.id) + '"><span class="pf-cth"><img src="' + R.esc(it.thumb) + '" alt="">' + R.limImg(it, 'cg-lim') + '</span><span class="pf-cn">' + R.esc(it.name) + '</span></a>';
-          }).join('');
+          $('#p-coll').innerHTML = '<ul class="hlist item-cards">' + rows.slice(0, 6).map(function (it) {
+            return R.tileHtml(it, false, true);
+          }).join('') + '</ul>';
         }, function () {});
       })();
       if (!mine) friendButton(p);
@@ -1849,9 +1849,7 @@
       $('#inv-count').textContent = rows.length ? 'Showing ' + (from + 1) + ' to ' + (from + cur.length) + ' of ' + rows.length : 'Showing 0 of 0';
       $('#inv-grid').style.display = ''; $('#inv-grid').innerHTML = cur.map(function (it) {
         var u = R.itemUrl(it.id);
-        return '<div class="iv-item"><a class="iv-thumb" href="' + u + '"><img src="' + R.esc(it.thumb) + '" alt="" loading="lazy">' + R.limImg(it, 'cg-lim') + '</a>' +
-          '<a class="iv-name" href="' + u + '">' + R.esc(it.name) + '</a><div class="iv-by">By <b>' + R.esc(it.creator_name) + '</b>' + R.vb(it.creator_name) + '</div>' +
-          (it.serial ? '<div class="iv-serial">Serial #' + it.serial + (it.stock ? ' of ' + Number(it.stock).toLocaleString() : '') + '</div>' : '') + '</div>';
+        return R.tileHtml(it, true, true);
       }).join('');
       $('#inv-empty').hidden = rows.length > 0;
       $('#inv-pager').hidden = pages < 2;
