@@ -1885,3 +1885,19 @@ body.dark .sidebar a.s-link:not(:hover):not(:active):not(:focus-visible) .sp, bo
 .cg-search .sp, .gr-bar .sp { --k: .93; }
 .cg-search button:hover .sp, .gr-bar button:hover .sp { background-position: calc(-28px * var(--k)) calc(var(--y) * var(--k)); }
 body.dark .cg-search .sp, body.dark .gr-bar .sp { filter: invert(1); }
+
+/* ===== styleGuide (Roblox Legacy zip): paleta e estados reais dos botões ===== */
+.btn-green, .btn-green.lg, .it-btn { background: #02b757; border: 1px solid #02b757; border-radius: 3px; color: #fff; }
+.btn-green:hover, .it-btn:hover { background: #3fc679; border-color: #3fc679; }
+.btn-green:active, .it-btn:active { background: #118237; border-color: #118237; }
+.btn-green[disabled], .btn-green.disabled, .it-btn:disabled { opacity: .5; background: #a3e2bd; border-color: #a3e2bd; cursor: not-allowed; pointer-events: none; }
+.btn-blue, .btn-see, .st-btn.blue { background: #00a2ff; border-color: #00a2ff; }
+.btn-blue:hover, .btn-see:hover, .st-btn.blue:hover { background: #32b5ff; border-color: #32b5ff; }
+.btn-blue:active, .btn-see:active, .st-btn.blue:active { background: #0074bd; border-color: #0074bd; }
+.btn-blue[disabled], .btn-see[disabled] { opacity: .5; background: #99daff; border-color: #99daff; cursor: not-allowed; pointer-events: none; }
+body:not(.dark) .btn-lite, body:not(.dark) .st-btn, body:not(.dark) .st-btn.ghost, body:not(.dark) .st-btn.big, body:not(.dark) .fq-btn:not(.blue), body:not(.dark) .nf-btn.light { background: #fff; border: 1px solid #b8b8b8; color: #191919; border-radius: 3px; }
+body:not(.dark) .btn-lite:hover, body:not(.dark) .st-btn:hover, body:not(.dark) .fq-btn:not(.blue):hover, body:not(.dark) .nf-btn.light:hover { background: #f2f2f2; }
+.btn-lite[disabled], .st-btn[disabled], .fq-btn[disabled] { opacity: .5; cursor: not-allowed; }
+.nf-btn.dark { background: #191919; border-color: #191919; border-radius: 3px; }
+.rb-pri:active { background: #118237; border-color: #118237; }
+.rb-neg:hover { background: #d86868; border-color: #d86868; }
