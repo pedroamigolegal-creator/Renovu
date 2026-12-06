@@ -19,8 +19,8 @@
   <div class="cg-top">
     <h1>Catalog</h1>
     <form class="cg-search" id="cg-form" action="/catalog" method="get" role="search">
-      <input type="text" id="cat-q" name="q" placeholder="Search" autocomplete="off" aria-label="Search the catalog">
-      <select name="c" id="cg-cat" aria-label="Category">
+      <input type="text" id="cat-q" name="q" placeholder="Search" autocomplete="off" aria-label="Search the catalog" class="form-control input-field">
+      <select name="c" id="cg-cat" aria-label="Category" class="form-control input-field">
         <option value="">All Items</option><option value="hat">Hats</option><option value="hair">Hair</option>
         <option value="face">Face</option><option value="neck">Neck</option><option value="back">Back</option>
         <option value="collectibles">Collectibles</option><option value="clothing">Clothing</option><option value="shirt">Shirts</option><option value="tshirt">T-Shirts</option><option value="pants">Pants</option>
@@ -46,7 +46,7 @@
       <h3 class="cg-cat-h cg-filters">Filters</h3>
       <form id="cg-price" class="cg-pricebox">
         <b>Price (R$)</b>
-        <div><input type="number" min="0" id="cg-min" placeholder="Min" inputmode="numeric"><span>&ndash;</span><input type="number" min="0" id="cg-max" placeholder="Max" inputmode="numeric"></div>
+        <div><input type="number" min="0" id="cg-min" placeholder="Min" inputmode="numeric" class="form-control input-field"><span>&ndash;</span><input type="number" min="0" id="cg-max" placeholder="Max" inputmode="numeric" class="form-control input-field"></div>
         <button type="submit">Apply</button>
       </form>
     </aside>
@@ -54,7 +54,7 @@
       <h2 class="cg-title" id="cg-title">All Items on Renovu</h2>
       <div class="cg-bar">
         <span class="cg-count" id="cg-count">&nbsp;</span>
-        <label class="cg-sort">Sort By: <select id="cg-sort" aria-label="Sort">
+        <label class="cg-sort">Sort By: <select id="cg-sort" aria-label="Sort" class="form-control input-field">
           <option value="new">Relevance</option><option value="plow">Price (Low to High)</option>
           <option value="phigh">Price (High to Low)</option><option value="upd">Recently Updated</option><option value="sold">Best Selling</option>
         </select></label>

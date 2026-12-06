@@ -1951,3 +1951,9 @@ body.dark .rbx-tabs-horizontal .rbx-tab:hover .rbx-tab-heading { background: #2f
 .it-tabs.rbx-tabs-horizontal .rbx-tab-heading, .tabs.rbx-tabs-horizontal .rbx-tab-heading { padding: 10px 14px; font-size: 16px; }
 .it-tabs.rbx-tabs-horizontal.nav-tabs, .tabs.rbx-tabs-horizontal.nav-tabs { background: transparent; }
 body.dark .it-tabs.rbx-tabs-horizontal.nav-tabs, body.dark .tabs.rbx-tabs-horizontal.nav-tabs { background: transparent; }
+
+/* ===== Campos reais (form-control + input-field; select-group) ===== */
+.form-control.input-field { font-family: 'Source Sans Pro', Arial, sans-serif; font-size: 16px; color: #191919; box-sizing: border-box; }
+.form-control.input-field:focus { border-color: #00a2ff; outline: none; box-shadow: none; }
+.form-control.input-field::placeholder { color: #b8b8b8; }
+body.dark .form-control.input-field { background: #232527; border-color: #4a4d50; color: #e6e6e6; }

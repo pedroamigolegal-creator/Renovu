@@ -36,22 +36,22 @@
         <div class="ugc-grid">
           <form id="ugc-form" class="ugc-form" novalidate autocomplete="off">
             <label>Type
-              <select id="ugc-kind">
+              <select id="ugc-kind" class="form-control input-field">
                 <option value="hat">Hat</option><option value="hair">Hair</option><option value="face">Face accessory</option>
                 <option value="neck">Neck accessory</option><option value="back">Back accessory</option>
               </select>
             </label>
             <div class="ugc-info" id="ugc-kind-hint" hidden></div>
-            <label>Name <input id="ugc-name" maxlength="50" placeholder="Item name"></label>
-            <label>Description <textarea id="ugc-desc" maxlength="1000" placeholder="Describe your item"></textarea></label>
-            <label>Price (R$) <small class="ugc-hint">Leave empty to keep it Off Sale</small> <input id="ugc-price" type="number" min="0" max="1000000" step="1" placeholder="Off Sale" inputmode="numeric"></label>
+            <label>Name <input id="ugc-name" maxlength="50" placeholder="Item name" class="form-control input-field"></label>
+            <label>Description <textarea id="ugc-desc" maxlength="1000" placeholder="Describe your item" class="form-control input-field"></textarea></label>
+            <label>Price (R$) <small class="ugc-hint">Leave empty to keep it Off Sale</small> <input id="ugc-price" type="number" min="0" max="1000000" step="1" placeholder="Off Sale" inputmode="numeric" class="form-control input-field"></label>
             <div class="ugc-field ugc-sale" id="ugc-sale">
               <span class="ugc-lbl">Limited <small>Collectible type. Locked after the first sale.</small></span>
               <label class="ugc-opt"><input type="radio" name="ugc-lim" value="none" checked> Normal item</label>
               <label class="ugc-opt"><input type="radio" name="ugc-lim" value="limited"> Limited &ndash; a collectible once it goes off sale</label>
               <label class="ugc-opt"><input type="radio" name="ugc-lim" value="unique"> Limited Unique &ndash; limited copies, each with a serial number</label>
-              <label id="ugc-stock-row" hidden>Copies <small class="ugc-hint">How many can be sold</small> <input id="ugc-stock" type="number" min="1" max="1000000" step="1" placeholder="e.g. 100" inputmode="numeric"></label>
-              <label>Off sale after (days) <small class="ugc-hint">Leave empty for no end date</small> <input id="ugc-days" type="number" min="1" max="3650" step="1" placeholder="No end date" inputmode="numeric"></label>
+              <label id="ugc-stock-row" hidden>Copies <small class="ugc-hint">How many can be sold</small> <input id="ugc-stock" type="number" min="1" max="1000000" step="1" placeholder="e.g. 100" inputmode="numeric" class="form-control input-field"></label>
+              <label>Off sale after (days) <small class="ugc-hint">Leave empty for no end date</small> <input id="ugc-days" type="number" min="1" max="3650" step="1" placeholder="No end date" inputmode="numeric" class="form-control input-field"></label>
             </div>
             <div class="ugc-field">
               <span class="ugc-lbl">Model <small>.obj or .glb, up to 4 MB</small></span>
@@ -70,7 +70,7 @@
               </div>
               <div class="ugc-log" id="ugc-fixlog" hidden></div>
             </div>
-            <label>Script <small class="ugc-hint">Optional. Saved with the item (not run by the site)</small> <textarea id="ugc-script" class="ugc-code" maxlength="20000" spellcheck="false" placeholder="-- your script (optional)"></textarea></label>
+            <label>Script <small class="ugc-hint">Optional. Saved with the item (not run by the site)</small> <textarea id="ugc-script" class="ugc-code form-control input-field" maxlength="20000" spellcheck="false" placeholder="-- your script (optional)"></textarea></label>
             <ul class="ugc-crit" id="ugc-criteria"></ul>
             <div class="ugc-msg" id="ugc-msg" role="status" hidden></div>
             <button type="submit" class="btn-primary-lg" id="ugc-upload" disabled>Upload</button>
@@ -106,7 +106,7 @@
         <p class="cr-help" id="cr-help" hidden></p>
         <p class="cr-line">Did you use the template? If not, <a id="cr-tpl" href="/assets/templates/clothing-template.png" download>download it here</a>.</p>
         <div class="cr-row"><label for="cr-file">Find your image:</label><input type="file" id="cr-file" accept="image/png,image/jpeg"></div>
-        <div class="cr-row"><label for="cr-name" id="cr-namelbl">Shirt Name:</label><input type="text" id="cr-name" maxlength="50" autocomplete="off"></div>
+        <div class="cr-row"><label for="cr-name" id="cr-namelbl">Shirt Name:</label><input type="text" id="cr-name" maxlength="50" autocomplete="off" class="form-control input-field"></div>
         <div class="cr-prev" id="cr-prev" hidden><canvas id="cr-canvas"></canvas><span>Preview &ndash; drag to rotate</span></div>
         <div class="ugc-msg" id="cr-msg" role="status" hidden></div>
         <button type="button" class="btn-primary-lg" id="cr-upload" disabled>Upload</button>
@@ -117,16 +117,16 @@
       <section id="cfg" hidden>
         <h2 id="cfg-title">Configure Shirt</h2>
         <a href="#" class="cfg-back" id="cfg-back">Back</a>
-        <div class="cfg-field"><label for="cfg-name">Name:</label><input type="text" id="cfg-name" maxlength="50" autocomplete="off"></div>
+        <div class="cfg-field"><label for="cfg-name">Name:</label><input type="text" id="cfg-name" maxlength="50" autocomplete="off" class="form-control input-field"></div>
         <div class="cfg-view" id="cfg-view"><canvas id="cfg-canvas"></canvas></div>
-        <div class="cfg-field"><label for="cfg-desc">Description:</label><textarea id="cfg-desc" maxlength="1000"></textarea></div>
+        <div class="cfg-field"><label for="cfg-desc">Description:</label><textarea id="cfg-desc" maxlength="1000" class="form-control input-field"></textarea></div>
         <div class="cfg-btns"><button type="button" class="cfg-save" id="cfg-save">Save</button><button type="button" class="cfg-cancel" id="cfg-cancel">Cancel</button></div>
         <div class="ugc-msg" id="cfg-msg" role="status" hidden></div>
         <h3 class="cfg-h">Sell this Item</h3>
         <p class="cfg-p">Check the box below and enter a price if you want to sell this item in the Renovu catalog. Uncheck the box to remove the item from catalog.</p>
         <label class="cfg-chk"><input type="checkbox" id="cfg-sell"> Sell this item</label>
         <div class="cfg-money">
-          <div><b>Price:</b> <span class="rs">R$</span> <input type="number" id="cfg-price" min="0" max="1000000" step="1" inputmode="numeric" disabled></div>
+          <div><b>Price:</b> <span class="rs">R$</span> <input type="number" id="cfg-price" min="0" max="1000000" step="1" inputmode="numeric" disabled class="form-control input-field"></div>
           <div><b>Marketplace Fee:</b> <span class="rs">R$</span><span id="cfg-fee">-</span><br><small>(30% - Minimum 1)</small></div>
           <div><b>You Earn</b> <span class="rs">R$</span><span id="cfg-earn">-</span></div>
         </div>
@@ -137,11 +137,11 @@
             <label class="cfg-chk"><input type="radio" name="cfg-lim" value="none"> Normal item</label>
             <label class="cfg-chk"><input type="radio" name="cfg-lim" value="limited"> Limited &ndash; becomes a collectible when it goes off sale</label>
             <label class="cfg-chk"><input type="radio" name="cfg-lim" value="unique"> Limited Unique &ndash; limited copies, each with a serial number</label>
-            <div class="cfg-money" id="cfg-stock-row" hidden><div><b>Copies:</b> <input type="number" id="cfg-stock" min="1" max="1000000" step="1" inputmode="numeric"></div></div>
+            <div class="cfg-money" id="cfg-stock-row" hidden><div><b>Copies:</b> <input type="number" id="cfg-stock" min="1" max="1000000" step="1" inputmode="numeric" class="form-control input-field"></div></div>
           </div>
           <h3 class="cfg-h">Off sale in days</h3>
           <p class="cfg-p">The item leaves the catalog by itself after this many days. Leave empty to keep the current setting.</p>
-          <div class="cfg-money"><div><b>Off sale after:</b> <input type="number" id="cfg-days" min="0" max="3650" step="1" inputmode="numeric"> days</div></div>
+          <div class="cfg-money"><div><b>Off sale after:</b> <input type="number" id="cfg-days" min="0" max="3650" step="1" inputmode="numeric" class="form-control input-field"> days</div></div>
           <p class="cfg-p" id="cfg-days-note"></p>
         </div>
         <h3 class="cfg-h">Turn comments on/off</h3>
@@ -153,7 +153,7 @@
         <div id="cfg-script-box" hidden>
           <h3 class="cfg-h">Script</h3>
           <p class="cfg-p">Only you can see this. It is saved with the item and is not run by the site.</p>
-          <textarea id="cfg-script" class="ugc-code" maxlength="20000" spellcheck="false"></textarea>
+          <textarea id="cfg-script" class="ugc-code form-control input-field" maxlength="20000" spellcheck="false"></textarea>
         </div>
       </section>
       <div id="dev-empty" class="empty-plain" hidden>Nothing here yet.</div>
