@@ -1818,3 +1818,8 @@ body.dark .cg-sort select { background-color: #232527; color: #e6e6e6; border-co
 .tr-list { padding: 22px 23px; }
 .tr-sel { padding: 22px 21px 0; font-size: 18px; }
 .tr-list p { font-size: 18px; }
+
+/* ===== Scanner: Grupos igual ao Memora ===== */
+.gr-res-h { margin: 6px 0 15px; }
+.gr-bar input::placeholder { color: #bfc3c6; }
+.gr-create { font-size: 14px; margin-top: 9px; }
