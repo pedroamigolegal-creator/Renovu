@@ -1868,3 +1868,20 @@ html.rb-open { overflow: hidden; }
 body.dark .rb-dialog { background: #232527; color: #e6e6e6; border-color: #393b3d; }
 body.dark .rb-mh { border-bottom-color: #393b3d; } body.dark .rb-mh h4, body.dark .rb-mb p { color: #f2f2f2; }
 body.dark .rb-sec { background: #2f3133; border-color: #4a4d50; color: #e6e6e6; }
+
+/* ===== Ícones reais (sprite navigation do styleGuide do Roblox) ===== */
+.sp { --k: 1; --y: 0px; display: inline-block; flex: none; vertical-align: middle; width: calc(28px * var(--k)); height: calc(28px * var(--k)); background: url(../img/nav-sprite.svg) no-repeat; background-size: calc(56px * var(--k)) calc(476px * var(--k)); background-position: 0 calc(var(--y) * var(--k)); }
+.sidebar .sp { --k: .93; }
+.search .sp { --k: .72; }
+.topbar .hamburger .sp { --k: .86; }
+@media (hover: hover) {
+  .topbar .hamburger:hover .sp, .topbar .pop-wrap:hover > .icon-btn .sp, .topbar #btn-gear:hover .sp, .search button:hover .sp { background-position: calc(-28px * var(--k)) calc(var(--y) * var(--k)); }
+  .sidebar a.s-link:hover .sp { background-position: calc(-28px * var(--k)) calc(var(--y) * var(--k)); }
+}
+.sidebar a.s-link:active .sp, .sidebar a.s-link:focus-visible .sp, .topbar .icon-btn[aria-expanded="true"] .sp { background-position: calc(-28px * var(--k)) calc(var(--y) * var(--k)); }
+body.dark .sidebar a.s-link:not(:hover):not(:active):not(:focus-visible) .sp, body.dark .search .sp { filter: invert(1); }
+.sidebar .sp { --k: 1.05; }
+.sidebar a.s-link, body.side-pin .sidebar a.s-link { margin-left: -5px; gap: 1.5px; }
+.cg-search .sp, .gr-bar .sp { --k: .93; }
+.cg-search button:hover .sp, .gr-bar button:hover .sp { background-position: calc(-28px * var(--k)) calc(var(--y) * var(--k)); }
+body.dark .cg-search .sp, body.dark .gr-bar .sp { filter: invert(1); }
