@@ -495,13 +495,16 @@
   };
   R.tileHtml = function (it, by) {
     var u = R.itemUrl(it.id), fresh = it.created_at && (Date.now() - new Date(it.created_at).getTime()) < 7 * 864e5, sv = R.saleInfo(it);
-    return '<div class="cg-item"><a class="cg-thumb" href="' + u + '"><img class="cg-img" src="' + R.esc(it.thumb) + '" alt="" loading="lazy">' + R.limImg(it, 'cg-lim') + '</a>' +
-      ((fresh || sv.endsIn !== null) ? '<span class="cg-badges">' + (fresh ? '<span class="cg-new" aria-hidden="true">New</span>' : '') + (sv.endsIn !== null ? '<span class="cg-clock" title="Off sale in ' + R.durText(sv.endsIn) + '"></span>' : '') + '</span>' : '') +
-      '<a class="cg-name" href="' + u + '" title="' + R.esc(it.name) + '">' + R.esc(it.name) + '</a>' +
-      (by ? '<div class="cg-by">By <b>' + R.esc(it.creator_name) + '</b>' + R.vb(it.creator_name) + '</div>' : '') +
-      '<div class="cg-price">' + R.itemPrice(it) + '</div>' +
-      (sv.left !== null && !sv.off ? '<div class="cg-ends">Remaining: ' + sv.left.toLocaleString() + '</div>' : '') +
-      (sv.endsIn !== null && !sv.soldOut ? '<div class="cg-ends red">Off sale in ' + R.durText(sv.endsIn) + '</div>' : '') + '</div>';
+    return '<li class="list-item item-card"><div class="item-card-container">' +
+      '<a class="item-card-link" href="' + u + '" title="' + R.esc(it.name) + '"><div class="item-card-thumb-container"><img class="item-card-thumb cg-img" src="' + R.esc(it.thumb) + '" alt="" loading="lazy">' + R.limImg(it, 'cg-lim') +
+      ((fresh || sv.endsIn !== null) ? '<span class="cg-badges">' + (fresh ? '<span class="cg-new" aria-hidden="true">New</span>' : '') + (sv.endsIn !== null ? '<span class="cg-clock" title="Off sale in ' + R.durText(sv.endsIn) + '"></span>' : '') + '</span>' : '') + '</div></a>' +
+      '<div class="item-card-caption">' +
+        '<a class="item-card-name-link" href="' + u + '"><div class="item-card-name" title="' + R.esc(it.name) + '">' + R.esc(it.name) + '</div></a>' +
+        (by ? '<div class="item-card-creator"><span class="item-card-label">By</span> <span class="text-link">' + R.esc(it.creator_name) + '</span>' + R.vb(it.creator_name) + '</div>' : '') +
+        '<div class="item-card-price">' + R.itemPrice(it) + '</div>' +
+        (sv.left !== null && !sv.off ? '<div class="item-card-secondary-info text-secondary">Remaining: ' + sv.left.toLocaleString() + '</div>' : '') +
+        (sv.endsIn !== null && !sv.soldOut ? '<div class="item-card-secondary-info text-secondary red">Off sale in ' + R.durText(sv.endsIn) + '</div>' : '') +
+      '</div></div></li>';
   };
   var accCache = {};
   // lê os itens vestidos (modelo + textura) para o 3D
@@ -839,7 +842,7 @@
           return o0.error ? client.from('ugc_items').select('id,name,price,thumb,creator_name,created_at').not('price', 'is', null).neq('id', it.id).order('created_at', { ascending: false }).limit(8) : o0;
         }).then(function (o) {
           var list = o.data || [];
-          pane.innerHTML = list.length ? '<div class="cg-grid cg-rec">' + list.map(function (x) { return R.tileHtml(x, true); }).join('') + '</div>' : '<div class="it-empty">No other items yet.</div>';
+          pane.innerHTML = list.length ? '<ul class="hlist item-cards cg-rec">' + list.map(function (x) { return R.tileHtml(x, true); }).join('') + '</ul>' : '<div class="it-empty">No other items yet.</div>';
         });
       }
       $$('#it-tabs button').forEach(function (b) { b.addEventListener('click', function () { tab(b.getAttribute('data-t')); }); });
