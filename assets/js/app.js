@@ -176,7 +176,7 @@
     var body = document.body;
     // computador largo: menu lateral fixo e aberto (como em 2017/2018); o botão ☰ recolhe e lembra a escolha. Telas pequenas: menu por cima.
     var wide = window.matchMedia ? window.matchMedia('(min-width: 1346px)') : { matches: false };
-    function pinned() { var v = null; try { v = localStorage.getItem('renovu_side'); } catch (e) {} return wide.matches && v !== '0'; }
+    function pinned() { var v = null; try { v = localStorage.getItem('renovu_side'); } catch (e) {} return wide.matches && (v === '1' || (v === null && (document.body.getAttribute('data-page') === 'home'))); }   // igual ao memora: aberto na Home, fechado nas outras até a pessoa abrir o ☰
     function placeSide() {
       var sb = $('#sidebar'), bd = $('#menu-backdrop'), bn = $('#site-banner'), top = '';
       // o menu começa sempre logo abaixo do aviso laranja (nunca o cobre ou corta)
@@ -185,7 +185,7 @@
       if (bd) bd.style.top = bn ? Math.round(bn.getBoundingClientRect().bottom) + 'px' : '';
     }
     function applyPin() { body.classList.toggle('side-pin', pinned()); if (body.classList.contains('side-pin')) body.classList.remove('menu-open'); placeSide(); }
-    applyPin(); R.placeSide = placeSide;
+    applyPin(); R.placeSide = placeSide; R.applyPin = applyPin;
     if (wide.addListener) wide.addListener(applyPin);
     window.addEventListener('resize', placeSide); window.addEventListener('scroll', placeSide, { passive: true });
     $('#btn-menu').addEventListener('click', function () {
@@ -638,7 +638,8 @@
     if ($('#cg-cat option[value="' + st.c + '"]')) $('#cg-cat').value = st.c;
     $('#cg-sort').value = st.s; $('#cg-min').value = st.min; $('#cg-max').value = st.max;
     var TITLES = { '': 'All Items', collectibles: 'Collectibles', limited: 'Limited Items', unique: 'Limited Unique Items', clothing: 'Clothing', accessories: 'Accessories', hat: 'Hats', hair: 'Hair', face: 'Face Accessories', neck: 'Neck Accessories', back: 'Back Accessories', shirt: 'Shirts', tshirt: 'T-Shirts', pants: 'Pants', none: 'Items' };
-    $('#cg-title').textContent = (TITLES[st.c] || 'Items') + ' on Renovu';
+    var PARENT = { limited: 'Collectibles', unique: 'Collectibles', shirt: 'Clothing', tshirt: 'Clothing', pants: 'Clothing', hat: 'Accessories', hair: 'Accessories', face: 'Accessories', neck: 'Accessories', back: 'Accessories' };
+    $('#cg-title').textContent = !st.c ? 'All Items' : PARENT[st.c] ? PARENT[st.c] + ' > ' + (TITLES[st.c] || '').replace(/ Items$/, '') : (TITLES[st.c] || 'Items') + ' > All';
     $$('#cg-tree a').forEach(function (a) { a.classList.toggle('sel', a.getAttribute('data-c') === st.c); });
     $$('#cg-tree .grp').forEach(function (g) {
       var has = $$('ul a', g).some(function (a) { return a.getAttribute('data-c') === st.c; });
@@ -683,7 +684,7 @@
       var rows = r.data || [], total = r.count == null ? rows.length : r.count;
       if (!rows.length) return empty();
       var from = (st.p - 1) * PER + 1, to = from + rows.length - 1;
-      $('#cg-count').textContent = 'Showing ' + from + ' - ' + to + ' of ' + total.toLocaleString() + ' results';
+      $('#cg-count').textContent = from + ' - ' + to + ' of ' + total.toLocaleString() + ' Results';
       $('#cg-grid').style.display = ''; $('#cg-grid').innerHTML = rows.map(function (it) { return R.tileHtml(it); }).join('');
       var pages_ = Math.max(1, Math.ceil(total / PER));
       if (pages_ > 1) {
@@ -1949,7 +1950,7 @@
         if (push !== false) { try { history.pushState({ r: 1 }, '', u.pathname + u.search + u.hash); } catch (e) {} }
         navCur = location.pathname + location.search;
         markNav(page);
-        if (R.placeSide) R.placeSide();
+        if (R.applyPin) R.applyPin(); else if (R.placeSide) R.placeSide();
         window.scrollTo(0, 0);
         if (res[1]) { R.me = res[1]; R.setBalances(res[1].robux, res[1].tix); }
         try { pages[page](R.me); } catch (e) { if (window.console) console.error(e); }
