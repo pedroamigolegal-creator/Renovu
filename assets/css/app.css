@@ -1804,4 +1804,9 @@ body.dark .cg-sort select { background-color: #232527; color: #e6e6e6; border-co
 @media (max-width: 900px) { .av-page .av-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); } .av-page .av-left { width: 100%; } .av-page .av-preview { height: 388px; } }
 .av-page .av-items { margin-top: 0; padding: 0; min-height: 0; }
 .av-page .av-head .btn-green-flat { display: inline-flex; align-items: center; justify-content: center; width: 88px; height: 43px; padding: 0; font-size: 18px; line-height: 1; vertical-align: middle; border-radius: 2px; }
-.av-page .av-head .hint { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+.av-page .av-head .hint { display: flex; align-items: center; gap: 12px; margin-top: 0; }
+.av-page .av-mrow a { font-weight: 300; font-size: 15px; }
+.av-page .av-mrow span { gap: 4px 17px; }
+.av-page .av-mrow b { font-weight: 300; flex-basis: 90px; }
+.av-page .av-tabs button.has-menu.active { background: #ebebeb; }
+.av-page .av-menu { box-shadow: 0 2px 6px rgba(0,0,0,.2); }
