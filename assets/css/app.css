@@ -1777,3 +1777,31 @@ body.dark .cg-sort select { background-color: #232527; color: #e6e6e6; border-co
 .iv-name { font-size: 12px; color: #191919; }
 .iv-by { font-size: 12px; }
 @media (max-width: 760px) { .iv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .iv-item { width: auto; } }
+
+/* ===== Scanner: Avatar igual ao Memora (conteúdo de 949px) ===== */
+.page.av-page, #profile.page { max-width: 981px; }
+.av-page .av-head { margin-top: -3px; }
+.av-page .av-head h1 { font-weight: 400; color: #191919; }
+.av-page .av-layout { margin-top: 13px; gap: 15px; }
+.av-page .av-left { width: 277px; }
+.av-page .av-preview { height: 352px; }
+.av-page .av-preview img { height: 320px; }
+.av-page .rig { top: 11px; right: 18px; border-radius: 11px; border: 1px solid #c8c8c8; height: 22px; box-sizing: border-box; font: 700 12px/20px 'Source Sans Pro', Arial, sans-serif; }
+.av-page .rig span { padding: 0 9px; color: #7a7a7a; font-weight: 400; }
+.av-page .rig span.on { background: #2f86d6; color: #fff; font-weight: 700; border-radius: 11px; margin: -1px 0 -1px -1px; padding: 0 10px; line-height: 22px; }
+.av-page .av-preview .btn-adj, .av-page .av-preview .btn-3d { height: 38px; bottom: 10px; font-size: 16px; border-radius: 3px; border-color: #c4c4c4; }
+.av-page .av-preview .btn-adj { left: 10px; width: 67px; padding: 0; }
+.av-page .av-preview .btn-3d { right: 10px; width: 41px; padding: 0; }
+.av-page .scaling { padding: 14px 15px 10px; }
+.av-page .scaling h2 { font-size: 30px; font-weight: 400; color: #191919; margin: 0 0 8px; line-height: 40px; }
+.av-page .slider-row { font-size: 14px; }
+.av-page .av-tabs button { font-size: 16px; }
+.av-page #av-crumb { margin-top: 9px !important; margin-bottom: 7px; font-size: 12px; line-height: 16px; color: #191919; }
+.av-page .av-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 11px 9.25px; }
+.av-page .av-it span { font-size: 14px; line-height: 20px; color: #191919; margin: 6px 7px 0; border-top: 0; }
+.av-page .av-it { padding-bottom: 3px; border-radius: 0; }
+.av-page .av-it img { border-bottom: 1px solid #dedede; box-sizing: content-box; }
+@media (max-width: 900px) { .av-page .av-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); } .av-page .av-left { width: 100%; } .av-page .av-preview { height: 388px; } }
+.av-page .av-items { margin-top: 0; padding: 0; min-height: 0; }
+.av-page .av-head .btn-green-flat { display: inline-flex; align-items: center; justify-content: center; width: 88px; height: 43px; padding: 0; font-size: 18px; line-height: 1; vertical-align: middle; border-radius: 2px; }
+.av-page .av-head .hint { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
