@@ -1935,3 +1935,19 @@ body.dark .item-card-thumb-container { border-color: #393b3d; }
 .pf-coll { display: block; padding: 10px 10px 5px; }
 .pf-coll .item-cards .item-card { width: 16.66667%; }
 @media (max-width: 700px) { .pf-coll .item-cards .item-card { width: 33.333%; } }
+
+/* ===== Abas reais (rbx-tabs-horizontal > rbx-tab > rbx-tab-heading) ===== */
+.rbx-tabs-horizontal.nav-tabs { display: flex; background: #fff; border: 0; border-bottom: 1px solid #e3e3e3; margin-left: 0; padding: 0; list-style: none; gap: 0; flex-wrap: nowrap; overflow-x: auto; }
+.rbx-tabs-horizontal .rbx-tab { flex: 1 1 0; min-width: 0; width: auto; height: auto; display: block; margin: 0; padding: 0; background: transparent; border: 0; border-radius: 0; font: inherit; color: #191919; text-align: center; text-decoration: none; cursor: pointer; }
+.rbx-tabs-horizontal .rbx-tab-heading { display: block; padding: 12px 6px; background: transparent; font-size: 18px; line-height: 20px; color: #191919; box-shadow: none; }
+.rbx-tabs-horizontal .rbx-tab-heading .text-lead { color: inherit; font-size: inherit; }
+.rbx-tabs-horizontal .rbx-tab:hover .rbx-tab-heading { background: #f2f2f2; }
+.rbx-tabs-horizontal .rbx-tab.active .rbx-tab-heading { box-shadow: inset 0 -4px 0 0 #00a2ff; color: #191919; }
+body.dark .rbx-tabs-horizontal.nav-tabs { background: var(--d-panel); border-color: #393b3d; }
+body.dark .rbx-tabs-horizontal .rbx-tab, body.dark .rbx-tabs-horizontal .rbx-tab-heading { color: #e6e6e6; background: transparent; }
+body.dark .rbx-tabs-horizontal .rbx-tab:hover .rbx-tab-heading { background: #2f3133; }
+.messages-tabs, .it-tabs.rbx-tabs-horizontal { margin-top: 22px; }
+.it-tabs.rbx-tabs-horizontal .rbx-tab, .tabs.rbx-tabs-horizontal .rbx-tab { flex: none; }
+.it-tabs.rbx-tabs-horizontal .rbx-tab-heading, .tabs.rbx-tabs-horizontal .rbx-tab-heading { padding: 10px 14px; font-size: 16px; }
+.it-tabs.rbx-tabs-horizontal.nav-tabs, .tabs.rbx-tabs-horizontal.nav-tabs { background: transparent; }
+body.dark .it-tabs.rbx-tabs-horizontal.nav-tabs, body.dark .tabs.rbx-tabs-horizontal.nav-tabs { background: transparent; }

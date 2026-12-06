@@ -627,7 +627,7 @@
     $('#sr-sub').innerHTML = 'Showing results for <b>' + R.esc(q) + '</b> in ' + K.n;
     $('#sr-tabs').innerHTML = SEARCH_KINDS.map(function (x) {
       var href = x.k === 'catalog' || x.k === 'groups' || x.k === 'games' ? x.u + encodeURIComponent(q) : '/search?type=' + x.k + '&q=' + encodeURIComponent(q);
-      return '<a class="' + (x.k === K.k ? 'active' : '') + '" href="' + href + '">' + x.n + '</a>';
+      return '<a class="rbx-tab' + (x.k === K.k ? ' active' : '') + '" href="' + href + '"><span class="rbx-tab-heading"><span class="text-lead">' + x.n + '</span></span></a>';
     }).join('');
     var box = $('#sr-list');
     if (K.k !== 'players') { box.innerHTML = '<div class="fq-empty">No ' + K.n.toLowerCase() + ' found for &quot;' + R.esc(q) + '&quot;.</div>'; return; }
