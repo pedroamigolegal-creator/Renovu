@@ -458,6 +458,29 @@
     if (s.ended) return '<span class="offsale">Off Sale</span>';
     return R.priceHtml(it.price);
   };
+  // Janela de confirmação no estilo Roblox 2018 (styleGuide: modal 400px, quadrada, cabeçalho com X, botões centralizados)
+  R.modal = function (o) {
+    return new Promise(function (resolve) {
+      var old = document.querySelector('.rb-modal'); if (old) old.parentNode.removeChild(old);
+      var prev = document.activeElement, wrap = document.createElement('div'); wrap.className = 'rb-modal';
+      var kind = o.kind === 'danger' ? 'rb-neg' : 'rb-pri';
+      wrap.innerHTML = '<div class="rb-back"></div><div class="rb-dialog" role="dialog" aria-modal="true" aria-label="' + R.esc(o.title || '') + '">' +
+        '<div class="rb-mh"><h4>' + R.esc(o.title || '') + '</h4><button type="button" class="rb-x" aria-label="Close">&times;</button></div>' +
+        '<div class="rb-mb">' + (o.thumb ? '<div class="rb-thumb"><img src="' + R.esc(o.thumb) + '" alt=""></div>' : '') + '<p>' + (o.html || R.esc(o.body || '')) + '</p></div>' +
+        '<div class="rb-mf">' + (o.cancel === null ? '' : '<button type="button" class="rb-btn rb-sec" data-r="0">' + R.esc(o.cancel || 'Cancel') + '</button>') +
+        '<button type="button" class="rb-btn ' + kind + '" data-r="1">' + R.esc(o.ok || 'OK') + '</button></div>' +
+        (o.note ? '<div class="rb-note">' + R.esc(o.note) + '</div>' : '') + '</div>';
+      document.body.appendChild(wrap); document.documentElement.classList.add('rb-open');
+      var done = false;
+      function close(v) { if (done) return; done = true; document.removeEventListener('keydown', key, true); document.documentElement.classList.remove('rb-open'); if (wrap.parentNode) wrap.parentNode.removeChild(wrap); try { if (prev && prev.focus) prev.focus(); } catch (e) {} resolve(v); }
+      function key(e) { if (e.key === 'Escape') { e.preventDefault(); close(false); } else if (e.key === 'Tab') { var b = wrap.querySelectorAll('button'); if (!b.length) return; var f = b[0], l = b[b.length - 1]; if (e.shiftKey && document.activeElement === f) { e.preventDefault(); l.focus(); } else if (!e.shiftKey && document.activeElement === l) { e.preventDefault(); f.focus(); } } }
+      document.addEventListener('keydown', key, true);
+      wrap.querySelector('.rb-back').addEventListener('click', function () { close(false); });
+      wrap.querySelector('.rb-x').addEventListener('click', function () { close(false); });
+      Array.prototype.forEach.call(wrap.querySelectorAll('[data-r]'), function (b) { b.addEventListener('click', function () { close(b.getAttribute('data-r') === '1'); }); });
+      var ok = wrap.querySelector('[data-r="1"]'); if (ok) ok.focus();
+    });
+  };
   R.sqlNote = function (where, msg) {
     var u = R.me && R.me.username; if (!/^renovu$/i.test(u || '') || !where || where.querySelector('.sql-note')) return;
     where.insertAdjacentHTML('afterbegin', '<div class="sql-note"><b>Limited is not active yet.</b> The new columns were not found. Run <code>supabase/limited.sql</code> in Supabase, then run <code>notify pgrst, \'reload schema\';</code> and reload this page.' + (msg ? '<br>Database says: <code class="sql-err"></code>' : '') + '</div>');
@@ -772,14 +795,24 @@
         if (it.price === null || it.price === undefined) { act.innerHTML = '<div class="it-own off">This item is off sale.</div>'; return; }
         act.innerHTML = '<button type="button" class="it-btn" id="it-buy-btn">' + (Number(it.price) === 0 ? 'Get' : 'Buy with R$') + '</button>';
         $('#it-buy-btn').addEventListener('click', function () {
-          var b = $('#it-buy-btn'); b.disabled = true; err.hidden = true;
-          client.rpc('buy_item', { p_item: it.id }).then(function (res) {
-            if (res.error) { err.textContent = res.error.message; err.hidden = false; b.disabled = false; return; }
-            it.sold = (it.sold || 0) + 1; sold(); owned(it.limited === 'unique' ? it.sold : null);
-            var left = Number(res.data); if (isFinite(left)) {
-              R.me.robux = left;
-              var c = $('#pop-robux'); if (c) { c.textContent = left.toLocaleString() + ' Robux'; var n = c.parentNode.querySelector('.cnt'); if (n) n.textContent = left.toLocaleString(); }
-            }
+          var b = $('#it-buy-btn'), price = Number(it.price), have = Number(R.me && R.me.robux) || 0, free = price === 0;
+          if (!free && have < price) { R.modal({ title: 'Insufficient Robux', body: 'You need ' + (price - have).toLocaleString() + ' more Robux to buy this item.', cancel: null }); return; }
+          R.modal({
+            title: free ? 'Get Item' : 'Buy Item', thumb: it.thumb, ok: free ? 'Get Now' : 'Buy Now',
+            body: 'Would you like to ' + (free ? 'get' : 'buy') + ' "' + it.name + '"' + (it.creator_name ? ' from ' + it.creator_name : '') + (free ? ' for free?' : ' for R$ ' + price.toLocaleString() + '?'),
+            note: free ? '' : 'Your balance after this transaction will be R$ ' + (have - price).toLocaleString() + '.'
+          }).then(function (yes) {
+            if (!yes) return;
+            b.disabled = true; err.hidden = true;
+            client.rpc('buy_item', { p_item: it.id }).then(function (res) {
+              if (res.error) { err.textContent = res.error.message; err.hidden = false; b.disabled = false; return; }
+              it.sold = (it.sold || 0) + 1; sold(); owned(it.limited === 'unique' ? it.sold : null);
+              var left = Number(res.data); if (isFinite(left)) {
+                R.me.robux = left;
+                var c = $('#pop-robux'); if (c) { c.textContent = left.toLocaleString() + ' Robux'; var n = c.parentNode.querySelector('.cnt'); if (n) n.textContent = left.toLocaleString(); }
+              }
+              R.modal({ title: 'Purchase Complete!', thumb: it.thumb, body: 'You have successfully ' + (free ? 'got' : 'bought') + ' "' + it.name + '".', ok: 'Customize', cancel: 'Continue' }).then(function (go) { if (go) R.go('/avatar'); });
+            });
           });
         });
       });
@@ -896,11 +929,13 @@
             var row = a.closest('.cr-item'), id = Number(row.getAttribute('data-id')), it = rows.filter(function (x) { return x.id === id; })[0];
             a.parentNode.hidden = true;
             if (a.getAttribute('data-act') === 'cfg') return cfg.open(id, box.id === 'ugc-list' ? 'ugc-pane' : 'cr-pane');
-            if (!window.confirm('Delete "' + it.name + '" forever?\nIt disappears from the catalog and from everyone\'s inventory. This cannot be undone.')) return;
-            client.rpc('delete_ugc', { p_id: id }).then(function (res) {
-              if (res.error) return window.alert(res.error.message);
-              row.parentNode.removeChild(row);
-              if (!$('.cr-item', box)) box.innerHTML = '<div class="cr-empty">Nothing created yet.</div>';
+            R.modal({ title: 'Delete Item', body: 'Delete "' + it.name + '" forever?\nIt disappears from the catalog and from everyone\'s inventory. This cannot be undone.', ok: 'Delete', kind: 'danger' }).then(function (yes) {
+              if (!yes) return;
+              client.rpc('delete_ugc', { p_id: id }).then(function (res) {
+                if (res.error) return R.modal({ title: 'Error', body: res.error.message, cancel: null });
+                row.parentNode.removeChild(row);
+                if (!$('.cr-item', box)) box.innerHTML = '<div class="cr-empty">Nothing created yet.</div>';
+              });
             });
           });
         });
@@ -1040,7 +1075,7 @@
         client.from('ugc_items').select('id,name,description,kind,price,thumb,mesh,texture,comments_on,genres,limited,stock,sale_ends,sold').eq('id', id).eq('creator_id', me.id).maybeSingle().then(function (r0) {
           return r0.error ? client.from('ugc_items').select('id,name,description,kind,price,thumb,mesh,texture,comments_on,genres').eq('id', id).eq('creator_id', me.id).maybeSingle() : r0;
         }).then(function (r) {
-          if (r.error || !r.data) { show(from); return window.alert('Item not found.'); }
+          if (r.error || !r.data) { show(from); return R.modal({ title: 'Item Not Found', body: 'This item could not be found.', cancel: null }); }
           item = r.data;
           var label = UGC.KINDS[item.kind] || 'Item', cloth = R.isCloth(item.kind);
           $('#cfg-title').textContent = 'Configure ' + label;
@@ -1743,7 +1778,7 @@
       var id = b.getAttribute('data-id'), done = function () { load(); };
       if (b.classList.contains('fr-accept')) client.from('friendships').update({ status: 'accepted' }).eq('requester', id).eq('addressee', me.id).then(done);
       else if (b.classList.contains('fr-decline') || b.classList.contains('fr-cancel') || b.classList.contains('fr-remove')) {
-        if (b.classList.contains('fr-remove') && !confirm('Remove this friend?')) return;
+        if (b.classList.contains('fr-remove')) { R.modal({ title: 'Remove Friend', body: 'Are you sure you want to remove this friend?', ok: 'Remove', kind: 'danger' }).then(function (yes) { if (yes) removeBoth(id).then(done); }); return; }
         removeBoth(id).then(done);
       } else if (b.classList.contains('fr-add')) {
         b.disabled = true;

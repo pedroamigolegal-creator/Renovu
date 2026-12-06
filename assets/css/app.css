@@ -1339,7 +1339,7 @@ body.dark .av-items { background: transparent; }
 .av-it img { background: transparent; }
 .av-it span { margin: 4px 7px 0; color: #666; font-size: 12px; }
 .av-it.on, .av-it.on:hover { border: 0; box-shadow: 0 0 0 2px #02b757; }
-.av-it i { top: 0; left: auto; right: 0; width: 0; height: 0; padding: 0; background: none; border-radius: 0; font-size: 0; border-style: solid; border-width: 0 26px 26px 0; border-color: transparent #02b757 transparent transparent; }
+.av-it i { top: 0; left: auto; right: 0; width: 0; height: 0; padding: 0; background: none; border-radius: 0; font-size: 0; border-style: solid; border-width: 0 36px 36px 0; border-color: transparent #02b757 transparent transparent; }
 .av-it.on::after { content: ''; position: absolute; top: 3px; right: 3px; width: 6px; height: 11px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(40deg) scale(.7); transform-origin: center; }
 body.dark .av-it { background: #232527; box-shadow: 0 1px 3px rgba(0,0,0,.6); }
 body.dark .av-it span { color: #b8bbbe; }
@@ -1845,3 +1845,26 @@ body.dark .cg-sort select { background-color: #232527; color: #e6e6e6; border-co
   .cg-side { margin-bottom: 8px; }
 }
 @media (max-width: 700px) { .pf .stat { font-size: 13px; } .pf .stat b { font-size: 17px; margin-top: 2px; } .pf .stats { margin-top: 12px; } }
+
+/* ===== Janela (modal) Roblox 2018 — medidas do styleGuide ===== */
+html.rb-open { overflow: hidden; }
+.rb-modal { position: fixed; inset: 0; z-index: 1050; display: flex; align-items: center; justify-content: center; padding: 12px; font-family: 'Source Sans Pro', Arial, sans-serif; }
+.rb-back { position: absolute; inset: 0; background: #000; opacity: .5; }
+.rb-dialog { position: relative; box-sizing: border-box; width: 400px; max-width: 100%; background: #fff; color: #191919; border: 1px solid rgba(0,0,0,.2); border-radius: 0; box-shadow: 0 5px 15px rgba(0,0,0,.5); max-height: 100%; overflow: auto; }
+.rb-mh { display: flex; align-items: center; justify-content: space-between; padding: 12px; border-bottom: 1px solid #e3e3e3; }
+.rb-mh h4 { margin: 0; font: 400 21px/28px 'Source Sans Pro', Arial, sans-serif; color: #191919; }
+.rb-x { width: 28px; height: 28px; padding: 0; border: 0; background: none; font: 300 30px/26px Arial, sans-serif; color: #757575; cursor: pointer; }
+.rb-x:hover { color: #191919; }
+.rb-mb { padding: 12px; }
+.rb-mb p { margin: 0; font-size: 16px; line-height: 1.5em; white-space: pre-line; color: #191919; }
+.rb-thumb { text-align: center; margin: 4px 0 12px; }
+.rb-thumb img { width: 150px; height: 150px; object-fit: contain; background: #fff; }
+.rb-mf { display: flex; justify-content: center; flex-wrap: wrap; gap: 0; padding: 0 12px 12px; }
+.rb-btn { min-width: 90px; margin: 0 6px; padding: 9px 12px; font: 400 18px/1 'Source Sans Pro', Arial, sans-serif; border-radius: 3px; border: 1px solid; cursor: pointer; color: #fff; }
+.rb-pri { background: #02b757; border-color: #02b757; } .rb-pri:hover { background: #3fc679; border-color: #3fc679; }
+.rb-neg { background: #e2231a; border-color: #e2231a; } .rb-neg:hover { background: #e27676; border-color: #e27676; }
+.rb-sec { background: #fff; border-color: #b8b8b8; color: #191919; } .rb-sec:hover { background: #f2f2f2; }
+.rb-note { padding: 0 12px 12px; text-align: center; font-size: 12px; color: #757575; }
+body.dark .rb-dialog { background: #232527; color: #e6e6e6; border-color: #393b3d; }
+body.dark .rb-mh { border-bottom-color: #393b3d; } body.dark .rb-mh h4, body.dark .rb-mb p { color: #f2f2f2; }
+body.dark .rb-sec { background: #2f3133; border-color: #4a4d50; color: #e6e6e6; }
