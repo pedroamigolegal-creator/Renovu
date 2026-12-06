@@ -1762,3 +1762,18 @@ body.dark .cg-sort select { background-color: #232527; color: #e6e6e6; border-co
   .cg-grid { grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); } .cg-item { width: auto; } .cg-thumb img.cg-img { width: 100%; }
   .cg-sort { position: static; } .cg-bar { height: auto; }
 }
+
+/* ===== Scanner: Inventário igual ao Memora ===== */
+.p17-title.iv-title { font-size: 46px; }
+.iv-layout { gap: 11px; }
+.iv-side { width: 143px; padding: 24px 0 14px 16px; }
+.iv-side h3 { font-size: 16px; letter-spacing: .7px; margin: 0 0 12px; line-height: 20px; }
+.iv-side li a { font: 400 16px/39px 'Source Sans Pro', Arial, sans-serif; color: #343434; }
+.iv-side li ul a { font-size: 14px; line-height: 30px; }
+.iv-main .iv-h { font-size: 22px; line-height: 28px; margin: 0 0 6px; }
+.iv-main .iv-count { font-size: 14px; color: #6d6e70; margin-bottom: 14px; }
+.iv-grid { grid-template-columns: repeat(auto-fill, 131px); gap: 4px; justify-content: start; }
+.iv-item { width: 131px; box-sizing: border-box; border-radius: 3px; }
+.iv-name { font-size: 12px; color: #191919; }
+.iv-by { font-size: 12px; }
+@media (max-width: 760px) { .iv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .iv-item { width: auto; } }
