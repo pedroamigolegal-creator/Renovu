@@ -1901,3 +1901,10 @@ body:not(.dark) .btn-lite:hover, body:not(.dark) .st-btn:hover, body:not(.dark) 
 .nf-btn.dark { background: #191919; border-color: #191919; border-radius: 3px; }
 .rb-pri:active { background: #118237; border-color: #118237; }
 .rb-neg:hover { background: #d86868; border-color: #d86868; }
+
+/* a página de Download não muda: mantém o verde antigo */
+body[data-page="download"] .btn-green { background: #2e9c2e; border: 1px solid #1f7a1f; border-radius: 0; }
+body[data-page="download"] .btn-green:hover { background: #28882a; border-color: #1f7a1f; }
+/* botões reais do styleGuide dentro dos layouts do Renovu */
+.fq-btn.btn-control-md, .fq-btn.btn-secondary-md { flex: 1; }
+.btn-secondary-md.btn-full-width { display: block; }

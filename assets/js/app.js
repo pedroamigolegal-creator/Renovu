@@ -166,7 +166,7 @@
         link('/groups', 'groups', 'Groups') +
         link('/forums', 'forums', 'Forums') +
         link('/donate', 'donate', 'Donate') +
-        '<a class="btn-blue" href="/upgrade">Upgrade Now</a>' +
+        '<a class="btn-secondary-md btn-full-width" href="/upgrade">Upgrade Now</a>' +
       '</aside>';
 
     var mount = $('#shell');
@@ -873,7 +873,7 @@
 
     // redesenha a miniatura de cada item com o enquadramento atual (ângulo por tipo) e grava
     function refreshThumbs(box, rows) {
-      var btn = $('.cr-refresh .btn-lite', box), out = $('.cr-refresh-msg', box), busy = false;
+      var btn = $('.cr-refresh .btn-control-sm', box), out = $('.cr-refresh-msg', box), busy = false;
       btn.addEventListener('click', function () {
         if (busy || !window.UGC || !window.Noob3D) return; busy = true; btn.disabled = true;
         var n = 0, bad = 0;
@@ -922,7 +922,7 @@
             '<div class="cr-gear"><button type="button" class="gear-btn" aria-label="Options" aria-haspopup="true">&#9881; &#9662;</button>' +
             '<div class="cr-menu" hidden><a href="#" data-act="cfg">Configure</a><a href="#" data-act="del">Delete</a></div></div></div>';
         }).join('');
-        box.insertAdjacentHTML('afterbegin', '<div class="cr-refresh"><button type="button" class="btn-lite">Refresh thumbnails</button> <span class="cr-refresh-msg"></span></div>');
+        box.insertAdjacentHTML('afterbegin', '<div class="cr-refresh"><button type="button" class="btn-control-sm">Refresh thumbnails</button> <span class="cr-refresh-msg"></span></div>');
         if (fell) R.sqlNote(box, fmsg);
         refreshThumbs(box, rows);
         gearMenus(box);
@@ -1630,7 +1630,7 @@
         '<div class="bdy-parts">' + PARTS.map(function (x) { return '<button type="button" class="bdy-tab' + (bcPart === x[0] ? ' on' : '') + '" data-part="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div></div>' +
         '<div class="bdy-right"><h3>Skin Tone' + (bcPart === 'all' ? '' : ' &middot; ' + PARTS.filter(function (x) { return x[0] === bcPart; })[0][1]) + '</h3>' +
         '<div class="bdy-grid">' + SKIN.map(function (c) { return '<button type="button" class="bdy-sw' + (cur === c ? ' on' : '') + '" data-c="' + c + '" style="background:' + c + '" title="' + c + '"></button>'; }).join('') + '</div>' +
-        '<button type="button" class="btn-lite bdy-reset">Reset to default</button></div></div>';
+        '<button type="button" class="btn-control-sm bdy-reset">Reset to default</button></div></div>';
       $$('.bdy-p, .bdy-tab', box).forEach(function (b) { b.addEventListener('click', function () { bcPart = b.getAttribute('data-part'); drawBody(); }); });
       $$('.bdy-sw', box).forEach(function (b) {
         b.addEventListener('click', function () {
@@ -1732,17 +1732,17 @@
     function paint() {
       $('#fr-rn').textContent = incoming.length; $('#fr-n').textContent = friends.length; $('#fr-sn').textContent = outgoing.length;
       $('#fr-in').innerHTML = incoming.length
-        ? incoming.map(function (f) { return card(f, '<button class="fq-btn fr-decline" type="button" data-id="' + f.id + '">Ignore</button><button class="fq-btn blue fr-accept" type="button" data-id="' + f.id + '">Accept</button>'); }).join('')
+        ? incoming.map(function (f) { return card(f, '<button class="fq-btn btn-control-md fr-decline" type="button" data-id="' + f.id + '">Ignore</button><button class="fq-btn btn-secondary-md fr-accept" type="button" data-id="' + f.id + '">Accept</button>'); }).join('')
         : '<div class="fq-empty">You have no friend requests.</div>';
       $('#fr-list').innerHTML = friends.length
         ? friends.map(function (f) {
             var on = R.isOnline(f.last_online);
-            return card(f, '<a class="fq-btn" href="/messages">Message</a><button class="fq-btn fr-remove" type="button" data-id="' + f.id + '">Remove</button>',
+            return card(f, '<a class="fq-btn btn-control-md" href="/messages">Message</a><button class="fq-btn btn-control-md fr-remove" type="button" data-id="' + f.id + '">Remove</button>',
               '<div class="fq-status' + (on ? ' on' : '') + '">' + (on ? 'Online' : 'Offline') + '</div>');
           }).join('')
         : '<div class="fq-empty">You have no friends yet. Use <b>Find People</b> above to send a request.</div>';
       $('#fr-out').innerHTML = outgoing.length
-        ? outgoing.map(function (f) { return card(f, '<button class="fq-btn fr-cancel" type="button" data-id="' + f.id + '">Cancel request</button>'); }).join('')
+        ? outgoing.map(function (f) { return card(f, '<button class="fq-btn btn-control-md fr-cancel" type="button" data-id="' + f.id + '">Cancel request</button>'); }).join('')
         : '<div class="fq-empty">You have not sent any requests.</div>';
       R.dressAll($('#shell').parentNode);
     }
@@ -1798,7 +1798,7 @@
         var list = r.data || [], known = {};
         friends.concat(incoming, outgoing).forEach(function (f) { known[f.id] = 1; });
         $('#fr-res').innerHTML = list.length ? list.map(function (f) {
-          return card(f, known[f.id] ? '<span class="fq-note">Already connected</span>' : '<button class="fq-btn blue fr-add" type="button" data-id="' + f.id + '">Add Friend</button>');
+          return card(f, known[f.id] ? '<span class="fq-note">Already connected</span>' : '<button class="fq-btn btn-secondary-md fr-add" type="button" data-id="' + f.id + '">Add Friend</button>');
         }).join('') : '<div class="fq-empty">No people found.</div>';
         R.dressAll($('#fr-res'));
       });
@@ -1903,7 +1903,7 @@
         var t = card.getAttribute('data-tier'), b = $('.bc-buy', card), on = cur === t;
         card.classList.toggle('on', on);
         b.textContent = on ? 'Cancel membership' : 'Get it free';
-        b.className = (on ? 'btn-soft2' : 'btn-green') + ' lg bc-buy';
+        b.className = (on ? 'btn-soft2' : 'btn-primary-lg') + ' bc-buy';
       });
     }
     paint();
