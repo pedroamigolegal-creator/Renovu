@@ -122,7 +122,7 @@
     var navActive = { games: 'games', catalog: 'catalog', develop: 'develop', download: 'download' }[page] || '';
     var uname = R.esc(me.username);
     var html =
-      '<header class="topbar">' +
+      '<header class="topbar" id="header">' +
         '<div class="topbar-row">' +
           '<button class="hamburger" id="btn-menu" aria-label="Menu">' + svg('menu') + '</button>' +
           '<a class="logo" href="/home" aria-label="Renovu"><img src="/assets/img/icon-96.png" alt="Renovu"></a>' +
@@ -154,7 +154,7 @@
         '</nav>' +
       '</header>' +
       '<div class="sidebar-backdrop" id="menu-backdrop"></div>' +
-      '<aside class="sidebar" id="sidebar">' +
+      '<aside class="sidebar rbx-left-col" id="sidebar">' +
         '<div class="s-name">' + uname + '</div>' +
         link('/home', 'home', 'Home') +
         link(R.userUrl(me.user_number), 'profile', 'Profile') +
@@ -166,14 +166,14 @@
         link('/groups', 'groups', 'Groups') +
         link('/forums', 'forums', 'Forums') +
         link('/donate', 'donate', 'Donate') +
-        '<a class="btn-secondary-md btn-full-width" href="/upgrade">Upgrade Now</a>' +
+        '<div class="rbx-upgrade-now"><a class="btn-secondary-md btn-full-width" href="/upgrade">Upgrade Now</a></div>' +
       '</aside>';
 
     var mount = $('#shell');
     mount.innerHTML = html;
 
     function link(href, icon, label) {
-      return '<a class="s-link" data-i="' + icon + '" href="' + href + '">' + svg(icon) + '<span>' + label + '</span></a>';
+      return '<a class="s-link left-col-list-link" data-i="' + icon + '" href="' + href + '">' + svg(icon) + '<span>' + label + '</span></a>';
     }
 
     var body = document.body;
