@@ -494,9 +494,10 @@
     return l === 'limited' ? '<img class="' + cls + '" src="/assets/img/limited.png" alt="Limited">' : l === 'unique' ? '<img class="' + cls + ' u" src="/assets/img/limited-u.png" alt="Limited U">' : '';
   };
   R.pgBtn = function (sel, off) { var a = $(sel); a.setAttribute('aria-disabled', off ? 'true' : 'false'); a.parentNode.classList.toggle('disabled', !!off); };
-  R.tileHtml = function (it, by, noPrice) {
+  R.tileHtml = function (it, by, noPrice, ex) {
+    ex = ex || {};
     var u = R.itemUrl(it.id), fresh = it.created_at && (Date.now() - new Date(it.created_at).getTime()) < 7 * 864e5, sv = R.saleInfo(it);
-    return '<li class="list-item item-card"><div class="item-card-container">' +
+    return '<li class="list-item item-card' + (ex.cls ? ' ' + ex.cls : '') + '"' + (ex.id ? ' data-id="' + ex.id + '" tabindex="0" role="button"' : '') + '><div class="item-card-container">' + (ex.on ? '<div class="item-card-equipped"><div class="item-card-equipped-label"><span class="icon-checkmark-white-bold"></span></div></div>' : '') +
       '<a class="item-card-link" href="' + u + '" title="' + R.esc(it.name) + '"><div class="item-card-thumb-container"><img class="item-card-thumb cg-img" src="' + R.esc(it.thumb) + '" alt="" loading="lazy">' + R.limImg(it, 'cg-lim') + (it.serial ? '<span class="item-serial-number" title="Serial #' + it.serial + (it.stock ? ' of ' + Number(it.stock).toLocaleString() : '') + '">#' + it.serial + '</span>' : '') +
       ((!noPrice && (fresh || sv.endsIn !== null)) ? '<span class="cg-badges">' + (fresh ? '<span class="cg-new" aria-hidden="true">New</span>' : '') + (sv.endsIn !== null ? '<span class="cg-clock" title="Off sale in ' + R.durText(sv.endsIn) + '"></span>' : '') + '</span>' : '') + '</div></a>' +
       '<div class="item-card-caption">' +
@@ -1652,13 +1653,12 @@
       if (tab === 'Body') return drawBody();
       var box = $('#av-items'), list = inv.filter(function (x) { return tab === 'Recent' || (tab === 'Clothing' && (!subk || x.kind === subk)); });
       if (!list.length) { box.innerHTML = '<p>You don\'t have any items yet.</p>'; return; }
-      box.innerHTML = '<div class="av-grid">' + list.map(function (x) {
-        var on = worn.indexOf(x.id) >= 0;
-        return '<button type="button" class="av-it' + (on ? ' on' : '') + '" data-id="' + x.id + '" title="' + R.esc(x.name) + '">' +
-          '<img src="' + R.esc(x.thumb) + '" alt="">' + R.limImg(x, 'cg-lim') + '<span>' + R.esc(x.name) + '</span>' + (on ? '<i>Wearing</i>' : '') + '</button>';
-      }).join('') + '</div>';
+      box.innerHTML = '<ul class="hlist item-cards item-cards-embed av-grid">' + list.map(function (x) {
+        return R.tileHtml(x, false, true, { cls: 'av-it' + (worn.indexOf(x.id) >= 0 ? ' on' : ''), id: x.id, on: worn.indexOf(x.id) >= 0 });
+      }).join('') + '</ul>';
       $$('.av-it', box).forEach(function (btn) {
-        btn.addEventListener('click', function () { toggle(Number(btn.getAttribute('data-id'))); });
+        btn.addEventListener('click', function (e) { e.preventDefault(); toggle(Number(btn.getAttribute('data-id'))); });
+        btn.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(Number(btn.getAttribute('data-id'))); } });
       });
     }
     function toggle(id) {
