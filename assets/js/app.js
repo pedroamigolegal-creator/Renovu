@@ -614,6 +614,10 @@
       return r.error ? [] : (r.data || []);
     });
   };
+  function homeFriendHtml(f) {
+    return '<li class="list-item friend"><a class="friend-link" href="' + R.userUrl(f.user_number) + '" title="' + R.esc(f.username) + '"><span class="friend-avatar"><img src="/assets/noob/noob-head.png" alt="' + R.esc(f.username) + '"></span>' +
+      '<span class="friend-name rbx-text-overflow">' + R.esc(f.username) + '</span>' + (R.isOnline(f.last_online) ? '<span class="friend-status rbx-icon-online" title="Online"></span>' : '') + '</a></li>';
+  }
   function friendHtml(f) {
     return '<a class="friend" href="' + R.userUrl(f.user_number) + '">' +
       '<span class="avatar-circle mid"><img src="/assets/noob/noob-body.png" alt=""></span>' +
@@ -650,13 +654,13 @@
 
   pages.home = function (me) {
     $$('[data-me-name]').forEach(function (n) { n.textContent = me.username; if (R.isVerified(me.username) && !n.nextElementSibling) n.insertAdjacentHTML('afterend', R.vb(me.username)); });
-    R.dressImg($('.hello .avatar-circle img'), R.wornIds(me), 'head');
-    if (R.bcOf(me)) $('.hello .title').insertAdjacentHTML('afterbegin', R.bcBadge(me));
+    R.dressImg($('.home-thumbnail-bust img'), R.wornIds(me), 'head'); $('#home-bust').href = $('#home-hello').href = R.userUrl(me.user_number);
+    if (R.bcOf(me)) $('.home-header-content h1').insertAdjacentHTML('afterbegin', R.bcBadge(me));
     R.friendsOf(me.id).then(function (list) {
       $('#friend-count').textContent = list.length;
       $('#friends').innerHTML = list.length
-        ? list.map(friendHtml).join('')
-        : '<span class="muted">You have no friends yet.</span>';
+        ? list.map(homeFriendHtml).join('')
+        : '<li class="muted">You have no friends yet.</li>';
     });
   };
 

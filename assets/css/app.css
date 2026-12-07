@@ -2099,3 +2099,32 @@ body.dark .footer-note { color: #7b7c7d; }
 @media (max-width: 479px) { .footer-links.row { flex-wrap: wrap; } .footer .footer-link { flex: none; width: 100%; } }
 .container-footer.rbx-footer { overflow: hidden; }
 @media (max-width: 479px) { .footer-links.row { margin: 0; } }
+
+/* ===== Home (zip Home 2015): home-container / home-header / friend-list ===== */
+#HomeContainer.home-container { float: none; max-width: 970px; margin: 0 auto; padding: 0; }
+.home-page { max-width: 1000px; }
+#HomeContainer .col-xs-12 { width: 100%; float: none; padding: 0; }
+#HomeContainer .home-header { max-height: none; padding: 0 0 6px; }
+#HomeContainer .home-thumbnail-bust, #HomeContainer .home-thumbnail-bust img { height: 120px; width: 120px; border-radius: 50%; background: #d1d1d1; }
+#HomeContainer .home-thumbnail-bust { margin: 0 20px 0 0; }
+#HomeContainer .home-header-content { width: calc(100% - 140px); }
+#HomeContainer .home-header-content h1 { margin: 34px 0 6px; font-size: 48px; font-weight: 300; line-height: 1.1; }
+#HomeContainer .home-header-content h1 a { color: #191919; text-decoration: none; font-weight: 300; }
+#HomeContainer .section { margin: 14px 0 0; }
+#HomeContainer .container-header { display: flex; align-items: center; justify-content: space-between; margin: 3px 0 6px; }
+#HomeContainer .container-header h3 { margin: 0; font-size: 24px; font-weight: 300; color: #191919; }
+#HomeContainer .home-friends { background: transparent; max-height: none; }
+#HomeContainer .friend-list { display: flex; flex-wrap: wrap; gap: 0; max-height: none; min-height: 118px; background: #fff; padding: 12px 12px 0; margin: 0; list-style: none; box-shadow: 0 1px 3px rgba(150,150,150,.74); overflow: hidden; }
+#HomeContainer .friend { width: 11.11111%; min-width: 90px; height: 118px; float: none; }
+#HomeContainer .friend .friend-avatar img { width: 85px; height: 85px; border: 0; border-radius: 50%; background: #d1d1d1; }
+#HomeContainer .friend .friend-name { font-size: 14px; color: #191919; max-width: 90px; }
+#HomeContainer .friend .friend-link { text-decoration: none; display: block; }
+#HomeContainer .friend .friend-status.rbx-icon-online { width: 10px; height: 10px; border-radius: 50%; background: #02b757; right: 2px; top: 68px; }
+#HomeContainer .rbx-text-overflow { background: transparent; }
+#HomeContainer .rbx-text-overflow:after { display: none; }
+#HomeContainer .empty-box { margin: 0; }
+body.dark #HomeContainer .home-friends .friend-list { background: var(--d-panel); }
+body.dark #HomeContainer .home-header-content h1 a, body.dark #HomeContainer .container-header h3, body.dark #HomeContainer .friend .friend-name { color: #e6e6e6; }
+@media (max-width: 700px) { #HomeContainer .home-header-content h1 { font-size: 30px; margin-top: 18px; } #HomeContainer .home-thumbnail-bust, #HomeContainer .home-thumbnail-bust img { width: 72px; height: 72px; display: block; } #HomeContainer .home-header-content { width: calc(100% - 92px); } #HomeContainer .friend { width: 25%; min-width: 0; } }
+#HomeContainer .container-header::before, #HomeContainer .container-header::after { display: none; }
+#HomeContainer .container-header h3, #HomeContainer .container-header .btn-more { float: none; }
