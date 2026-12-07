@@ -1957,3 +1957,24 @@ body.dark .it-tabs.rbx-tabs-horizontal.nav-tabs, body.dark .tabs.rbx-tabs-horizo
 .form-control.input-field:focus { border-color: #00a2ff; outline: none; box-shadow: none; }
 .form-control.input-field::placeholder { color: #b8b8b8; }
 body.dark .form-control.input-field { background: #232527; border-color: #4a4d50; color: #e6e6e6; }
+
+/* ===== Paginação real (pager-holder > pager > pager-prev/cur/next) ===== */
+.pager-holder { text-align: center; margin: 20px 0 6px; }
+.pager-holder[hidden] { display: none; }
+.pager-holder .pager { display: inline-flex; align-items: center; justify-content: center; margin: 0 auto; padding: 0; list-style: none; border: 0; }
+.pager-holder .pager li { display: inline-block; }
+.pager-holder .pager li a { display: inline-block; box-sizing: border-box; width: 32px; height: 32px; margin: 0 9px 0 0; padding: 0; line-height: 30px; text-align: center; color: #191919; background: #fff; border: 1px solid #b8b8b8; border-radius: 3px; cursor: pointer; text-decoration: none; }
+.pager-holder .pager li.pager-next a { margin-right: 0; }
+.pager-holder .pager .pager-cur { margin: 0 9px 0 0; font-size: 16px; color: #191919; }
+.pager-holder .pager .pager-cur > span { display: inline-block; min-width: 72px; line-height: 32px; }
+.pager-holder .pager li a:hover { background: #f2f2f2; }
+.pager-holder .pager li.disabled a, .pager-holder .pager li.disabled a:hover { background: #f2f2f2; border-color: #e3e3e3; cursor: default; }
+.pager .icon-left, .pager .icon-right { display: inline-block; width: 8px; height: 8px; margin: 0 0 0 0; border: solid #191919; border-width: 0 0 2px 2px; background: none; vertical-align: middle; }
+.pager .icon-left { transform: rotate(45deg); margin-left: 3px; }
+.pager .icon-right { transform: rotate(-135deg); margin-right: 3px; }
+.pager li.disabled .icon-left, .pager li.disabled .icon-right { border-color: #b8b8b8; }
+body.dark .pager-holder .pager li a { background: #2f3133; border-color: #4a4d50; }
+body.dark .pager-holder .pager .pager-cur, body.dark .pager-holder .pager li a { color: #e6e6e6; }
+body.dark .pager .icon-left, body.dark .pager .icon-right { border-color: #e6e6e6; }
+body.dark .pager li.disabled .icon-left, body.dark .pager li.disabled .icon-right { border-color: #6a6d70; }
+body.dark .pager-holder .pager li.disabled a { background: #232527; border-color: #393b3d; }

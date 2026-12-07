@@ -493,6 +493,7 @@
     var l = it.limited;
     return l === 'limited' ? '<img class="' + cls + '" src="/assets/img/limited.png" alt="Limited">' : l === 'unique' ? '<img class="' + cls + ' u" src="/assets/img/limited-u.png" alt="Limited U">' : '';
   };
+  R.pgBtn = function (sel, off) { var a = $(sel); a.setAttribute('aria-disabled', off ? 'true' : 'false'); a.parentNode.classList.toggle('disabled', !!off); };
   R.tileHtml = function (it, by, noPrice) {
     var u = R.itemUrl(it.id), fresh = it.created_at && (Date.now() - new Date(it.created_at).getTime()) < 7 * 864e5, sv = R.saleInfo(it);
     return '<li class="list-item item-card"><div class="item-card-container">' +
@@ -718,9 +719,9 @@
       var pages_ = Math.max(1, Math.ceil(total / PER));
       if (pages_ > 1) {
         $('#cg-pager').hidden = false; $('#cg-page').textContent = 'Page ' + st.p + ' of ' + pages_;
-        $('#cg-prev').disabled = st.p <= 1; $('#cg-next').disabled = st.p >= pages_;
-        $('#cg-prev').addEventListener('click', function () { R.go(url({ p: st.p - 1 })); });
-        $('#cg-next').addEventListener('click', function () { R.go(url({ p: st.p + 1 })); });
+        R.pgBtn('#cg-prev', st.p <= 1); R.pgBtn('#cg-next', st.p >= pages_);
+        $('#cg-prev').addEventListener('click', function (e) { e.preventDefault(); if (st.p > 1) R.go(url({ p: st.p - 1 })); });
+        $('#cg-next').addEventListener('click', function (e) { e.preventDefault(); if (st.p < pages_) R.go(url({ p: st.p + 1 })); });
       }
     });
   };
@@ -1854,13 +1855,13 @@
       $('#inv-empty').hidden = rows.length > 0;
       $('#inv-pager').hidden = pages < 2;
       $('#inv-pg').textContent = 'Page ' + page + ' of ' + pages;
-      $('#inv-prev').disabled = page <= 1; $('#inv-next').disabled = page >= pages;
+      R.pgBtn('#inv-prev', page <= 1); R.pgBtn('#inv-next', page >= pages);
     }
     $('#inv-cat').innerHTML = CATS.map(function (c, i) { return '<option value="' + i + '">' + R.esc(c.n) + '</option>'; }).join('');
     $('#inv-cat').addEventListener('change', function () { cat = Number(this.value); sub = 0; page = 1; fillSub(); paint(); });
     $('#inv-sub').addEventListener('change', function () { sub = Number(this.value); page = 1; paint(); });
-    $('#inv-prev').addEventListener('click', function () { page--; paint(); window.scrollTo(0, 0); });
-    $('#inv-next').addEventListener('click', function () { page++; paint(); window.scrollTo(0, 0); });
+    $('#inv-prev').addEventListener('click', function (e) { e.preventDefault(); if (page > 1) { page--; paint(); window.scrollTo(0, 0); } });
+    $('#inv-next').addEventListener('click', function (e) { e.preventDefault(); if (page < pages) { page++; paint(); window.scrollTo(0, 0); } });
     function load() {
       title();
       client.from('inventory').select('item_id,serial,ugc_items(id,name,kind,thumb,price,creator_name,limited,stock,sold,sale_ends)').eq('user_id', owner.id).then(function (r0) {
