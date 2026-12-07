@@ -310,19 +310,19 @@
       document.addEventListener('click', function () { box.hidden = true; });
     })();
     // Chat (visual: lista de amigos; conversa ainda não abre)
-    var c = document.createElement('div'); c.className = 'chat-dock'; c.id = 'chat-dock';
-    c.innerHTML = '<div class="chat-panel" id="chat-panel" hidden>' +
-        '<div class="chat-head"><button type="button" class="chat-title" id="chat-x" aria-label="Close chat">Chat</button><span class="chat-icons"><button type="button" aria-label="Friends" title="Friends"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="8.5" cy="8" r="3.2" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M2.5 19c0-3.4 2.7-5.5 6-5.5s6 2.1 6 5.5" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="16.5" cy="9" r="2.5" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M16.5 13.5c2.6 0 5 1.5 5 4.5" fill="none" stroke="#fff" stroke-width="1.5"/></svg></button><button type="button" aria-label="Chat groups" title="Chat groups"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="9" cy="8" r="3.4" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M2.5 19.5c0-3.6 2.8-5.8 6.5-5.8s6.5 2.2 6.5 5.8" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="18" cy="6" r="3" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M18 4.6v2.8M16.6 6h2.8" stroke="#fff" stroke-width="1.4"/></svg></button></span></div>' +
-        '<div class="chat-search"><input type="text" id="chat-q" placeholder="Search" autocomplete="off" aria-label="Search"></div>' +
+    var c = document.createElement('div'); c.className = 'chat-dock chat-container'; c.id = 'chat-dock';
+    c.innerHTML = '<div class="chat-panel chat-main" id="chat-panel" hidden>' +
+        '<div class="chat-head chat-header chat-windows-header"><button type="button" class="chat-title chat-header-label font-bold" id="chat-x" aria-label="Close chat">Chat</button><span class="chat-icons"><button type="button" aria-label="Friends" title="Friends"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="8.5" cy="8" r="3.2" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M2.5 19c0-3.4 2.7-5.5 6-5.5s6 2.1 6 5.5" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="16.5" cy="9" r="2.5" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M16.5 13.5c2.6 0 5 1.5 5 4.5" fill="none" stroke="#fff" stroke-width="1.5"/></svg></button><button type="button" aria-label="Chat groups" title="Chat groups"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="9" cy="8" r="3.4" fill="none" stroke="#fff" stroke-width="1.7"/><path d="M2.5 19.5c0-3.6 2.8-5.8 6.5-5.8s6.5 2.2 6.5 5.8" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="18" cy="6" r="3" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M18 4.6v2.8M16.6 6h2.8" stroke="#fff" stroke-width="1.4"/></svg></button></span></div>' +
+        '<div class="chat-search"><input type="text" class="chat-search-input" id="chat-q" placeholder="Search" autocomplete="off" aria-label="Search"></div>' +
         '<div class="chat-newgrp"><button type="button" id="chat-new">Create Chat Group</button></div>' +
-        '<div class="chat-list" id="chat-list"></div><div class="chat-note" id="chat-note" hidden>Chat is not open yet. We will let you know when it is.</div>' +
+        '<div class="chat-list chat-friend-list" id="chat-list"></div><div class="chat-note" id="chat-note" hidden>Chat is not open yet. We will let you know when it is.</div>' +
       '</div><button type="button" class="chat-tab" id="chat-tab">Chat</button>';
     body.appendChild(c);
     var friends = null;
     function paint() {
       var q = ($('#chat-q').value || '').toLowerCase(), list = (friends || []).filter(function (f) { return !q || f.username.toLowerCase().indexOf(q) >= 0; });
       $('#chat-list').innerHTML = friends === null ? '<div class="chat-empty">' + R.spin() + '</div>' : list.length
-        ? list.map(function (f) { return '<button type="button" class="chat-f"><img class="chat-av" src="/assets/noob/noob-head.png" alt=""><span class="chat-n">' + R.esc(f.username) + '</span>' + (R.isOnline(f.last_online) ? '<i class="dot on"></i>' : '') + '</button>'; }).join('')
+        ? list.map(function (f) { return '<button type="button" class="chat-f chat-friend-container"><img class="chat-av chat-friend-avatar" src="/assets/noob/noob-head.png" alt=""><span class="chat-n chat-friend-name">' + R.esc(f.username) + '</span>' + (R.isOnline(f.last_online) ? '<i class="dot on"></i>' : '') + '</button>'; }).join('')
         : '<div class="chat-empty">' + (friends.length ? 'No friends found.' : 'You have no friends yet.') + '</div>';
     }
     function open(v) {

@@ -1489,7 +1489,7 @@ body.dark .notif, body.dark .notif-list { background: #232527; } body.dark .noti
 
 /* ===== Chat 2018: cabeçalho com ícones, busca, "Create Chat Group" e amigos com foto ===== */
 .chat-panel { width: 247px; height: 340px; border-radius: 4px 4px 0 0; }
-.chat-head { background: #38a1f7; height: 36px; border-radius: 4px 4px 0 0; padding: 0 8px 0 10px; }
+.chat-head { height: 36px; border-radius: 4px 4px 0 0; padding: 0 8px 0 10px; }
 .chat-title { background: none; border: 0; color: #fff; font: 600 14px 'Source Sans Pro', Arial, sans-serif; cursor: pointer; padding: 0; }
 .chat-icons { display: flex; gap: 14px; } .chat-icons button { background: none; border: 0; padding: 0; cursor: pointer; display: flex; align-items: center; }
 .chat-search { padding: 8px 8px 6px; border: 0; }
@@ -1978,3 +1978,15 @@ body.dark .pager-holder .pager .pager-cur, body.dark .pager-holder .pager li a {
 body.dark .pager .icon-left, body.dark .pager .icon-right { border-color: #e6e6e6; }
 body.dark .pager li.disabled .icon-left, body.dark .pager li.disabled .icon-right { border-color: #6a6d70; }
 body.dark .pager-holder .pager li.disabled a { background: #232527; border-color: #393b3d; }
+.chat-main .chat-search-input { width: 100%; box-sizing: border-box; padding: 0 8px; background: #fff; }
+.chat-dock.chat-container { font-weight: 400; }
+.chat-friend-list .chat-friend-container:hover { background: #f2f2f2; cursor: pointer; }
+.chat-header.chat-windows-header .chat-title { color: #fff; }
+.chat-head .chat-title.chat-header-label { flex: none; width: auto; float: none; text-align: left; }
+.chat-main .chat-search input.chat-search-input { height: 30px; border: 1px solid #d0d0d0; border-radius: 3px; font-size: 14px; }
+body.dark .chat-main .chat-search input.chat-search-input { background: #2b2d2f; border-color: #4a4d50; color: #e6e6e6; }
+.chat-main .chat-head.chat-header { display: flex; justify-content: space-between; align-items: center; text-align: left; }
+.chat-main .chat-head .chat-title { margin: 0; padding: 0; }
+.chat-dock.chat-container { display: block; }
+.chat-main.chat-panel[hidden] { display: none; }
+.chat-main.chat-panel:not([hidden]) { display: flex; }
