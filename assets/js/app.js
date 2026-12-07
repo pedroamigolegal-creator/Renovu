@@ -121,37 +121,45 @@
     var page = document.body.getAttribute('data-page') || '';
     var navActive = { games: 'games', catalog: 'catalog', develop: 'develop', download: 'download' }[page] || '';
     var uname = R.esc(me.username);
+    function navItems() {
+      return [['/games', 'games', 'Games'], ['/catalog', 'catalog', 'Catalog'], ['/develop', 'develop', 'Create'], ['/download', 'download', 'Download']].map(function (x) {
+        return '<li><a href="' + x[0] + '"' + (navActive === x[1] ? ' class="active"' : '') + '>' + x[2] + '</a></li>';
+      }).join('');
+    }
     var html =
-      '<header class="topbar" id="header">' +
-        '<div class="topbar-row">' +
-          '<button class="hamburger" id="btn-menu" aria-label="Menu">' + svg('menu') + '</button>' +
-          '<a class="logo" href="/home" aria-label="Renovu"><img src="/assets/img/icon-96.png" alt="Renovu"></a>' +
-          '<form class="search" id="top-search" action="/catalog" method="get" autocomplete="off">' +
-            '<input type="text" name="q" id="top-q" placeholder="Search" aria-label="Search" autocomplete="off">' +
-            '<button type="submit" aria-label="Search">' + svg('search') + '</button>' +
+      '<header class="navbar-fixed-top rbx-header" id="header">' +
+        '<div class="container-fluid">' +
+          '<div class="rbx-navbar-header">' +
+            '<button type="button" class="rbx-nav-collapse hamburger" id="btn-menu" aria-label="Menu"><span class="rbx-icon-nav-menu">' + svg('menu') + '</span></button>' +
+            '<div class="navbar-header"><a class="navbar-brand" href="/home" aria-label="Renovu"><span class="logo"></span></a></div>' +
+          '</div>' +
+          '<ul class="nav rbx-navbar hidden-xs hidden-sm col-md-4 col-lg-4">' + navItems() + '</ul>' +
+          '<form class="navbar-left rbx-navbar-search col-xs-5 col-sm-6 col-md-3" id="top-search" action="/catalog" method="get" autocomplete="off">' +
+            '<div class="input-group">' +
+              '<input type="text" name="q" id="top-q" class="form-control rbx-input-field" placeholder="Search" aria-label="Search" autocomplete="off">' +
+              '<span class="input-group-btn"><button type="submit" class="rbx-input-addon-btn" aria-label="Search"><span class="rbx-icon-nav-search">' + svg('search') + '</span></button></span>' +
+            '</div>' +
             '<div class="search-dd" id="search-dd" role="listbox" hidden></div>' +
           '</form>' +
-          '<div class="topbar-right">' +
-            '<span class="who">' + uname + ': <small>' + R.ageLabel(me.birthday) + '</small></span>' +
-            '<span class="pop-wrap notif-wrap"><button type="button" class="icon-btn" id="btn-notif" title="Notifications" aria-label="Notifications" aria-haspopup="true">' + svg('messages') + '<span class="badge" id="msg-badge" hidden></span></button>' +
-              '<div class="notif" id="notif" hidden><div class="notif-h"><b>Notifications</b><span><button type="button" id="notif-read">Mark all as read</button><a href="/settings">Settings</a></span></div><div class="notif-list" id="notif-list"></div></div></span>' +
-            '<span class="pop-wrap"><button type="button" class="icon-btn" id="btn-robux" aria-label="Robux" aria-haspopup="true">' + svg('robux') + '</button>' +
-              '<div class="pop" id="pop-robux" role="status" hidden>' + Number(me.robux || 0).toLocaleString() + ' Robux</div><span class="cnt">' + Number(me.robux || 0).toLocaleString() + '</span></span>' +
-            '<span class="pop-wrap" id="wrap-tix"' + (showTix(me) ? '' : ' hidden') + '><button type="button" class="icon-btn" id="btn-tix" aria-label="Tix" aria-haspopup="true">' + svg('tix') + '</button>' +
-              '<div class="pop" id="pop-tix" role="status" hidden>' + Number(me.tix || 0).toLocaleString() + ' Tix</div><span class="cnt">' + Number(me.tix || 0).toLocaleString() + '</span></span>' +
-            '<button class="icon-btn" id="btn-gear" aria-label="Settings" aria-haspopup="true">' + svg('gear') + '</button>' +
+          '<div class="navbar-right rbx-navbar-right col-xs-4 col-sm-3">' +
+            '<ul class="nav navbar-right rbx-navbar-icon-group">' +
+              '<li><button class="rbx-menu-item icon-btn" id="btn-gear" aria-label="Settings" aria-haspopup="true"><span class="rbx-icon-nav-settings">' + svg('gear') + '</span></button></li>' +
+              '<li id="wrap-tix"' + (showTix(me) ? '' : ' hidden') + '><span class="pop-wrap"><button type="button" class="rbx-menu-item icon-btn" id="btn-tix" aria-label="Tix" aria-haspopup="true"><span class="rbx-icon-nav-tix">' + svg('tix') + '</span></button>' +
+                '<div class="pop" id="pop-tix" role="status" hidden>' + Number(me.tix || 0).toLocaleString() + ' Tix</div><span class="rbx-text-navbar-right cnt">' + Number(me.tix || 0).toLocaleString() + '</span></span></li>' +
+              '<li><span class="pop-wrap"><button type="button" class="rbx-menu-item icon-btn" id="btn-robux" aria-label="Robux" aria-haspopup="true"><span class="rbx-icon-nav-robux">' + svg('robux') + '</span></button>' +
+                '<div class="pop" id="pop-robux" role="status" hidden>' + Number(me.robux || 0).toLocaleString() + ' Robux</div><span class="rbx-text-navbar-right cnt">' + Number(me.robux || 0).toLocaleString() + '</span></span></li>' +
+              '<li><span class="pop-wrap notif-wrap"><button type="button" class="rbx-menu-item icon-btn" id="btn-notif" title="Notifications" aria-label="Notifications" aria-haspopup="true"><span class="rbx-icon-nav-notification">' + svg('messages') + '</span><span class="badge" id="msg-badge" hidden></span></button>' +
+                '<div class="notif" id="notif" hidden><div class="notif-h"><b>Notifications</b><span><button type="button" id="notif-read">Mark all as read</button><a href="/settings">Settings</a></span></div><div class="notif-list" id="notif-list"></div></div></span></li>' +
+              '<li class="hidden-xs hidden-sm hidden-md"><span class="who">' + uname + ': <small>' + R.ageLabel(me.birthday) + '</small></span></li>' +
+              '<li class="rbx-navbar-right-search"><button type="button" class="rbx-menu-item icon-btn" id="btn-search-toggle" aria-label="Search"><span class="rbx-icon-nav-search">' + svg('search') + '</span></button></li>' +
+            '</ul>' +
           '</div>' +
-          '<div class="menu" id="gear-menu" hidden>' +
-            '<a href="/settings">Settings</a>' +
-            '<button type="button" id="btn-logout">Logout</button>' +
-          '</div>' +
+          '<ul class="nav rbx-navbar hidden-md hidden-lg col-xs-12">' + navItems() + '</ul>' +
         '</div>' +
-        '<nav class="mainnav">' +
-          '<a href="/games"' + (navActive === 'games' ? ' class="active"' : '') + '>Games</a>' +
-          '<a href="/catalog"' + (navActive === 'catalog' ? ' class="active"' : '') + '>Catalog</a>' +
-          '<a href="/develop"' + (navActive === 'develop' ? ' class="active"' : '') + '>Create</a>' +
-          '<a href="/download"' + (navActive === 'download' ? ' class="active"' : '') + '>Download</a>' +
-        '</nav>' +
+        '<div class="menu rbx-dropdown-menu" id="gear-menu" hidden>' +
+          '<a href="/settings">Settings</a>' +
+          '<button type="button" id="btn-logout">Logout</button>' +
+        '</div>' +
       '</header>' +
       '<div class="sidebar-backdrop" id="menu-backdrop"></div>' +
       '<aside class="sidebar rbx-left-col" id="sidebar">' +
@@ -209,10 +217,11 @@
     $('#btn-tix').addEventListener('click', function (e) { e.stopPropagation(); closeAll(pops[1].hidden ? pops[1] : null); });
     document.addEventListener('click', function () { closeAll(null); });
     $('#btn-logout').addEventListener('click', R.signOut);
+    $('#btn-search-toggle').addEventListener('click', function (e) { e.stopPropagation(); var f = $('#top-search'); f.classList.toggle('search-show'); if (f.classList.contains('search-show')) $('#top-q').focus(); });
 
     // a busca preenche com ?q= no catálogo / resultados
     var q = new URLSearchParams(location.search).get('q');
-    if (q && (page === 'catalog' || page === 'search')) $('.topbar .search input').value = q;
+    if (q && (page === 'catalog' || page === 'search')) $('#top-q').value = q;
     initSearch();
   }
 
@@ -1979,7 +1988,7 @@
   }
   function markNav(page) {
     var map = { games: '/games', catalog: '/catalog', develop: '/develop', download: '/download' };
-    $$('.mainnav a').forEach(function (a) { a.classList.toggle('active', map[page] === a.getAttribute('href')); });
+    $$('#header .rbx-navbar a').forEach(function (a) { a.classList.toggle('active', map[page] === a.getAttribute('href')); });
   }
   R.nav = function (url, push) {
     var u; try { u = new URL(url, location.href); } catch (e) { location.href = url; return Promise.resolve(); }

@@ -22,50 +22,8 @@ a:hover{ text-decoration: underline; }
 img{ border: 0; }
 button{ font-family: inherit; }
 [hidden]{ display: none !important; }
-
-/* ------------------------------ Barra de topo ------------------------ */
-.topbar{ background: #0074bd; color: #fff; position: relative; z-index: 30; }   /* azul fixo, igual em qualquer tema */
-.topbar-row{ display: flex; align-items: center; height: 42px; padding: 0 16px; gap: 14px; }
-.topbar-row .hamburger,
-.topbar-row .icon-btn{
-  background: none; border: 0; color: #fff; padding: 0; cursor: pointer;
-  width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
-  position: relative;
-}
-.topbar svg{ width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.topbar .logo{ display: inline-flex; flex: none; }
-.topbar .logo img{ width: 26px; height: 26px; border-radius: 6px; display: block; }
-.search{ flex: 1 1 auto; display: flex; min-width: 0; }
-.search input{
-  flex: 1 1 auto; min-width: 0; height: 28px; border: 1px solid #b8b8b8; border-right: 0;
-  padding: 0 8px; font: 14px 'Source Sans Pro', Arial, sans-serif; color: #444; background: #fff; outline: none;
-}
-.search button{
-  width: 36px; height: 28px; border: 1px solid #b8b8b8; background: #fff; color: #222; padding: 0;
-  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-}
-.search button svg{ width: 17px; height: 17px; stroke-width: 2.2; }
-.topbar-right{ display: flex; align-items: center; gap: 14px; flex: none; }
-.who{ font-size: 14px; white-space: nowrap; }
-.who small{ font-size: 11px; }
-/* valores de R$ / Tix ao lado dos ícones só no desktop */
-.topbar .cnt{ display: none; font-size: 14px; margin-left: 6px; }
 /* desktop: tudo numa linha só (menu, links, busca, ícones) */
-@media (min-width: 901px){
-  .topbar{ display: flex; align-items: center; height: 42px; padding: 0 16px; gap: 14px; }
-  .topbar-row{ display: contents; }
-  .topbar .hamburger{ order: 1; }
-  .topbar .logo{ order: 2; }
-  .topbar .mainnav{ order: 3; border-top: 0; flex: none; height: 42px; }
-  .topbar .mainnav a{ flex: none; padding: 0 15px; }
-  .topbar .search{ order: 4; flex: 0 1 340px; margin-left: 4px; }
-  .topbar .topbar-right{ order: 5; margin-left: auto; }
-  .topbar .topbar-spacer{ order: 4; flex: 1; }
-  .topbar .topbar-login{ order: 5; color: #fff; font-size: 15px; }
-  .topbar .cnt{ display: inline; }
-  .topbar .pop-wrap{ align-items: center; }
-  .sidebar{ top: 42px; }
-  .sidebar-backdrop{ inset: 42px 0 0 0; }}
+
 .badge{
   position: absolute; top: -3px; right: -5px; min-width: 15px; height: 15px; padding: 0 3px;
   border-radius: 8px; background: #e02020; color: #fff; font-size: 10px; line-height: 15px; font-weight: 600; text-align: center;
@@ -77,13 +35,6 @@ button{ font-family: inherit; }
   border: 1px solid #c4c4c4; border-radius: 3px; box-shadow: 0 3px 10px rgba(0,0,0,.28); padding: 7px 14px; font-size: 15px; line-height: 1.2;
 }
 .pop::before{ content: ''; position: absolute; top: -6px; right: 16px; width: 10px; height: 10px; background: #fff; border-left: 1px solid #c4c4c4; border-top: 1px solid #c4c4c4; transform: rotate(45deg); }
-.mainnav{ display: flex; height: 42px; border-top: 1px solid rgba(0,0,0,.18); }
-.mainnav a{
-  flex: 1 1 0; display: flex; align-items: center; justify-content: center;
-  color: #fff; font-size: 15px; text-decoration: none; font-weight: 400;
-}
-.mainnav a:hover,
-.mainnav a.active{ background: rgba(255,255,255,.17); }
 
 .menu{
   position: absolute; top: 40px; right: 8px; min-width: 150px; background: #fff; color: #333;
@@ -258,10 +209,6 @@ body:not(.bg-grey) .empty-box{ background: #e3e3e3; color: #888; }
 
 /* ------------------------------ Responsivo --------------------------- */
 @media (max-width: 760px){
-  .topbar-row{ padding: 0 10px; gap: 10px; }
-  .topbar-right{ gap: 10px; }
-  .who{ font-size: 12px; }
-  .who small{ font-size: 9px; }
   .hello{ gap: 14px; }
   .avatar-circle.big{ width: 104px; height: 104px; }
   .page h1.title{ font-size: 28px; }
@@ -270,10 +217,6 @@ body:not(.bg-grey) .empty-box{ background: #e3e3e3; color: #888; }
   .av-left,
 .dev-menu{ width: 100%; }
   .dev-menu{ border-right: 0; border-bottom: 1px solid #ddd; padding-bottom: 8px; }}
-@media (max-width: 440px){
-  .search{ min-width: 40px; }
-  .topbar-row{ gap: 8px; }
-  .topbar-right{ gap: 6px; }}
 
 @media (max-width: 420px){
   .btn-soft{ padding: 0 9px; font-size: 14px; }}
@@ -1035,9 +978,7 @@ body.dark .ugc-adjtex.on{ background: #1d2a38; border-color: #2f7fd0; }
 body.dark .ugc-adjtex em{ color: #aaa; }
 
 /* menu lateral: no desktop ele começa logo abaixo da barra azul (a regra de cima era sobrescrita) */
-@media (min-width: 901px){
-  .sidebar{ top: 42px; }
-  .sidebar-backdrop{ inset: 42px 0 0 0; }}
+
 
 .ugc-uvtools{ display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; }
 .ugc-uvtools span{ width: 100%; color: #555; }
@@ -1128,9 +1069,6 @@ body.dark .chat-f:hover{ background: #2b3441; }
 .rbx-load{ display: flex; justify-content: center; align-items: center; padding: 28px 0; width: 100%; }
 .rbx-spin{ display: block; width: 56px; height: 16px; }
 .it-loading{ text-align: center; }
-
-/* ===== Busca do topo (lista) ===== */
-.topbar .search{ position: relative; }
 .search-dd{ position: absolute; left: 0; top: 100%; width: max(100%, 300px); background: #fff; border: 1px solid #bdbebe; box-shadow: 0 6px 14px rgba(0,0,0,.25); z-index: 90; text-align: left; }
 .search-dd[hidden]{ display: none; }
 .sd-row{ display: block; padding: 0 14px; height: 40px; line-height: 40px; border-left: 4px solid #00a2ff; color: #393b3d; font: 400 16px 'Source Sans Pro', Arial, sans-serif; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1302,8 +1240,7 @@ body.dark .av-it.on:hover{ box-shadow: 0 0 0 2px #02b757; }
 @media (min-width: 1346px){
   body{ position: relative; }
   body.side-pin{ padding-left: 0; }
-  body.side-pin .topbar,
-body.side-pin .site-banner{ margin-left: 0; }
+  body.side-pin .site-banner{ margin-left: 0; }
   body.side-pin .sidebar-backdrop{ display: none; }
   body.side-pin .sidebar{ display: block; position: absolute; left: 0; bottom: 0; width: 160px; padding: 10px 12px 16px; box-shadow: none; border-right: 1px solid #d6d6d6; z-index: 20; box-sizing: border-box; }
   body.side-pin .sidebar .s-name{ font-size: 15px; font-weight: 600; padding: 2px 0 8px; margin-bottom: 6px; }
@@ -1485,24 +1422,13 @@ body.dark .av-menu{ background: var(--d-panel); } body.dark .av-mrow a{ color: #
 .cg-badges{ position: absolute; top: 4px; right: 4px; display: flex; gap: 3px; align-items: center; pointer-events: none; z-index: 2; }
 .cg-badges .cg-new{ position: static; width: auto; height: auto; overflow: visible; background: #f68802; color: #fff; font: 600 11px/16px 'Source Sans Pro', Arial, sans-serif; padding: 1px 6px; border-radius: 2px; letter-spacing: 0; }
 .cg-badges .cg-clock{ position: static; width: 20px; height: 20px; border-radius: 2px; background-color: #e2231a; background-size: 20px 20px; }
-
-/* ===== Ícones e busca fiéis ao 2017/2018 ===== */
-.topbar svg{ stroke-width: 1.7; }
-.topbar .hamburger svg{ stroke-width: 1.9; }
-/* lupa DENTRO da caixa de busca (sem botão separado) */
-.search{ position: relative; }
-.search input{ border: 1px solid #bdbebe; border-radius: 2px; padding: 0 36px 0 9px; height: 28px; font-size: 15px; }
-.search button{ position: absolute; right: 0; top: 0; width: 34px; height: 28px; border: 0; background: transparent; color: #393b3d; }
-.search button svg{ width: 19px; height: 19px; stroke-width: 2; }
-body.dark .search input{ background: #232527; color: #e6e6e6; border-color: #4a4d50; } body.dark .search button{ color: #d0d0d0; }
 /* Menu lateral: letra e ícones maiores, como no 2018 */
 .sidebar a.s-link svg{ width: 28px; height: 28px; stroke-width: 1.8; }
 .sidebar a.s-link{ font-size: 16px; color: #191919; }
 .sidebar .s-name{ font-size: 17px; font-weight: 400; }
 @media (min-width: 1346px){
   body.side-pin{ padding-left: 0; }
-  body.side-pin .topbar,
-body.side-pin .site-banner{ margin-left: 0; }
+  body.side-pin .site-banner{ margin-left: 0; }
   body.side-pin .sidebar{ width: 172px; padding: 10px 12px 16px; }
   body.side-pin .sidebar .s-name{ font-size: 17px; font-weight: 400; padding: 2px 0 8px; }
   body.side-pin .sidebar a.s-link{ height: 34px; font-size: 16px; gap: 9px; }
@@ -1544,20 +1470,6 @@ body.side-pin .sidebar a.s-link svg{ width: 26px; height: 26px; }
 .sidebar a.s-link[data-i="avatar"]:focus-visible{ color: #f68802; }
 .sidebar a.s-link:hover svg{ color: inherit !important; }
 
-/* hover dos ícones R$ / Tix / Mensagens: as cores se invertem (ícone branco cheio, desenho azul) */
-.topbar #btn-notif .ic-f,
-.topbar #btn-robux .ic-f,
-.topbar #btn-tix .ic-f{ transition: none; }
-@media (hover: hover){
-  .topbar .pop-wrap:hover > .icon-btn .ic-f{ opacity: 1; }
-  .topbar .pop-wrap:hover > #btn-notif svg path.ic-g,
-.topbar .pop-wrap:hover > #btn-robux svg path.ic-g,
-.topbar .pop-wrap:hover > #btn-tix svg path.ic-g{ fill: #0074bd; }}
-.topbar .icon-btn[aria-expanded="true"] .ic-f{ opacity: 1; }
-.topbar #btn-notif[aria-expanded="true"] svg path.ic-g,
-.topbar #btn-robux[aria-expanded="true"] svg path.ic-g,
-.topbar #btn-tix[aria-expanded="true"] svg path.ic-g{ fill: #0074bd; }
-
 /* ===== Home: medidas do memora (avatar 150, saudação 40px, botões 90x24, amigos 90px) ===== */
 .hello{ gap: 26px; margin: 4px 0 0; }
 .avatar-circle.big{ width: 150px; height: 150px; }
@@ -1589,24 +1501,6 @@ body.dark .sidebar{ background: var(--d-panel); }
 /* fundo do personagem na página Avatar (imagem dourada do Roblox 2017) */
 .av-preview{ background: #c9a273 url(../img/avatar-bg.jpg) center top / cover no-repeat; }
 body.dark .av-preview{ background: #c9a273 url(../img/avatar-bg.jpg) center top / cover no-repeat; }
-
-/* ===== Ajustes finos (sobreposição com o memora): barra 39px, menu 16px, números R$/Tix, espaçamentos da Home, Chat 250px ===== */
-@media (min-width: 901px){
-  .topbar{ height: 39px; padding-right: 19px; }
-  .topbar .mainnav{ height: 39px; }
-  .topbar .mainnav a{ font-size: 16px; padding: 0 10px; margin-right: 16px; }
-  .topbar .mainnav a:nth-child(2){ margin-right: 18px; }
-  .topbar .mainnav a:nth-child(3){ margin-right: 11px; }
-  .topbar .mainnav a:last-child{ margin-right: 0; }
-  .topbar .mainnav{ margin-left: 8px; }
-  .topbar .search{ margin-left: -16px; }
-  .topbar .mainnav a:hover,
-.topbar .mainnav a:active,
-.topbar .mainnav a.active{ background: rgba(255,255,255,.1); }
-  .topbar .hamburger{ margin-left: -5px; margin-right: 5px; }
-  .topbar .hamburger svg{ width: 23px; height: 23px; }}
-.topbar .cnt{ margin-left: 19px; margin-right: 10px; }
-.topbar .notif-wrap{ margin-right: 2px; }
 .page .hello h1.title{ font-weight: 400; color: #191919; }
 .hello{ margin: 23px 0 -1px; }
 .hello .title,
@@ -1632,7 +1526,7 @@ body.dark.side-pin .sidebar{ background: #232527; border-right-color: #393b3d; b
 #wrap-tix .cnt{ margin-left: 21px; }
 .chat-dock{ right: 29px; }
 @media (max-width: 520px){ .chat-dock{ right: 6px; }}
-@media (min-width: 901px){ .sidebar{ top: 39px; }}
+
 
 /* barra fina de carregamento ao trocar de página (sem recarregar o site) */
 #nav-bar{ position: fixed; top: 0; left: 0; height: 2px; width: 0; background: #00a2ff; z-index: 200; opacity: 0; pointer-events: none; }
@@ -1758,23 +1652,14 @@ html.rb-open{ overflow: hidden; }
 .rb-thumb{ text-align: center; margin: 4px 0 12px; }
 .rb-thumb img{ width: 150px; height: 150px; object-fit: contain; background: #fff; }
 body.dark .rb-dialog{ background: #232527; color: #e6e6e6; border-color: #393b3d; }
-body.dark 
 /* ===== Ícones reais (sprite navigation do styleGuide do Roblox) ===== */
 .sp{ --k: 1; --y: 0px; display: inline-block; flex: none; vertical-align: middle; width: calc(28px * var(--k)); height: calc(28px * var(--k)); background: url(../img/nav-sprite.svg) no-repeat; background-size: calc(56px * var(--k)) calc(476px * var(--k)); background-position: 0 calc(var(--y) * var(--k)); }
 .sidebar .sp{ --k: .93; }
-.search .sp{ --k: .72; }
-.topbar .hamburger .sp{ --k: .86; }
 @media (hover: hover){
-  .topbar .hamburger:hover .sp,
-.topbar .pop-wrap:hover > .icon-btn .sp,
-.topbar #btn-gear:hover .sp,
-.search button:hover .sp{ background-position: calc(-28px * var(--k)) calc(var(--y) * var(--k)); }
   .sidebar a.s-link:hover .sp{ background-position: calc(-28px * var(--k)) calc(var(--y) * var(--k)); }}
 .sidebar a.s-link:active .sp,
-.sidebar a.s-link:focus-visible .sp,
-.topbar .icon-btn[aria-expanded="true"] .sp{ background-position: calc(-28px * var(--k)) calc(var(--y) * var(--k)); }
-body.dark .sidebar a.s-link:not(:hover):not(:active):not(:focus-visible) .sp,
-body.dark .search .sp{ filter: invert(1); }
+.sidebar a.s-link:focus-visible .sp{ background-position: calc(-28px * var(--k)) calc(var(--y) * var(--k)); }
+body.dark .sidebar a.s-link:not(:hover):not(:active):not(:focus-visible) .sp{ filter: invert(1); }
 .sidebar .sp{ --k: 1.05; }
 .sidebar a.s-link,
 body.side-pin .sidebar a.s-link{ margin-left: -5px; gap: 1.5px; }
@@ -2073,8 +1958,7 @@ div#catalog div#dropdown ul li a.selected{ font-weight: 600; background: #e6e6e6
   #catalog .CatalogItemInner .CatalogItemName,
   #catalog .BigInner .CatalogItemName{ width: auto; }
   #catalog .CatalogItemInner:hover div.roblox-item-image{ left: 0; top: 0; }
-  #catalog .CatalogHoverContent{ display: none !important; }
-}
+  #catalog .CatalogHoverContent{ display: none !important; }}
 body.dark #catalog,
 body.dark #catalog h1 a,
 body.dark #catalog .right-content > h2,
@@ -2104,3 +1988,39 @@ div#catalog div#dropdown ul li a.selected{ background: none; }
 #catalog .cg-off{ font-size: 11px; color: #d0021b; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.dark #catalog .cg-off{ color: #ff6b6b; }
 body.dark #catalog #submitSearchButton{ background: #3a3d40; color: #ddd; border-color: #55595c; }
+/* ===== Cabeçalho 2015 (zip): visual do Renovu em cima das classes reais ===== */
+#header svg{ width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#header .rbx-navbar li a{ font-size: 16px; font-weight: 400; }
+#header .rbx-navbar li a:hover,
+#header .rbx-navbar li a:active,
+#header .rbx-navbar li a.active{ background-color: rgba(255,255,255,.1); border-radius: 5px; }
+#header .rbx-nav-collapse{ background: none; border: 0; color: #fff; cursor: pointer; padding: 5px 5px 0 0; height: 36px; }
+#header .rbx-nav-collapse .sp{ --k: .86; }
+#header .rbx-menu-item{ background: none; border: 0; color: #fff; cursor: pointer; padding: 0 4px; height: 28px; display: inline-flex; align-items: center; justify-content: center; position: relative; font: inherit; }
+#header .rbx-navbar-icon-group{ margin: 5px 0; line-height: 28px; }
+#header .rbx-navbar-icon-group li{ float: right; display: block; padding: 0 5px; }
+#header .rbx-navbar-icon-group .pop-wrap{ align-items: center; }
+#header .rbx-navbar-icon-group .cnt{ font-size: 14px; margin-left: 3px; color: #fff; }
+#header .rbx-text-navbar-right{ display: none; }
+@media (min-width: 992px){ #header .rbx-text-navbar-right{ display: inline-block; } }
+#header .who{ display: inline-block; font-size: 14px; white-space: nowrap; color: #fff; line-height: 28px; }
+#header .who small{ font-size: 11px; }
+#header .rbx-navbar-search .search-dd{ top: 100%; left: 0; width: max(100%, 300px); }
+#header .rbx-input-addon-btn .sp{ --k: .72; }
+@media (hover: hover){
+  #header .rbx-nav-collapse:hover .sp,
+  #header .pop-wrap:hover > .icon-btn .sp,
+  #header #btn-gear:hover .sp,
+  #header .rbx-input-addon-btn:hover .sp{ background-position: calc(-28px * var(--k)) calc(var(--y) * var(--k)); }
+  #header .pop-wrap:hover > .icon-btn .ic-f{ opacity: 1; }
+  #header .pop-wrap:hover > #btn-notif svg path.ic-g,
+  #header .pop-wrap:hover > #btn-robux svg path.ic-g,
+  #header .pop-wrap:hover > #btn-tix svg path.ic-g{ fill: #0074bd; }}
+#header .icon-btn[aria-expanded="true"] .sp{ background-position: calc(-28px * var(--k)) calc(var(--y) * var(--k)); }
+#header .icon-btn[aria-expanded="true"] .ic-f{ opacity: 1; }
+body.dark #header .rbx-input-field{ background: #232527; color: #e6e6e6; border-color: #4a4d50; }
+body.dark #header .rbx-input-addon-btn{ background: #232527; border-color: #4a4d50; color: #d0d0d0; }
+body.dark #header .rbx-input-addon-btn .sp{ filter: invert(1); }
+.sidebar{ top: 80px; }
+.sidebar-backdrop{ inset: 80px 0 0 0; }
+@media (min-width: 992px){ .sidebar{ top: 40px; } .sidebar-backdrop{ inset: 40px 0 0 0; } }
