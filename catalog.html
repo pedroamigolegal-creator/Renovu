@@ -12,59 +12,74 @@
 <link rel="stylesheet" href="/assets/css/rb/peoplelist.css">
 <link rel="stylesheet" href="/assets/css/rb/chat.css">
 <link rel="stylesheet" href="/assets/css/rb/footer2015.css">
+<link rel="stylesheet" href="/assets/css/rb/catalog2015.css">
 <link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body data-page="catalog" class="bg-grey">
 <div id="shell"></div>
 <main class="page cg">
-  <div class="cg-top">
-    <h1>Catalog</h1>
-    <form class="cg-search" id="cg-form" action="/catalog" method="get" role="search">
-      <input type="text" id="cat-q" name="q" placeholder="Search" autocomplete="off" aria-label="Search the catalog" class="form-control input-field">
-      <select name="c" id="cg-cat" aria-label="Category" class="form-control input-field">
-        <option value="">All Items</option><option value="hat">Hats</option><option value="hair">Hair</option>
-        <option value="face">Face</option><option value="neck">Neck</option><option value="back">Back</option>
-        <option value="collectibles">Collectibles</option><option value="clothing">Clothing</option><option value="shirt">Shirts</option><option value="tshirt">T-Shirts</option><option value="pants">Pants</option>
-      </select>
-      <button type="submit" aria-label="Search"><i class="sp" style="--y:-112px" aria-hidden="true"></i></button>
+<div id="catalog">
+  <div class="header cg-head">
+    <h1><a href="/catalog" id="CatalogLink">Catalog</a></h1>
+    <form class="CatalogSearchBar" id="cg-form" action="/catalog" method="get" role="search">
+      <input type="text" id="cat-q" name="q" placeholder="Search" autocomplete="off" aria-label="Search the catalog" class="text-box text-box-small">
+      <div class="cg-selwrap"><select name="c" id="cg-cat" aria-label="Category">
+        <option value="">All Categories</option><option value="collectibles">Collectibles</option><option value="clothing">Clothing</option><option value="shirt">Shirts</option><option value="tshirt">T-Shirts</option><option value="pants">Pants</option>
+        <option value="hat">Hats</option><option value="hair">Hair</option><option value="face">Face</option><option value="neck">Neck</option><option value="back">Back</option>
+      </select></div>
+      <button type="submit" id="submitSearchButton" class="btn-control btn-control-large top-level">Search</button>
     </form>
   </div>
-  <div class="cg-layout">
-    <aside class="cg-side">
-      <h3 class="cg-cat-h">Category</h3>
-      <ul class="cg-tree" id="cg-tree">
-        <li><a href="/catalog" data-c="" class="top">View All Items</a></li>
-        <li class="grp"><a href="/catalog?c=collectibles" data-c="collectibles" class="top">Collectibles</a><button type="button" class="pm" aria-label="Show Collectibles"></button>
-          <ul><li><a href="/catalog?c=collectibles" data-c="collectibles">All Collectibles</a></li><li><a href="/catalog?c=limited" data-c="limited">Limited</a></li><li><a href="/catalog?c=unique" data-c="unique">Limited Unique</a></li></ul></li>
-        <li class="grp"><a href="/catalog?c=clothing" data-c="clothing" class="top">Clothing</a><button type="button" class="pm" aria-label="Show Clothing"></button>
-          <ul><li><a href="/catalog?c=clothing" data-c="clothing">All Clothing</a></li><li><a href="/catalog?c=shirt" data-c="shirt">Shirts</a></li><li><a href="/catalog?c=tshirt" data-c="tshirt">T-Shirts</a></li><li><a href="/catalog?c=pants" data-c="pants">Pants</a></li></ul></li>
-        <li class="grp"><a href="/catalog?c=accessories" data-c="accessories" class="top">Accessories</a><button type="button" class="pm" aria-label="Show Accessories"></button>
-          <ul><li><a href="/catalog?c=accessories" data-c="accessories">All Accessories</a></li><li><a href="/catalog?c=hat" data-c="hat">Hats</a></li><li><a href="/catalog?c=hair" data-c="hair">Hair</a></li><li><a href="/catalog?c=face" data-c="face">Face</a></li><li><a href="/catalog?c=neck" data-c="neck">Neck</a></li><li><a href="/catalog?c=back" data-c="back">Back</a></li></ul></li>
-        <li class="dim"><a href="/catalog?c=none" data-c="none" class="top">Body Parts</a><span class="pm off"></span></li>
-        <li class="dim"><a href="/catalog?c=none" data-c="none" class="top">Gear</a><span class="pm off"></span></li>
-        <li class="dim"><a href="/catalog?c=none" data-c="none" class="top">Avatar Animations</a><span class="pm off"></span></li>
+  <div class="left-nav-menu divider-right">
+    <h2 class="filter-title">Category</h2>
+    <div id="dropdown" class="splashdropdown roblox-hierarchicaldropdown">
+      <ul id="cg-tree" class="clearfix">
+        <li><a href="/catalog" data-c="" class="assetTypeFilter">View All Items</a></li>
+        <li class="slideHeader DropdownDivider divider-bottom"></li>
+        <li class="subcategories grp"><a href="/catalog?c=collectibles" data-c="collectibles" class="assetTypeFilter collectiblesLink">Collectibles</a><button type="button" class="pm" aria-label="Show Collectibles"></button>
+          <ul class="slideOut"><li class="slideHeader"><span>Collectible Types</span></li><li><a href="/catalog?c=collectibles" data-c="collectibles" class="assetTypeFilter">All Collectibles</a></li><li><a href="/catalog?c=limited" data-c="limited" class="assetTypeFilter">Limited</a></li><li><a href="/catalog?c=unique" data-c="unique" class="assetTypeFilter">Limited Unique</a></li></ul></li>
+        <li class="subcategories grp"><a href="/catalog?c=clothing" data-c="clothing" class="assetTypeFilter">Clothing</a><button type="button" class="pm" aria-label="Show Clothing"></button>
+          <ul class="slideOut"><li class="slideHeader"><span>Clothing Types</span></li><li><a href="/catalog?c=clothing" data-c="clothing" class="assetTypeFilter">All Clothing</a></li><li><a href="/catalog?c=shirt" data-c="shirt" class="assetTypeFilter">Shirts</a></li><li><a href="/catalog?c=tshirt" data-c="tshirt" class="assetTypeFilter">T-Shirts</a></li><li><a href="/catalog?c=pants" data-c="pants" class="assetTypeFilter">Pants</a></li></ul></li>
+        <li class="subcategories grp"><a href="/catalog?c=accessories" data-c="accessories" class="assetTypeFilter">Accessories</a><button type="button" class="pm" aria-label="Show Accessories"></button>
+          <ul class="slideOut"><li class="slideHeader"><span>Accessory Types</span></li><li><a href="/catalog?c=accessories" data-c="accessories" class="assetTypeFilter">All Accessories</a></li><li><a href="/catalog?c=hat" data-c="hat" class="assetTypeFilter">Hats</a></li><li><a href="/catalog?c=hair" data-c="hair" class="assetTypeFilter">Hair</a></li><li><a href="/catalog?c=face" data-c="face" class="assetTypeFilter">Face</a></li><li><a href="/catalog?c=neck" data-c="neck" class="assetTypeFilter">Neck</a></li><li><a href="/catalog?c=back" data-c="back" class="assetTypeFilter">Back</a></li></ul></li>
+        <li class="dim"><a href="/catalog?c=none" data-c="none" class="assetTypeFilter">Body Parts</a></li>
+        <li class="dim"><a href="/catalog?c=none" data-c="none" class="assetTypeFilter">Gear</a></li>
+        <li class="dim"><a href="/catalog?c=none" data-c="none" class="assetTypeFilter">Avatar Animations</a></li>
       </ul>
-      <h3 class="cg-cat-h cg-filters">Filters</h3>
-      <form id="cg-price" class="cg-pricebox">
-        <b>Price (R$)</b>
-        <div><input type="number" min="0" id="cg-min" placeholder="Min" inputmode="numeric" class="form-control input-field"><span>&ndash;</span><input type="number" min="0" id="cg-max" placeholder="Max" inputmode="numeric" class="form-control input-field"></div>
-        <button type="submit">Apply</button>
-      </form>
-    </aside>
-    <section class="cg-main">
-      <h2 class="cg-title" id="cg-title">All Items on Renovu</h2>
-      <div class="cg-bar">
-        <span class="cg-count" id="cg-count">&nbsp;</span>
-        <label class="cg-sort">Sort By: <select id="cg-sort" aria-label="Sort" class="form-control input-field">
-          <option value="new">Relevance</option><option value="plow">Price (Low to High)</option>
-          <option value="phigh">Price (High to Low)</option><option value="upd">Recently Updated</option><option value="sold">Best Selling</option>
-        </select></label>
+    </div>
+    <h2 class="filter-title cg-filters">Filters</h2>
+    <form id="cg-price" class="cg-pricebox">
+      <ul><li id="priceInputs"><b>Price (R$)</b><br>
+        <input type="number" min="0" id="cg-min" placeholder="Min" inputmode="numeric" class="text-box text-box-small pxInput" aria-label="Minimum price"> &ndash;
+        <input type="number" min="0" id="cg-max" placeholder="Max" inputmode="numeric" class="text-box text-box-small pxInput" aria-label="Maximum price">
+        <button type="submit" class="btn-control btn-control-small">Apply</button></li></ul>
+    </form>
+    <div id="legend">
+      <div class="header expanded" id="legendheader"><h3>Legend</h3></div>
+      <div id="legendcontent">
+        <img src="/assets/img/limited.png" alt="Limited">
+        <div class="legendText"><b>Limited Items</b><br>Owners of these discontinued items can re-sell them to other users at any price.</div>
+        <img src="/assets/img/limited-u.png" alt="Limited Unique">
+        <div class="legendText"><b>Limited Unique Items</b><br>A limited supply originally sold by Renovu. Each unit is labeled with a serial number. Once sold out, owners can re-sell them to other users.</div>
       </div>
-      <ul class="hlist item-cards" id="cg-grid" style="display:block"><span class="rbx-load"><img class="rbx-spin" src="/assets/img/loading.gif" width="56" height="16" alt="Loading..."></span></ul>
-      <div class="cg-empty" id="cg-empty" hidden>No items found.</div>
-      <div class="pager-holder" id="cg-pager" hidden><ul class="pager"><li class="pager-prev disabled"><a href="#" role="button" aria-label="Previous page" id="cg-prev"><span class="icon-left"></span></a></li><li class="pager-cur"><span id="cg-page"></span></li><li class="pager-next disabled"><a href="#" role="button" aria-label="Next page" id="cg-next"><span class="icon-right"></span></a></li></ul></div>
-    </section>
+    </div>
   </div>
+  <div class="right-content divider-left cg-main">
+    <h2 id="cg-title">All Items on Renovu</h2>
+    <div class="cg-bar">
+      <span class="cg-count" id="cg-count">&nbsp;</span>
+      <div id="SortOptions"><label>Sort By: <select id="cg-sort" aria-label="Sort">
+        <option value="new">Relevance</option><option value="plow">Price (Low to High)</option>
+        <option value="phigh">Price (High to Low)</option><option value="upd">Recently Updated</option><option value="sold">Best Selling</option>
+      </select></label></div>
+    </div>
+    <div id="cg-grid" class="cg-grid-2015"><span class="rbx-load"><img class="rbx-spin" src="/assets/img/loading.gif" width="56" height="16" alt="Loading..."></span></div>
+    <div style="clear:both"></div>
+    <div class="cg-empty" id="cg-empty" hidden>No items found.</div>
+    <div class="pager-holder" id="cg-pager" hidden><ul class="pager"><li class="pager-prev disabled"><a href="#" role="button" aria-label="Previous page" id="cg-prev"><span class="icon-left"></span></a></li><li class="pager-cur"><span id="cg-page"></span></li><li class="pager-next disabled"><a href="#" role="button" aria-label="Next page" id="cg-next"><span class="icon-right"></span></a></li></ul></div>
+  </div>
+  <div style="clear:both"></div>
+</div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>

@@ -494,6 +494,20 @@
     return l === 'limited' ? '<img class="' + cls + '" src="/assets/img/limited.png" alt="Limited">' : l === 'unique' ? '<img class="' + cls + ' u" src="/assets/img/limited-u.png" alt="Limited U">' : '';
   };
   R.pgBtn = function (sel, off) { var a = $(sel); a.setAttribute('aria-disabled', off ? 'true' : 'false'); a.parentNode.classList.toggle('disabled', !!off); };
+  // item do Catálogo no HTML do zip do Catálogo 2015 (CatalogItemOuter / BigView / CatalogHoverContent)
+  R.catItemHtml = function (it) {
+    var u = R.itemUrl(it.id), fresh = it.created_at && (Date.now() - new Date(it.created_at).getTime()) < 7 * 864e5, sv = R.saleInfo(it), n = R.esc(it.name);
+    var lim = it.limited === 'limited' ? '<img src="/assets/img/limited.png" alt="Limited" class="limited-overlay">' : it.limited === 'unique' ? '<img src="/assets/img/limited-u.png" alt="Limited Unique" class="limited-overlay u">' : '';
+    return '<div class="CatalogItemOuter BigOuter"><div class="SmallCatalogItemView BigView"><div class="CatalogItemInner BigInner">' +
+      '<div class="roblox-item-image image-large"><div class="item-image-wrapper"><a href="' + u + '"><img class="original-image cg-img" title="' + n + '" alt="' + n + '" src="' + R.esc(it.thumb) + '" loading="lazy">' + lim +
+      ((fresh || sv.endsIn !== null) ? '<span class="cg-badges">' + (fresh ? '<span class="cg-new" aria-hidden="true">New</span>' : '') + (sv.endsIn !== null ? '<span class="cg-clock" title="Off sale in ' + R.durText(sv.endsIn) + '"></span>' : '') + '</span>' : '') + '</a></div></div>' +
+      '<div class="textDisplay"><div class="CatalogItemName"><a class="name" href="' + u + '" title="' + n + '">' + n + '</a></div><div class="robux-price">' + R.itemPrice(it) + '</div>' + (sv.endsIn !== null && !sv.soldOut ? '<div class="cg-off">Off sale in ' + R.durText(sv.endsIn) + '</div>' : '') + '</div>' +
+      '<div class="CatalogHoverContent"><div><span class="CatalogItemInfoLabel">Creator:</span> <span class="HoverInfo">' + R.esc(it.creator_name) + '</span></div>' +
+      '<div><span class="CatalogItemInfoLabel">Updated:</span> <span class="HoverInfo">' + R.fmtDate(it.updated_at || it.created_at) + '</span></div>' +
+      '<div><span class="CatalogItemInfoLabel">Sales:</span> <span class="HoverInfo">' + Number(it.sold || 0).toLocaleString() + '</span></div>' +
+      (sv.left !== null && !sv.off ? '<div><span class="CatalogItemInfoLabel">Remaining:</span> <span class="HoverInfo">' + sv.left.toLocaleString() + '</span></div>' : '') +
+      '</div></div></div></div>';
+  };
   R.tileHtml = function (it, by, noPrice, ex) {
     ex = ex || {};
     var u = R.itemUrl(it.id), fresh = it.created_at && (Date.now() - new Date(it.created_at).getTime()) < 7 * 864e5, sv = R.saleInfo(it);
@@ -675,9 +689,9 @@
     var TITLES = { '': 'All Items', collectibles: 'Collectibles', limited: 'Limited Items', unique: 'Limited Unique Items', clothing: 'Clothing', accessories: 'Accessories', hat: 'Hats', hair: 'Hair', face: 'Face Accessories', neck: 'Neck Accessories', back: 'Back Accessories', shirt: 'Shirts', tshirt: 'T-Shirts', pants: 'Pants', none: 'Items' };
     var PARENT = { limited: 'Collectibles', unique: 'Collectibles', shirt: 'Clothing', tshirt: 'Clothing', pants: 'Clothing', hat: 'Accessories', hair: 'Accessories', face: 'Accessories', neck: 'Accessories', back: 'Accessories' };
     $('#cg-title').textContent = !st.c ? 'All Items' : PARENT[st.c] ? PARENT[st.c] + ' > ' + (TITLES[st.c] || '').replace(/ Items$/, '') : (TITLES[st.c] || 'Items') + ' > All';
-    $$('#cg-tree a').forEach(function (a) { a.classList.toggle('sel', a.getAttribute('data-c') === st.c); });
+    $$('#cg-tree a').forEach(function (a) { a.classList.toggle('selected', a.getAttribute('data-c') === st.c); });
     $$('#cg-tree .grp').forEach(function (g) {
-      var has = $$('ul a', g).some(function (a) { return a.getAttribute('data-c') === st.c; });
+      var has = $$('ul.slideOut a', g).some(function (a) { return a.getAttribute('data-c') === st.c; });
       g.classList.toggle('open', has);
       $('.pm', g).addEventListener('click', function () { g.classList.toggle('open'); });
     });
@@ -720,7 +734,7 @@
       if (!rows.length) return empty();
       var from = (st.p - 1) * PER + 1, to = from + rows.length - 1;
       $('#cg-count').textContent = from + ' - ' + to + ' of ' + total.toLocaleString() + ' Results';
-      $('#cg-grid').style.display = ''; $('#cg-grid').innerHTML = rows.map(function (it) { return R.tileHtml(it); }).join('');
+      $('#cg-grid').innerHTML = rows.map(R.catItemHtml).join('');
       var pages_ = Math.max(1, Math.ceil(total / PER));
       if (pages_ > 1) {
         $('#cg-pager').hidden = false; $('#cg-page').textContent = 'Page ' + st.p + ' of ' + pages_;

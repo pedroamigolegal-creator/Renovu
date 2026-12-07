@@ -1,0 +1,130 @@
+/* Roblox Catalog Dec-2015 (zip): busca, menu de categorias com submenus, legenda e itens */
+.divider-bottom{border-bottom:1px solid #ccc;}
+.divider-left{border-left:1px solid #ccc;}
+.divider-right{border-right:1px solid #ccc;}
+#catalog .text-box{border:1px solid #a7a7a7;padding:0 3px;font-weight:normal;}
+#catalog .text-box.text-box-small{height:18px;font-size:11px;line-height:18px;border:1px solid #a7a7a7;}
+#catalog .text-box.text-box-medium{height:21px;font-size:12px;line-height:19px;}
+#catalog .text-box.text-box-large{height:25px;line-height:24px;font-size:13px;}
+#catalog .text-box.text-area-medium{line-height:19px;}
+#catalog .btn-control,#catalog .btn-control:active,#catalog .btn-control:link,#catalog .btn-control:visited,#catalog .btn-control:hover{border:1px solid #777;padding:0 6px;color:#000;text-decoration:none;background-color:#ccc;text-align:center;font-weight:normal;cursor:pointer;background-position:top;display:inline-block;}
+#catalog .btn-control:hover{background-position:bottom;border-color:#888;text-decoration:none;}
+#catalog .btn-control.disabled{border:1px solid #ccc;cursor:default;color:#a7a7a7;background-position:center;}
+#catalog .btn-control.btn-control-small{height:18px;line-height:18px;font-size:11px;background-image:none;}
+#catalog .btn-control.btn-control-medium{height:21px;line-height:21px;font-size:12px;background-image:none;}
+#catalog .btn-control.btn-control-large{height:25px;line-height:24px;font-size:13px;padding:0 7px;background-image:none;}
+#catalog a.btn-control.top-level{font-weight:bold;}
+#catalog h1{margin:0;}
+#catalog .loading{height:100%;width:100%;display:block;background-color:rgba(255,255,255,0.9);opacity:.9;filter:alpha(opacity=90);position:absolute;z-index:2;top:0;}
+#catalog .loading::after{content:"";height:100%;width:100%;display:block;background:none no-repeat center transparent;position:absolute;z-index:2;top:0;}
+.right-content .btn-medium.btn-primary{position:absolute;right:0;top:-10px;}
+.left-nav-menu{float:left;width:150px;z-index:7;position:relative;}
+.left-nav-menu .filter-title{margin:5px 0;font-weight:600;font-size:16px;}
+.left-nav-menu h2{margin:0 0 5px 0;}
+.left-nav-menu li{list-style-type:none;padding:0;margin:0;}
+.left-nav-menu ul{padding:0;margin:0;padding-left:5px;padding-top:0;margin-top:0;border-bottom:1px solid #eee;margin-bottom:10px;padding-bottom:10px;line-height:17px;}
+.left-nav-menu ul.separatorForLegend{margin-bottom:0;padding-bottom:20px;}
+.left-nav-menu ul li input.genreFilter{border:0;}
+.right-content{float:left;width:792px;margin-left:-1px;padding-left:20px;z-index:1;position:relative;}
+.CatalogItemInner .robux-price{font-weight:bold;color:green;}
+div#catalog{font-size:12px;}
+div#catalog .selected{font-weight:600;color:#343434;text-decoration:none;}
+div#catalog .bolded{font-size:16px;font-weight:bold;text-transform:uppercase;}
+div#catalog div#dropdown{font-size:14px;}
+div#catalog div#dropdown ul li{position:relative;height:31px;float:left;width:134px;}
+div#catalog div#dropdown ul.slideOut li{width:100%;float:left;padding:0;margin:0;white-space:nowrap;}
+div#catalog div#dropdown ul li.subcategories:hover{background:#d8d8d8 none no-repeat 118px 11px;}
+div#catalog div#dropdown ul li:hover{background:#d8d8d8;}
+div#catalog div#dropdown ul li.subcategories{background:none;background-position:118px 11px;background-repeat:no-repeat;}
+div#catalog div#dropdown li ul{position:absolute;left:134px;top:0;display:none;}
+div#catalog div#dropdown ul li span{font-weight:bold;}
+div#catalog div#dropdown ul li a,div#catalog div#dropdown ul li span{display:block;text-decoration:none;color:black;padding:7px 6px;}
+div#catalog div#dropdown ul li:hover{background:#d8d8d8;}
+div#catalog div#dropdown ul li ul{margin:0;padding:0;list-style:none;border:1px solid #777;background:#efefef;}
+div#catalog div#dropdown ul#cg-tree{margin:0;padding:0;list-style:none;width:134px;border:1px solid #777;background:#efefef;}
+div#catalog div#dropdown ul#cg-tree ul.slideOut{z-index:7;width:134px;}
+div#catalog div#dropdown ul#cg-tree ul.slideOut a{padding-right:5px;}
+div#catalog .browseDropdownHeader{background:none;background-position:top left;width:136px;height:34px;display:block;}
+div#catalog .breadCrumbFilter{font-size:14px;}
+div#catalog li#priceInputs input{padding:0;}
+div#catalog .CatalogSearchBar{padding-left:20px;float:right;padding-top:5px;padding-right:6px;}
+div#catalog #SortOptions{float:right;padding-left:10px;font-size:14px;font-weight:600;}
+div#catalog #submitSearchButton{float:left;}
+div#catalog #submitCreatorButton,div#catalog #submitPxButton{background:none repeat-x;width:23px;height:18px;position:relative;top:1px;margin-left:3px;padding:2px 2px 0 2px;*top:1px;}
+div#catalog #submitCreatorButton:hover,div#catalog #submitPxButton:hover{background-position:bottom left;}
+div#catalog span.Robux,div#catalog span.Tickets{margin-bottom:2px;}
+.CatalogItemInner span.NotAPrice{color:#505050;font-size:12px;font-weight:bold;}
+div#catalog .CatalogItemInner div.roblox-item-image{text-align:center;}
+div#catalog .CatalogItemInner div.roblox-item-image div.item-image-wrapper{position:relative;overflow:hidden;}
+div#catalog .CatalogItemInner div.roblox-item-image div.item-image-wrapper .bc-overlay,div#catalog .CatalogItemInner div.roblox-item-image div.item-image-wrapper .limited-overlay{position:absolute;left:0;bottom:5px;}
+div#catalog .CatalogItemInner div.roblox-item-image div.item-image-wrapper .xbox-overlay{position:absolute;right:0;top:0;}
+div#catalog .CatalogItemInner div.roblox-item-image div.item-image-wrapper .limited-overlay-with-bc-small{position:absolute;left:34px;bottom:5px;}
+div#catalog .CatalogItemInner div.roblox-item-image div.item-image-wrapper .limited-overlay-with-bc-large{position:absolute;left:46px;bottom:5px;}
+div#catalog .CatalogItemInner div.image-small{height:110px;}
+div#catalog .CatalogItemInner div.image-large{position:relative;height:150px;width:152px;}
+div#catalog .CatalogItemInner span.Remaining{font-size:12px;color:red;font-weight:bold;}
+div#catalog .catalog-item span.title{color:#ccc;}
+.CatalogItemInner .roblox-item-image{width:112px;}
+.CatalogItemInner:hover div.roblox-item-image{position:relative;left:9px;top:-1px;}
+.CatalogItemOuter{float:left;padding:24px 11px;}
+.SmallCatalogItemView{background:#FFF;height:140px;position:relative;width:110px;}
+.SmallCatalogItemView .CatalogItemInner{height:110px;position:relative;width:120px;}
+.SmallCatalogItemView:hover .CatalogItemInner.BigInner{top:-10px;}
+.SmallCatalogItemView:hover .CatalogItemInner{border:1px solid #ccc;height:auto;left:-10px;top:-20px;width:130px;z-index:6;padding-top:10px;padding-bottom:10px;margin-top:10px;}
+.SmallCatalogItemView:hover .InnerInnerCatalog{margin-top:10px;}
+.SmallCatalogItemView:hover .textDisplay{position:relative;top:-1px;left:9px;}
+.CatalogItemInner .CatalogItemName{font-weight:bold;width:110px;max-height:36px;overflow:hidden;}
+.CatalogItemInner{width:60px;z-index:1;}
+.CatalogItemInner,.CatalogItemInner:hover{background:#FFF;border:0;outline:0;overflow:visible;position:absolute;margin:0;padding:0;}
+.CatalogItemInner:hover{position:absolute;}
+.CatalogItemInfoLabel,.CatalogItemInner:hover .CatalogItemInfoLabel{color:#666;font-size:11px;margin-right:3px;text-align:left;padding:0;}
+.CatalogItemInfoLabel,.CatalogItemInner:hover .CatalogItemInfoLabel{display:none;margin-left:6px;}
+.HoverInfo,.CatalogItemInner:hover .HoverInfo{color:black;display:none;font-size:11px;text-align:left;padding:0;}
+.CatalogItemInner .CatalogHoverContent{display:block;line-height:15px;padding-left:3px;}
+.BigOuter .CatalogItemInner .CatalogHoverContent{padding-left:6px;}
+.CatalogItemInner .ItemImg{border:0;height:160px;outline:0;text-align:center;width:160px;margin-left:-1px;padding:0;}
+.CatalogItemInner:hover .HoverInfo,.CatalogItemInner:hover .CatalogItemInfoLabel,.CatalogItemInner:hover .SerialNumberTotal{display:inline;}
+div#catalog #legend{padding:18px 20px 5px 0;}
+div#catalog #legendcontent{width:137px;margin-top:17px;margin-left:5px;}
+div#catalog #legend h2{top:-5px;position:relative;margin:0;}
+div#catalog #legend .header{background:none;background-repeat:no-repeat;padding-left:12px;height:3px;margin-top:5px;padding-bottom:5px;display:block;width:20px;}
+div#catalog #legend .legendText{margin-top:3px;margin-bottom:3px;font-size:14px;}
+div#catalog #legend .legendDescription{margin-top:15px;}
+div#catalog #legend h2:hover,div#catalog #legend .header:hover{cursor:pointer;}
+div#catalog #legend .header.expanded{background:none;background-position:bottom left;background-repeat:no-repeat;}
+div#catalog #dropdownCover{position:absolute;width:300px;height:500px;}
+div#catalog .splashdropdown{display:block;}
+div#catalog .browsedropdown{display:none;position:absolute;z-index:3;}
+div#catalog #dropdown li.slideHeader{border-bottom:1px solid lightgrey;}
+div#catalog #dropdown li.slideHeader:hover{cursor:default;background:#efefef;}
+div#catalog #dropdown li.DropdownDivider{height:1px;float:left;margin-bottom:1px;margin-left:5px;width:92%;}
+#catalog .BigView{height:190px;width:160px;}
+#catalog .BigInner{height:auto;width:171px;}
+.BigInner .CatalogItemName{width:160px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.BigOuter{padding:15px 19px 31px 19px;}
+#catalog ul li a#AllGenresLink{padding-left:5px;line-height:17px;}
+.left-nav-menu ul#genresUl{line-height:15px;font-size:14px;}
+.left-nav-menu ul#genresUl li label{top:-2px;position:relative;}
+.left-nav-menu ul#genresUl li label:hover,.left-nav-menu ul#genresUl li input:hover,.left-nav-menu input#includeNotForSaleCheckbox:hover,.left-nav-menu li.NotForSale label:hover{cursor:pointer;}
+#catalog input.Watermark{color:#888;font-style:italic;}
+#catalog .PagingContainerDivTop{clear:both;padding-top:40px;text-align:center;}
+#catalog .PagingContainerDivTop .Paging_Input{height:17px;padding-top:2px;top:3px;border:1px solid #a7a7a7;}
+#catalog li.NotForSale{font-size:11px;}
+#catalog .left-nav-menu ul li.NotForSale input#includeNotForSaleCheckbox{position:relative;top:3px;margin-right:3px;margin-left:0;border:0;}
+div#catalog .image-large div img[alt='Limited'],div#catalog .image-large div img[alt='Limited Unique']{z-index:1;margin-left:-18px;}
+div#catalog .image-large div img[alt='Builders Club']{z-index:2;margin-left:-18px;}
+div#catalog .image-small div img[alt='Limited'],div#catalog .image-small div img[alt='Limited Unique']{z-index:1;margin-left:-13px;}
+div#catalog .image-small div img[alt='Builders Club']{z-index:2;margin-left:-13px;}
+div#catalog .image-large div img[alt='New'],div#catalog .image-large div img[alt='Deadline'],div#catalog .image-large div img[alt='Sale'],div#catalog .image-large div img[alt='iOS Only']{position:absolute;right:0;top:0;}
+div#catalog .image-small div img[alt='New'],div#catalog .image-small div img[alt='Deadline'],div#catalog .image-small div img[alt='Sale'],div#catalog .image-small div img[alt='iOS Only']{position:absolute;right:0;top:0;}
+div#catalog .image-large div img:first-child{width:150px;height:150px;}
+#catalog #SortOptions select{border:1px solid #a7a7a7;}
+#catalog .left-nav-menu input#creatorTextbox{width:90px;padding:0 0 0 3px;height:18px;}
+#catalog .left-nav-menu input.pxInput{width:30px;padding:0 0 0 3px;height:18px;}
+#catalog div.CatalogHoverContent div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+div#catalog .CatalogSearchBar input#keywordTextbox{width:325px;float:left;padding:2px 5px;margin-right:4px;height:21px;}
+div#catalog div#PrivateSales{text-overflow:ellipsis;overflow:hidden;height:14px;width:100px;white-space:nowrap;}
+.SmallCatalogItemView div.roblox-item-image{padding-bottom:5px;}
+.SmallCatalogItemView:hover .CatalogItemInner.BigInner{padding-bottom:12px;padding-top:10px;}
+#catalog .BigInner{width:176px;padding-top:12px;}
+div.textDisplay{padding-left:3px;}
