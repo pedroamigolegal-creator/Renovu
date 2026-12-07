@@ -1141,14 +1141,7 @@ body.dark .iv-sel{ background: #232527; color: #e6e6e6; border-color: #393b3d; }
 .site-banner{ position: relative; background: #f78802; color: #fff; text-align: center; font: 600 14px 'Source Sans Pro', Arial, sans-serif; padding: 9px 40px; }
 .site-banner button{ position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; padding: 0 6px; }
 .page{ min-height: 62vh; }
-.rbx-footer{ background: #fff; border-top: 1px solid #d6d6d6; padding: 22px 16px 90px; text-align: center; font-size: 13px; color: #777; margin-top: 30px; }
-.rf-links{ display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 0; margin-bottom: 10px; }
-.rf-links a{ color: #0055b3; font-size: 15px; text-decoration: none; padding: 0 12px; border-left: 1px solid #cfcfcf; }
-.rf-links a:first-child{ border-left: 0; }
-.rf-links a:hover{ text-decoration: underline; }
-.rbx-footer p{ max-width: 760px; margin: 0 auto; line-height: 1.45; }
-body.dark .rbx-footer{ background: #1f2022; border-color: #393b3d; color: #9aa0a6; }
-body.dark .rf-links a{ color: #6cb4ff; border-color: #4a4d50; }
+
 .s-badge{ margin-left: auto; margin-right: 6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #00a2ff; color: #fff; font: 600 12px/20px 'Source Sans Pro', Arial, sans-serif; text-align: center; font-style: normal; box-sizing: border-box; }
 .chat-dock{ position: fixed; right: 18px; bottom: 0; z-index: 60; font-family: 'Source Sans Pro', Arial, sans-serif; }
 .chat-tab{ width: 92px; height: 28px; border: 0; border-radius: 3px 3px 0 0; background: #2f86d6; color: #fff; font: 600 13px 'Source Sans Pro', Arial, sans-serif; text-align: left; padding: 0 10px; cursor: pointer; }
@@ -1407,7 +1400,7 @@ body.dark .sidebar{ border-right-color: #393b3d; }
 /* rodapé sempre no fim da tela (sem faixa de fundo embaixo nas páginas curtas) */
 body{ display: flex; flex-direction: column; }
 body > main{ flex: 1 0 auto; width: 100%; box-sizing: border-box; }
-body > .rbx-footer{ margin-top: 30px; flex: none; }
+body > .container-footer.rbx-footer{ margin-top: 30px; flex: none; }
 /* Home 2018: avatar menor, títulos de seção mais discretos */
 .avatar-circle.big{ width: 132px; height: 132px; }
 .hello .title{ font-size: 30px; }
@@ -2090,3 +2083,19 @@ body.dark .chat-main .chat-search input.chat-search-input{ background: #2b2d2f; 
 .av-tabs.rbx-tabs-horizontal .rbx-tab.has-menu.active{ background: #ebebeb; }
 .av-tabs.rbx-tabs-horizontal .rbx-tab{ margin: 0; }
 @media (max-width: 700px){ .av-tabs.rbx-tabs-horizontal .rbx-tab{ flex: 1 0 auto; } .av-tabs.rbx-tabs-horizontal .rbx-tab-heading{ padding: 10px; font-size: 14px; }}
+/* ===== Rodapé real (zip Home 2015): container-footer > footer > footer-links ===== */
+.container-footer.rbx-footer { position: relative; bottom: auto; right: auto; width: 100%; box-sizing: border-box; background: #fff; padding: 12px 12px 90px; border-top: 0; }
+.footer-links.row { display: flex; flex-wrap: wrap; margin: 0 -15px; padding: 0; list-style: none; }
+.footer .footer-link { float: none; padding: 0 15px; box-sizing: border-box; }
+.footer .footer-link h2 { font-size: 16px; font-weight: 400; line-height: 20px; margin: 12px 0; }
+.footer .footer-link a, .footer .footer-link a:link { color: #b8b8b8; text-decoration: none; }
+.footer .footer-link a:hover { color: #00a2ff; }
+.footer-note { color: #b8b8b8; font-size: 12px; line-height: 16px; }
+.footer-note .rbx-link { color: #00a2ff; text-decoration: none; }
+body.dark .container-footer.rbx-footer { background: #000; }
+body.dark .footer-note { color: #7b7c7d; }
+.footer-links.row { flex-wrap: nowrap; }
+.footer .footer-link { flex: 1 1 0; min-width: 0; width: auto; }
+@media (max-width: 479px) { .footer-links.row { flex-wrap: wrap; } .footer .footer-link { flex: none; width: 100%; } }
+.container-footer.rbx-footer { overflow: hidden; }
+@media (max-width: 479px) { .footer-links.row { margin: 0; } }

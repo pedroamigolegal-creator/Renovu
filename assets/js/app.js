@@ -270,9 +270,10 @@
       b.querySelector('button').addEventListener('click', function () { b.remove(); try { localStorage.setItem('renovu_banner', BANNER); } catch (e) {} if (R.placeSide) R.placeSide(); });
     }
     // rodapé
-    var f = document.createElement('footer'); f.className = 'rbx-footer';
-    f.innerHTML = '<nav class="rf-links"><a href="/soon?p=About Us">About Us</a><a href="/soon?p=Jobs">Jobs</a><a href="/soon?p=Blog">Blog</a><a href="/soon?p=Parents">Parents</a><a href="/soon?p=Help">Help</a><a href="/soon?p=Terms">Terms</a><a href="/soon?p=Privacy">Privacy</a></nav>' +
-      '<p>Renovu, characters, logos, names, and all related indicia are trademarks of Renovu, &copy;2026. All rights reserved.</p>';
+    var f = document.createElement('footer'); f.className = 'container-footer rbx-footer';
+    function fl(t, k) { return '<li class="col-xs-4 col-sm-2 footer-link"><a href="/soon?p=' + encodeURIComponent(t) + '"><h2>' + t + '</h2></a></li>'; }
+    f.innerHTML = '<div class="footer"><ul class="row footer-links">' + ['About Us', 'Jobs', 'Blog', 'Parents', 'Help', 'Privacy'].map(fl).join('') + '</ul>' +
+      '<p class="footer-note">Renovu, characters, logos, names, and all related indicia are trademarks of Renovu, &copy;2026. All rights reserved. Use of this site signifies your acceptance of the <a class="rbx-link" href="/soon?p=Terms">Terms and Conditions</a>.</p></div>';
     body.appendChild(f);
     // número de pedidos de amizade na lateral (bolinha azul)
     client.from('friendships').select('requester').eq('addressee', me.id).eq('status', 'pending').then(function (r) {

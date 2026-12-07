@@ -1,0 +1,14 @@
+/* Roblox Home Dec-2015 (zip): rodapé */
+.container-footer{background-color:#fff;padding:12px;position:absolute;bottom:0;right:0;width:100%;}
+@media(max-width:991px){.container-footer{position:relative;}}
+@media(max-width:479px){.container-footer{padding-top:0;}}
+.footer{max-width:970px;text-align:center;margin:0 auto;}
+.footer-link a,.footer-link a:link,.footer-link a:active{color:#b8b8b8;}
+.footer-link a:hover{color:#00a2ff;}
+.footer-link h2{margin:12px 0;}
+@media(max-width:992px){.footer-link h2{font-size:24px;}}
+@media(max-width:479px){.footer-link{width:100%;border-bottom:1px solid #f2f2f2;}}
+.footer-note{width:78%;text-align:left;margin:12px auto 32px;}
+@media(max-width:992px){.footer-note{font-size:14px;}}
+.footer-social-groups li{height:30px;}
+@media(max-width:479px){.footer-social-groups li{width:50%;}}
