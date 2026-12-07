@@ -1895,25 +1895,12 @@ html.rb-open{ overflow: hidden; }
 .rb-modal{ position: fixed; inset: 0; z-index: 1050; display: flex; align-items: center; justify-content: center; padding: 12px; font-family: 'Source Sans Pro', Arial, sans-serif; }
 .rb-back{ position: absolute; inset: 0; background: #000; opacity: .5; }
 .rb-dialog{ position: relative; box-sizing: border-box; width: 400px; max-width: 100%; background: #fff; color: #191919; border: 1px solid rgba(0,0,0,.2); border-radius: 0; box-shadow: 0 5px 15px rgba(0,0,0,.5); max-height: 100%; overflow: auto; }
-.rb-mh{ display: flex; align-items: center; justify-content: space-between; padding: 12px; border-bottom: 1px solid #e3e3e3; }
-.rb-mh h4{ margin: 0; font: 400 21px/28px 'Source Sans Pro', Arial, sans-serif; color: #191919; }
 .rb-x{ width: 28px; height: 28px; padding: 0; border: 0; background: none; font: 300 30px/26px Arial, sans-serif; color: #757575; cursor: pointer; }
 .rb-x:hover{ color: #191919; }
-.rb-mb{ padding: 12px; }
-.rb-mb p{ margin: 0; font-size: 16px; line-height: 1.5em; white-space: pre-line; color: #191919; }
 .rb-thumb{ text-align: center; margin: 4px 0 12px; }
 .rb-thumb img{ width: 150px; height: 150px; object-fit: contain; background: #fff; }
-.rb-mf{ display: flex; justify-content: center; flex-wrap: wrap; gap: 0; padding: 0 12px 12px; }
-.rb-btn{ min-width: 90px; margin: 0 6px; padding: 9px 12px; font: 400 18px/1 'Source Sans Pro', Arial, sans-serif; border-radius: 3px; border: 1px solid; cursor: pointer; color: #fff; }
-.rb-pri{ background: #02b757; border-color: #02b757; } .rb-pri:hover{ background: #3fc679; border-color: #3fc679; }
-.rb-neg{ background: #e2231a; border-color: #e2231a; } .rb-neg:hover{ background: #e27676; border-color: #e27676; }
-.rb-sec{ background: #fff; border-color: #b8b8b8; color: #191919; } .rb-sec:hover{ background: #f2f2f2; }
-.rb-note{ padding: 0 12px 12px; text-align: center; font-size: 12px; color: #757575; }
 body.dark .rb-dialog{ background: #232527; color: #e6e6e6; border-color: #393b3d; }
-body.dark .rb-mh{ border-bottom-color: #393b3d; } body.dark .rb-mh h4,
-body.dark .rb-mb p{ color: #f2f2f2; }
-body.dark .rb-sec{ background: #2f3133; border-color: #4a4d50; color: #e6e6e6; }
-
+body.dark 
 /* ===== Ícones reais (sprite navigation do styleGuide do Roblox) ===== */
 .sp{ --k: 1; --y: 0px; display: inline-block; flex: none; vertical-align: middle; width: calc(28px * var(--k)); height: calc(28px * var(--k)); background: url(../img/nav-sprite.svg) no-repeat; background-size: calc(56px * var(--k)) calc(476px * var(--k)); background-position: 0 calc(var(--y) * var(--k)); }
 .sidebar .sp{ --k: .93; }
@@ -1964,8 +1951,6 @@ body:not(.dark) .nf-btn.light:hover{ background: #f2f2f2; }
 .st-btn[disabled],
 .fq-btn[disabled]{ opacity: .5; cursor: not-allowed; }
 .nf-btn.dark{ background: #191919; border-color: #191919; border-radius: 3px; }
-.rb-pri:active{ background: #118237; border-color: #118237; }
-.rb-neg:hover{ background: #d86868; border-color: #d86868; }
 
 /* a página de Download não muda: mantém o verde antigo */
 body[data-page="download"] .btn-green{ background: #2e9c2e; border: 1px solid #1f7a1f; border-radius: 0; }
@@ -2128,3 +2113,25 @@ body.dark #HomeContainer .home-header-content h1 a, body.dark #HomeContainer .co
 @media (max-width: 700px) { #HomeContainer .home-header-content h1 { font-size: 30px; margin-top: 18px; } #HomeContainer .home-thumbnail-bust, #HomeContainer .home-thumbnail-bust img { width: 72px; height: 72px; display: block; } #HomeContainer .home-header-content { width: calc(100% - 92px); } #HomeContainer .friend { width: 25%; min-width: 0; } }
 #HomeContainer .container-header::before, #HomeContainer .container-header::after { display: none; }
 #HomeContainer .container-header h3, #HomeContainer .container-header .btn-more { float: none; }
+
+/* ===== Janelas reais (modal-dialog > modal-content > header/body/footer) ===== */
+.rb-dialog.modal-dialog { margin: 0; }
+.rb-dialog .modal-content { border: 1px solid rgba(0,0,0,.2); border-radius: 0; box-shadow: 0 5px 15px rgba(0,0,0,.5); background: #fff; color: #191919; }
+.rb-dialog .modal-header { padding: 12px; border-bottom: 1px solid #e3e3e3; min-height: 0; display: flex; align-items: center; flex-direction: row-reverse; justify-content: space-between; }
+.rb-dialog .modal-title { margin: 0; font: 400 21px/28px 'Source Sans Pro', Arial, sans-serif; color: #191919; }
+.rb-dialog .modal-body { padding: 12px; }
+.rb-dialog .modal-body p { margin: 0; font-size: 16px; line-height: 1.5em; white-space: pre-line; color: #191919; }
+.rb-dialog .modal-footer { display: flex; justify-content: center; flex-wrap: wrap; padding: 0 12px 12px; border-top: 0; text-align: center; }
+.rb-dialog .modal-footer button { min-width: 90px; margin: 0 6px 6px; }
+.rb-dialog .modal-footer-note { padding: 0 12px 12px; text-align: center; font-size: 12px; color: #757575; }
+.rb-dialog .rb-x { width: 28px; height: 28px; padding: 0; border: 0; background: none; font: 300 30px/26px Arial, sans-serif; color: #757575; cursor: pointer; }
+.rb-dialog .rb-x .icon-close { display: inline-block; width: 14px; height: 14px; background: none; position: relative; vertical-align: middle; }
+.rb-dialog .rb-x .icon-close::before, .rb-dialog .rb-x .icon-close::after { content: ""; position: absolute; left: 6px; top: -1px; width: 2px; height: 16px; background: currentColor; transform: rotate(45deg); }
+.rb-dialog .rb-x .icon-close::after { transform: rotate(-45deg); }
+.rb-dialog .rb-x:hover { color: #191919; }
+body.dark .rb-dialog .modal-content { background: #232527; color: #e6e6e6; border-color: #393b3d; }
+body.dark .rb-dialog .modal-header { border-bottom-color: #393b3d; }
+body.dark .rb-dialog .modal-title, body.dark .rb-dialog .modal-body p { color: #f2f2f2; }
+body.dark .rb-dialog .btn-control-md { background: #2f3133; border-color: #4a4d50; color: #e6e6e6; }
+.rb-modal .rb-back.modal-backdrop { position: absolute; inset: 0; z-index: 1; opacity: .5; background: #000; }
+.rb-modal .rb-dialog.modal-dialog { position: relative; z-index: 2; }

@@ -467,13 +467,12 @@
     return new Promise(function (resolve) {
       var old = document.querySelector('.rb-modal'); if (old) old.parentNode.removeChild(old);
       var prev = document.activeElement, wrap = document.createElement('div'); wrap.className = 'rb-modal';
-      var kind = o.kind === 'danger' ? 'rb-neg' : 'rb-pri';
-      wrap.innerHTML = '<div class="rb-back"></div><div class="rb-dialog" role="dialog" aria-modal="true" aria-label="' + R.esc(o.title || '') + '">' +
-        '<div class="rb-mh"><h4>' + R.esc(o.title || '') + '</h4><button type="button" class="rb-x" aria-label="Close">&times;</button></div>' +
-        '<div class="rb-mb">' + (o.thumb ? '<div class="rb-thumb"><img src="' + R.esc(o.thumb) + '" alt=""></div>' : '') + '<p>' + (o.html || R.esc(o.body || '')) + '</p></div>' +
-        '<div class="rb-mf">' + (o.cancel === null ? '' : '<button type="button" class="rb-btn rb-sec" data-r="0">' + R.esc(o.cancel || 'Cancel') + '</button>') +
-        '<button type="button" class="rb-btn ' + kind + '" data-r="1">' + R.esc(o.ok || 'OK') + '</button></div>' +
-        (o.note ? '<div class="rb-note">' + R.esc(o.note) + '</div>' : '') + '</div>';
+      wrap.innerHTML = '<div class="rb-back modal-backdrop"></div><div class="rb-dialog modal-dialog" role="dialog" aria-modal="true" aria-label="' + R.esc(o.title || '') + '"><div class="modal-content">' +
+        '<div class="modal-header"><button type="button" class="close rb-x" aria-label="Close"><span class="icon-close"></span></button><h5 class="modal-title">' + R.esc(o.title || '') + '</h5></div>' +
+        '<div class="modal-body">' + (o.thumb ? '<div class="modal-image-container rb-thumb"><img src="' + R.esc(o.thumb) + '" alt=""></div>' : '') + '<p>' + (o.html || R.esc(o.body || '')) + '</p></div>' +
+        '<div class="modal-footer">' + (o.cancel === null ? '' : '<button type="button" class="btn-control-md" data-r="0">' + R.esc(o.cancel || 'Cancel') + '</button>') +
+        '<button type="button" class="' + (o.kind === 'danger' ? 'btn-alert-md' : 'btn-primary-md') + '" data-r="1">' + R.esc(o.ok || 'OK') + '</button></div>' +
+        (o.note ? '<div class="modal-footer-note">' + R.esc(o.note) + '</div>' : '') + '</div></div>';
       document.body.appendChild(wrap); document.documentElement.classList.add('rb-open');
       var done = false;
       function close(v) { if (done) return; done = true; document.removeEventListener('keydown', key, true); document.documentElement.classList.remove('rb-open'); if (wrap.parentNode) wrap.parentNode.removeChild(wrap); try { if (prev && prev.focus) prev.focus(); } catch (e) {} resolve(v); }
