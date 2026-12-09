@@ -5318,3 +5318,7 @@ html.renovu-dark .GamesInfoIcon { filter: invert(1); mix-blend-mode: screen; }
 .rn-tab.on{color:#232527;border-bottom-color:#232527}
 .rn-text p{margin:0 0 12px;line-height:1.55;font-size:15px}.rn-text p:last-child{margin:0}
 @media(max-width:600px){.rn-head{gap:14px}.rn-av{width:84px;height:84px}.rn-av.big{width:110px;height:110px}.rn-prof{flex-direction:column;text-align:center}.rn-page{padding:16px 14px 32px}}
+.rn-av canvas{width:100%!important;height:100%!important;display:block;border-radius:50%}
+.rn-stage{padding:0;height:min(480px,70vh)}
+#av3d{width:100%;height:100%}
+#av3d canvas{display:block;width:100%!important;height:100%!important}
