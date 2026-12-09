@@ -12,13 +12,15 @@
   c1.onchange = upd; c2.onchange = upd;
   ok.onclick = function () { notice.hidden = true; try { localStorage.setItem(KEY, '1'); } catch (e) {} };
 
-  /* ---- fileiras de quadradinhos com a marca RN ---- */
-  function fill(id) {
+  /* ---- fileiras de miniaturas de jogos ---- */
+  var ROW1 = [['004','Natural Disaster Survival'],['005','Prison Life'],['006','Tower Of Hell (Dusk Ver)'],['007',"Escape McDonald's Obby!"],['008','Epic Minigames'],['009','Trade Hangout'],['010','Tower Of Hell'],['011','Pet Simulator X'],['012','FREE ADMIN'],['013','Counter Blox'],['015','Doomspire Brickbattle']];
+  var ROW2 = [['016','Murder Mystery 2'],['017','Deathrun 2'],['018','The Plaza Hangout'],['019','Work at a Pizza Place'],['020','Breaking Point'],['021','Arsenal'],['022','Baseplate'],['023','KAT'],['024','Natural Disaster Survival (2016)'],['026','Baseplate with emotes'],['027','Super Hero Tycoon']];
+  function fill(id, list) {
     var el = $(id), h = '';
-    for (var i = 0; i < 14; i++) h += '<img class="tile" src="/assets/img/icon-96.png" alt="" width="112" height="112">';
+    list.forEach(function (g) { h += '<img class="tile" src="/assets/img/games/' + g[0] + '.png" alt="" title="' + g[1] + '" decoding="async" width="112" height="112">'; });
     el.innerHTML = h + h; // duplicado: o loop da animação anda 50%
   }
-  fill('#authRow1'); fill('#authRow2');
+  fill('#authRow1', ROW1); fill('#authRow2', ROW2);
 
   /* ---- abas ---- */
   function tab(login) {
