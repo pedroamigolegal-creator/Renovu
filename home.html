@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
+<title>Home - Renovu</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="//fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,500,600,700">
+<!-- CSS do zip Roblox-Legacy-Old-Theme (styleGuide, leanbase, chat, lista de pessoas, página Home, tema 2019 claro/escuro) -->
+<link rel="stylesheet" href="/assets/css/rb/styleguide.css">
+<link rel="stylesheet" href="/assets/css/rb/leanbase.css">
+<link rel="stylesheet" href="/assets/css/rb/modals.css">
+<link rel="stylesheet" href="/assets/css/rb/chat.css">
+<link rel="stylesheet" href="/assets/css/rb/peoplelist.css">
+<link rel="stylesheet" href="/assets/css/rb/homepage.css">
+<link rel="stylesheet" href="/assets/css/rb/theme.css">
+<link rel="stylesheet" href="/assets/css/rb/icons.css">
+<link rel="stylesheet" href="/assets/css/site.css">
+</head>
+<body class="light-theme gotham-font" data-page="home">
+<div id="wrap" class="wrap no-gutter-ads logged-in">
+
+  <!-- ===== Cabeçalho ===== -->
+  <div id="header" class="navbar-fixed-top rbx-header" role="navigation">
+    <div class="container-fluid">
+      <div class="rbx-navbar-header">
+        <div id="nav-menu-toggle" class="rbx-nav-collapse" role="button" tabindex="0" aria-label="Menu"><span class="rn-ic rn-ic-menu"></span></div>
+        <div class="navbar-header">
+          <a class="navbar-brand" href="/home" aria-label="Renovu"><img class="rn-logo" src="/assets/img/icon-96.png" alt="Renovu"></a>
+        </div>
+      </div>
+      <ul class="nav rbx-navbar hidden-xs hidden-sm col-md-4 col-lg-4">
+        <li><a class="nav-menu-title text-header" href="#" data-soon="Games">Games</a></li>
+        <li><a class="nav-menu-title text-header" href="#" data-soon="Catalog">Catalog</a></li>
+        <li><a class="nav-menu-title text-header" href="#" data-soon="Create">Create</a></li>
+        <li><a class="nav-menu-title text-header" href="#" data-soon="Download">Download</a></li>
+      </ul>
+      <div class="navbar-left navbar-search col-xs-5 col-sm-6 col-md-3 col-lg-3" role="search">
+        <form class="input-group" id="navbar-search-form" action="#" autocomplete="off">
+          <input id="navbar-search-input" class="form-control input-field new-input-field" type="text" placeholder="Search" maxlength="120" aria-label="Search">
+          <span class="input-group-btn"><button class="input-addon-btn" type="submit" aria-label="Search"><span class="rn-ic rn-ic-search"></span></button></span>
+        </form>
+      </div>
+      <div class="navbar-right rbx-navbar-right">
+        <ul class="nav navbar-right rbx-navbar-icon-group">
+          <li id="navbar-settings" class="navbar-icon-item">
+            <button class="rbx-menu-item" id="settings-popover-btn" aria-label="Settings" aria-haspopup="true"><span class="rn-ic rn-ic-gear"></span></button>
+            <div class="rn-menu" id="settings-menu" hidden><a href="#" data-soon="Settings">Settings</a><button type="button" id="logout-btn">Logout</button></div>
+          </li>
+          <li id="navbar-robux" class="navbar-icon-item">
+            <a class="rbx-menu-item" href="#" data-soon="Robux" aria-label="Robux"><span class="rn-ic rn-ic-robux"></span><span class="rbx-text-navbar-right text-header" id="robux-balance">0</span></a>
+          </li>
+          <li id="navbar-messages" class="navbar-icon-item">
+            <a class="rbx-menu-item" href="#" data-soon="Messages" aria-label="Messages"><span class="rn-ic rn-ic-messages"></span></a>
+          </li>
+          <li class="navbar-icon-item hidden-xs"><span class="age-bracket-label"><span class="age-bracket-label-username font-caption-header" id="hdr-username">&nbsp;</span><span class="age-bracket-label-age xsmall text-secondary" id="hdr-age">13+</span></span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Menu lateral ===== -->
+  <div id="navigation" class="rbx-left-col" role="navigation">
+    <div class="rbx-scrollbar">
+      <ul>
+        <li><a class="dynamic-overflow-container text-nav" href="#" data-soon="Profile"><div><span class="avatar avatar-headshot-xs"></span></div><span class="font-header-2 dynamic-ellipsis-item" id="nav-username">&nbsp;</span></a></li>
+        <li><a class="text-nav" href="/home" id="nav-home"><span class="rn-ic rn-ic-home"></span><span class="font-header-2">Home</span></a></li>
+        <li><a class="text-nav" href="#" data-soon="Messages"><span class="rn-ic rn-ic-messages"></span><span class="font-header-2">Messages</span></a></li>
+        <li><a class="text-nav" href="#" data-soon="Friends"><span class="rn-ic rn-ic-friends"></span><span class="font-header-2">Friends</span></a></li>
+        <li><a class="text-nav" href="#" data-soon="Avatar"><span class="rn-ic rn-ic-avatar"></span><span class="font-header-2">Avatar</span></a></li>
+        <li><a class="text-nav" href="#" data-soon="Inventory"><span class="rn-ic rn-ic-inventory"></span><span class="font-header-2">Inventory</span></a></li>
+        <li><a class="text-nav" href="#" data-soon="Trade"><span class="rn-ic rn-ic-trade"></span><span class="font-header-2">Trade</span></a></li>
+        <li><a class="text-nav" href="#" data-soon="Groups"><span class="rn-ic rn-ic-groups"></span><span class="font-header-2">Groups</span></a></li>
+        <li><a class="text-nav" href="#" data-soon="Forums"><span class="rn-ic rn-ic-forums"></span><span class="font-header-2">Forums</span></a></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== Conteúdo ===== -->
+  <div class="container-main" id="container-main">
+    <div class="content" id="content">
+      <div id="HomeContainer" class="home-container">
+        <div class="section">
+          <div class="home-header">
+            <div class="avatar avatar-headshot-lg"><div class="rn-headshot" id="home-avatar" aria-label="Your avatar"></div></div>
+            <div class="home-header-content">
+              <h1 class="font-header-1" id="home-hello">Hello!</h1>
+            </div>
+          </div>
+        </div>
+        <div class="section home-friends-list-container" id="home-friends">
+          <div class="container-header people-list-header">
+            <h3>Friends <span class="friends-count">(0)</span></h3>
+            <a class="btn-secondary-xs btn-more see-all-link-icon" href="#" data-soon="Friends">See All</a>
+          </div>
+          <div class="section-content remove-panel"><p class="rn-empty">You have no friends yet.</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Rodapé ===== -->
+  <footer class="container-footer">
+    <div class="footer">
+      <ul class="row footer-links">
+        <li class="footer-link"><a class="text-footer-nav" href="#" data-soon="About Us">About Us</a></li>
+        <li class="footer-link"><a class="text-footer-nav" href="#" data-soon="Jobs">Jobs</a></li>
+        <li class="footer-link"><a class="text-footer-nav" href="#" data-soon="Blog">Blog</a></li>
+        <li class="footer-link"><a class="text-footer-nav" href="#" data-soon="Parents">Parents</a></li>
+        <li class="footer-link"><a class="text-footer-nav" href="#" data-soon="Help">Help</a></li>
+        <li class="footer-link"><a class="text-footer-nav" href="#" data-soon="Terms">Terms</a></li>
+        <li class="footer-link"><a class="text-footer-nav" href="#" data-soon="Privacy">Privacy</a></li>
+      </ul>
+      <p class="text-footer footer-note">&copy;2026 Renovu. All rights reserved. Renovu, the Renovu logo and all related indicia are trademarks of Renovu.</p>
+    </div>
+  </footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/core.js"></script>
+<script src="/assets/js/r6view.js"></script>
+<script src="/assets/js/shell.js"></script>
+<script src="/assets/js/home.js"></script>
+</body>
+</html>
