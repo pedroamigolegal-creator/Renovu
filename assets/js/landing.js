@@ -13,13 +13,6 @@
   var gender = null;             // 2 = male, 3 = female (igual ao formulário original)
   var busy = false;
 
-  /* já está logado? vai direto para a home */
-  if (R.client) {
-    R.client.auth.getSession().then(function (r) {
-      if (r && r.data && r.data.session) location.replace('/home');
-    });
-  }
-
   /* ---------- mensagens de erro ---------- */
   var style = document.createElement('style');
   style.textContent =
@@ -117,7 +110,7 @@
         options: { data: { username: v.username, birthday: v.birthday, gender: v.gender } }
       }).then(function (res) {
         if (res.error) { signupMsg(friendlyError(res.error)); return done(); }
-        if (res.data && res.data.session) { location.href = '/home'; return; }
+        if (res.data && res.data.session) { signupMsg('Account created! Renovu is being rebuilt \u2014 come back soon.', true); done(); return; }
         signupMsg('Account created, but Supabase is asking for e-mail confirmation. In Supabase go to Authentication → Sign In / Providers → Email and turn off "Confirm email".');
         done();
       }, function (e) { signupMsg(friendlyError(e)); done(); });
@@ -148,7 +141,8 @@
         loginMsg(/invalid login/i.test(res.error.message || '') ? 'Incorrect username or password.' : 'Could not log in: ' + res.error.message);
         busy = false; return;
       }
-      location.href = '/home';
+      busy = false;
+      show(box('renovu-login-error'), 'Logged in! Renovu is being rebuilt \u2014 come back soon.', true);
     }, function (e) { loginMsg('Could not log in: ' + (e && e.message || e)); busy = false; });
   }
   document.addEventListener('submit', function (e) {
