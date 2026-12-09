@@ -14,7 +14,7 @@
     return client.auth.getSession().then(function (r) {
       var s = r && r.data && r.data.session; if (!s) return null;
       var m = s.user.user_metadata || {};
-      return { id: s.user.id, username: m.username || String(s.user.email || '').split('@')[0], birthday: m.birthday || null, gender: m.gender || null };
+      return { id: s.user.id, username: m.username || String(s.user.email || '').split('@')[0], birthday: m.birthday || null, gender: m.gender || null, created: s.user.created_at || null };
     }, function () { return null; });
   };
   R.signOut = function () {

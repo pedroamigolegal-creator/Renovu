@@ -1,22 +1,4 @@
 {
   "cleanUrls": true,
-  "trailingSlash": false,
-  "rewrites": [
-    {
-      "source": "/users/:id/inventory",
-      "destination": "/inventory"
-    },
-    {
-      "source": "/users/:id",
-      "destination": "/users"
-    },
-    {
-      "source": "/catalog/:id",
-      "destination": "/item"
-    },
-    {
-      "source": "/my/account",
-      "destination": "/settings"
-    }
-  ]
+  "trailingSlash": false
 }

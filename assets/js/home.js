@@ -10,6 +10,9 @@
     var h = $('#hdr-username'); if (h) h.textContent = '@' + s.username;
     var a = $('#hdr-age'); if (a) a.textContent = R.ageBracket(s.birthday);
     var hello = $('#rn-hello'); if (hello) hello.textContent = 'Hello, ' + s.username + '!';
+    Array.prototype.forEach.call(document.querySelectorAll('[data-bind=username]'), function (e) { e.textContent = s.username; });
+    var j = document.querySelector('[data-bind=joined]');
+    if (j) { var d = s.created ? new Date(s.created) : null; j.textContent = d && !isNaN(d) ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '-'; }
   });
 
   /* menu lateral (celular) */
