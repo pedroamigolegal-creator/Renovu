@@ -1,4 +1,9 @@
 {
   "cleanUrls": true,
-  "trailingSlash": false
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/", "destination": "/auth/signup", "permanent": false },
+    { "source": "/auth", "destination": "/auth/signup", "permanent": false },
+    { "source": "/auth/login/", "destination": "/auth/login", "permanent": false }
+  ]
 }

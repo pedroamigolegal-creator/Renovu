@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <title>Log In - Renovu</title>
+    <meta name="description" content="Log in to Renovu." />
+    <meta name="twitter:card" content="summary" />
+    <meta property="og:site_name" content="Renovu" />
+    <meta property="og:title" content="Log In" />
+    <meta property="og:description" content="Log in to Renovu." />
+    <meta property="og:image" content="/icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com/" />
+    <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="anonymous" />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/assets/css/auth.css" />
+</head>
+<body>
+<div class="page">
+    <canvas class="bgcanvas"></canvas>
+
+    <div class="shell">
+        <div class="mark">
+            <img src="/renovu-logo.png" width="2110" height="373" alt="Renovu" />
+        </div>
+
+        <div class="card">
+            <div class="toggle">
+                <div class="toggleThumb toggleThumbRight"></div>
+                <a class="toggleBtn" href="/auth/signup">Sign up</a>
+                <span class="toggleBtn toggleBtnActive">Log in</span>
+            </div>
+
+                <form id="loginForm" novalidate>
+                    <div class="field">
+                        <input class="input" type="text" placeholder="Username" name="username" autocomplete="username" />
+                    </div>
+                    <div class="field">
+                        <input class="input" type="password" placeholder="Password" name="password" autocomplete="current-password" />
+                    </div>
+                    <button class="submit" type="submit">Log in</button>
+                    <div class="feedback" id="feedback" role="alert" hidden></div>
+                </form>
+
+                <div class="foot">
+                    <span>No account? <a href="/auth/signup">Sign up</a></span>
+                    <a href="/auth/reset">Forgot password?</a>
+                </div>
+        </div>
+    </div>
+
+    <div class="legal">&copy; 2026 Renovu. Not affiliated with the Roblox Corporation.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/core.js"></script>
+<script src="/assets/js/auth.js"></script>
+</body>
+</html>

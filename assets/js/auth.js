@@ -1,46 +1,30 @@
-/* Renovu - cadastro e login (Supabase) */
+/* Renovu - cadastro, login e reset (Supabase) */
 (function () {
   'use strict';
   var R = window.Renovu;
   function $(s) { return document.querySelector(s); }
 
-  /* ---- aviso "Before you play" ---- */
-  var notice = $('#authNotice'), c1 = $('#authNotice1'), c2 = $('#authNotice2'), ok = $('#authNoticeAccept');
-  var KEY = 'rn_notice_ok';
-  try { if (localStorage.getItem(KEY) === '1') notice.hidden = true; } catch (e) {}
-  function upd() { ok.disabled = !(c1.checked && c2.checked); }
-  c1.onchange = upd; c2.onchange = upd;
-  ok.onclick = function () { notice.hidden = true; try { localStorage.setItem(KEY, '1'); } catch (e) {} };
+  /* ---- fundo de quadrados ---- */
+  (function () {
+    var canvas = $('.bgcanvas'); if (!canvas) return;
+    var ctx = canvas.getContext('2d'), CUBE = 68;
+    var TONES = ['#151137', '#191440', '#1E164B', '#221955', '#271D5F', '#2B2069', '#312573', '#36297E'];
+    function draw() {
+      var w = window.innerWidth, h = window.innerHeight;
+      canvas.width = w; canvas.height = h;
+      var cols = Math.ceil(w / CUBE), rows = Math.ceil(h / CUBE);
+      for (var y = 0; y < rows; y++) for (var x = 0; x < cols; x++) {
+        var n = Math.sin(x * 0.36) + Math.sin(y * 0.52) + Math.sin((x + y) * 0.27) + Math.sin((x - y) * 0.44);
+        var idx = Math.max(0, Math.min(TONES.length - 1, Math.floor(((n + 4) / 8) * TONES.length)));
+        ctx.fillStyle = TONES[idx]; ctx.fillRect(x * CUBE, y * CUBE, CUBE, CUBE);
+      }
+    }
+    draw(); window.addEventListener('resize', draw);
+  })();
 
-  /* ---- fileiras de miniaturas de jogos ---- */
-  var ROW1 = [['004','Natural Disaster Survival'],['005','Prison Life'],['006','Tower Of Hell (Dusk Ver)'],['007',"Escape McDonald's Obby!"],['008','Epic Minigames'],['009','Trade Hangout'],['010','Tower Of Hell'],['011','Pet Simulator X'],['012','FREE ADMIN'],['013','Counter Blox'],['015','Doomspire Brickbattle']];
-  var ROW2 = [['016','Murder Mystery 2'],['017','Deathrun 2'],['018','The Plaza Hangout'],['019','Work at a Pizza Place'],['020','Breaking Point'],['021','Arsenal'],['022','Baseplate'],['023','KAT'],['024','Natural Disaster Survival (2016)'],['026','Baseplate with emotes'],['027','Super Hero Tycoon']];
-  function fill(id, list) {
-    var el = $(id), h = '';
-    list.forEach(function (g) { h += '<img class="tile" src="/assets/img/games/' + g[0] + '.png" alt="" title="' + g[1] + '" decoding="async" width="112" height="112">'; });
-    el.innerHTML = h + h; // duplicado: o loop da animação anda 50%
-  }
-  fill('#authRow1', ROW1); fill('#authRow2', ROW2);
-
-  /* ---- abas ---- */
-  function tab(login) {
-    $('#paneSignup').hidden = login; $('#paneLogin').hidden = !login;
-    $('#tabSignup').setAttribute('aria-pressed', String(!login));
-    $('#tabLogin').setAttribute('aria-pressed', String(login));
-  }
-  $('#tabSignup').onclick = function () { tab(false); };
-  $('#tabLogin').onclick = function () { tab(true); };
-
-  /* ---- mostrar/ocultar senha ---- */
-  Array.prototype.forEach.call(document.querySelectorAll('.eye'), function (b) {
-    b.onclick = function () {
-      var i = b.parentNode.querySelector('input');
-      var show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.classList.toggle('on', show);
-    };
-  });
-
-  function msg(id, text, good) { var m = $(id); m.textContent = text || ''; m.hidden = !text; m.classList.toggle('ok', !!good); }
-  var NOT_READY = 'Could not load the login service. Check your connection and reload the page.';
+  var fb = $('#feedback');
+  function say(text, good) { fb.textContent = text || ''; fb.hidden = !text; fb.classList.toggle('ok', !!good); }
+  var NOT_READY = 'Could not reach the login service. Check your connection and reload the page.';
   function friendly(err) {
     var m = (err && err.message) || '';
     if (/already registered|already been registered|duplicate/i.test(m)) return 'That username is already taken.';
@@ -53,42 +37,48 @@
   /* quem já está logado vai direto para a home */
   if (R && R.client) R.client.auth.getSession().then(function (r) { if (r && r.data && r.data.session) location.replace('/home'); });
 
-  /* ---- cadastro ---- */
-  $('#signupForm').addEventListener('submit', function (e) {
-    e.preventDefault(); msg('#signupMsg', '');
-    var u = $('#signupUsername').value.trim(), pw = $('#signupPassword').value, pw2 = $('#signupConfirmPassword').value;
-    var g = document.querySelector('input[name=signupGender]:checked');
-    if (!/^[A-Za-z0-9_]{3,20}$/.test(u) || (u.match(/_/g) || []).length > 1) return msg('#signupMsg', 'Username must be 3 to 20 letters or numbers, with one _ at most.');
-    if (pw.length < 8) return msg('#signupMsg', 'Password must be at least 8 characters long.');
-    if (pw.toLowerCase() === u.toLowerCase()) return msg('#signupMsg', 'Password cannot be the same as your username.');
-    if (pw !== pw2) return msg('#signupMsg', 'Passwords do not match.');
-    if (!g) return msg('#signupMsg', 'Please select your gender.');
-    if (!R || !R.client) return msg('#signupMsg', NOT_READY);
+  var su = $('#signupForm'), li = $('#loginForm'), rs = $('#resetForm');
 
-    var btn = $('#signupBtn'); btn.disabled = true;
+  if (su) su.addEventListener('submit', function (e) {
+    e.preventDefault(); say('');
+    var f = su.elements, u = f.username.value.trim(), pw = f.password.value, pw2 = f.confirm.value;
+    var g = su.querySelector('input[name=gender]:checked');
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(u) || (u.match(/_/g) || []).length > 1) return say('Username must be 3 to 20 letters or numbers, with one _ at most.');
+    if (pw.length < 8) return say('Password must be at least 8 characters long.');
+    if (pw.toLowerCase() === u.toLowerCase()) return say('Password cannot be the same as your username.');
+    if (pw !== pw2) return say('Passwords do not match.');
+    if (!g) return say('Please select your gender.');
+    if (!R || !R.client) return say(NOT_READY);
+    var btn = su.querySelector('.submit'); btn.disabled = true;
     var done = function () { btn.disabled = false; };
     R.client.rpc('username_available', { p_username: u }).then(function (r) {
-      if (r.error) { msg('#signupMsg', 'Could not check the username (' + r.error.message + ').'); return done(); }
-      if (r.data === false) { msg('#signupMsg', 'That username is already taken.'); return done(); }
+      if (r.error) { say('Could not check the username (' + r.error.message + ').'); return done(); }
+      if (r.data === false) { say('That username is already taken.'); return done(); }
       return R.client.auth.signUp({ email: R.emailFor(u), password: pw, options: { data: { username: u, gender: Number(g.value) } } }).then(function (res) {
-        if (res.error) { msg('#signupMsg', friendly(res.error)); return done(); }
+        if (res.error) { say(friendly(res.error)); return done(); }
         if (res.data && res.data.session) { location.href = '/home'; return; }
-        msg('#signupMsg', 'Account created, but e-mail confirmation is turned on in Supabase. Turn off "Confirm email" (Authentication > Sign In / Providers > Email).');
+        say('Account created, but e-mail confirmation is turned on in Supabase. Turn off "Confirm email" (Authentication > Sign In / Providers > Email).');
         done();
       });
-    }).catch(function (er) { msg('#signupMsg', friendly(er)); done(); });
+    }).catch(function (er) { say(friendly(er)); done(); });
   });
 
-  /* ---- login ---- */
-  $('#loginForm').addEventListener('submit', function (e) {
-    e.preventDefault(); msg('#loginMsg', '');
-    var u = $('#loginUsername').value.trim(), pw = $('#loginPassword').value;
-    if (!u || !pw) return msg('#loginMsg', 'Enter your username and password.');
-    if (!R || !R.client) return msg('#loginMsg', NOT_READY);
-    var btn = $('#loginBtn'); btn.disabled = true;
+  if (li) li.addEventListener('submit', function (e) {
+    e.preventDefault(); say('');
+    var f = li.elements, u = f.username.value.trim(), pw = f.password.value;
+    if (!u || !pw) return say('Enter your username and password.');
+    if (!R || !R.client) return say(NOT_READY);
+    var btn = li.querySelector('.submit'); btn.disabled = true;
     R.client.auth.signInWithPassword({ email: R.emailFor(u), password: pw }).then(function (res) {
-      if (res.error) { msg('#loginMsg', friendly(res.error)); btn.disabled = false; return; }
+      if (res.error) { say(friendly(res.error)); btn.disabled = false; return; }
       location.href = '/home';
-    }).catch(function (er) { msg('#loginMsg', friendly(er)); btn.disabled = false; });
+    }).catch(function (er) { say(friendly(er)); btn.disabled = false; });
+  });
+
+  /* reset: ainda não existe recuperação de senha no Renovu */
+  if (rs) rs.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!rs.elements.username.value.trim()) return say('Enter your username.');
+    say('Password reset is not available yet. Please contact the Renovu team.');
   });
 })();
